@@ -2054,25 +2054,36 @@ def make_handler(state: AppState):
                                     "installed": mc.is_feed_in_config(cfg, u),
                                 })
                             if items_cat:
+                                inst_cnt = sum(1 for x in items_cat if x["installed"])
                                 categories.append({
                                     "pack_id": str(pk.get("pack_id") or fp.stem),
                                     "name": str(pk.get("name") or fp.stem),
                                     "description": str(pk.get("description") or ""),
+                                    "installed_count": inst_cnt,
+                                    "total_count": len(items_cat),
                                     "items": items_cat,
                                 })
                         except Exception:
                             pass
                 # Eventuali feed manuali in config.json non presenti nei pack
-                known_urls = {it["url"].lower() for c in categories for it in c["items"]}
+                known_urls = {mc._norm_feed_url(it["url"]) for c in categories for it in c["items"]}
                 custom_items = []
                 for grp_val in (cfg.get("feeds") or {}).values():
                     for f in (grp_val.get("rss") or []):
                         fu = str(f.get("url") or "").strip()
-                        if fu and fu.lower() not in known_urls:
+                        nf = mc._norm_feed_url(fu)
+                        if nf and nf not in known_urls:
                             custom_items.append({"name": str(f.get("name") or fu), "url": fu, "installed": True})
-                            known_urls.add(fu.lower())
+                            known_urls.add(nf)
                 if custom_items:
-                    categories.append({"pack_id": "custom", "name": "Fonti personalizzate", "description": "Feed già salvati nella tua configurazione.", "items": custom_items})
+                    categories.append({
+                        "pack_id": "custom",
+                        "name": "Fonti personalizzate",
+                        "description": "Feed già salvati nella tua configurazione.",
+                        "installed_count": len(custom_items),
+                        "total_count": len(custom_items),
+                        "items": custom_items,
+                    })
                 self._send_json(HTTPStatus.OK, {"ok": True, "categories": categories})
                 return
 
@@ -3773,6 +3784,7 @@ def make_handler(state: AppState):
                 today = mc.local_today_str()
                 regenerate = bool(body.get("regenerate_now"))
                 conn = mc.connect_db(cfg)
+                menu_bundle = None
                 try:
                     conn.execute(
                         "UPDATE daily_menu SET reset_triggered=1, updated_at=? WHERE menu_date=?",
@@ -3780,18 +3792,42 @@ def make_handler(state: AppState):
                     )
                     job_id = None
                     if regenerate:
-                        job_id = mc.enqueue_job(
-                            conn,
-                            job_type="rigenera_menu",
-                            lane="urgent",
-                            profile="fast",
-                            payload={"date": today},
-                        )
-                        _maybe_spawn_urgent_worker(cfg)
+                        # Rigenerazione deterministica immediata (funziona anche in zero_ai e su Android)
+                        cur_seed = int(mc.kv_get(conn, "menu_regen_seed", "0") or "0")
+                        mc.kv_set(conn, "menu_regen_seed", str(cur_seed + 1))
+                        from morning_modules import menu_day as _md
+                        class _MenuCtx:
+                            def __init__(self, c, cf, td):
+                                self.conn = c
+                                self.cfg = cf
+                                self.today = td
+                                self.exports: dict[str, Any] = {}
+                            def enabled(self, _k: str) -> bool:
+                                return True
+                        _ctx = _MenuCtx(conn, cfg, today)
+                        _md.run(_ctx)
+                        menu_bundle = _ctx.exports.get("menus")
+                        if menu_bundle:
+                            lp = mc.DATA_DIR / "latest_digest.json"
+                            try:
+                                dig = json.loads(lp.read_text(encoding="utf-8")) if lp.is_file() else {}
+                                dig["menus"] = menu_bundle
+                                lp.write_text(json.dumps(dig, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                            except Exception:
+                                pass
                     conn.commit()
                 finally:
                     conn.close()
-                self._send_json(HTTPStatus.OK, {"ok": True, "reset_triggered": True, "job_id": job_id})
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "reset_triggered": True,
+                        "regenerated_sync": bool(menu_bundle),
+                        "job_id": job_id,
+                        "menus": menu_bundle,
+                    },
+                )
                 return
 
             if path == "/api/v1/skills":

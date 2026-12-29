@@ -1494,24 +1494,27 @@
     try {
       const [cp, catRes] = await Promise.all([
         api("/api/v1/compute-policy").catch(() => ({})),
-        api("/api/v1/news/sources-catalog").catch(() => ({ categories: [] })),
+        api(`/api/v1/news/sources-catalog?_t=${Date.now()}`, { cache: "no-store" }).catch(() => ({ categories: [] })),
       ]);
       const budget = (cp.news_budget || {}).max_llm_summaries_per_day ?? 8;
       const cats = catRes.categories || [];
-      const catsHtml = cats.map((c) => `
-        <details style="border-top:1px solid var(--line);padding:6px 0;" ${c.pack_id === "custom" ? "open" : ""}>
+      const catsHtml = cats.map((c) => {
+        const inst = c.items.filter((x) => x.installed).length;
+        return `
+        <details data-ns-cat="${esc(c.pack_id)}" style="border-top:1px solid var(--line);padding:6px 0;" ${c.pack_id === "custom" ? "open" : ""}>
           <summary style="cursor:pointer;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center;">
             <span>${esc(c.name)}</span>
-            <span class="muted" style="font-size:11px;">${c.items.filter((x) => x.installed).length}/${c.items.length}</span>
+            <span class="muted" data-ns-cat-count style="font-size:11px;font-variant-numeric:tabular-nums;">${inst}/${c.items.length}</span>
           </summary>
           <div style="display:grid;gap:6px;margin-top:6px;">
             ${c.items.map((it) => `
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
-                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(it.name)}</strong></span>
-                <button type="button" class="btn sm ${it.installed ? "ghost" : "primary"}" data-ns-toggle-url="${esc(it.url)}" data-ns-toggle-name="${esc(it.name)}" data-ns-installed="${it.installed ? "1" : "0"}">${it.installed ? "Rimuovi" : "Aggiungi"}</button>
+                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(it.name)}</strong><br><span class="muted" style="font-size:10.5px;">${esc(it.url)}</span></span>
+                <button type="button" class="btn sm ${it.installed ? "ghost" : "primary"}" data-ns-toggle-url="${esc(it.url)}" data-ns-toggle-name="${esc(it.name)}" data-ns-installed="${it.installed ? "1" : "0"}">${it.installed ? "− Rimuovi" : "+ Aggiungi"}</button>
               </div>`).join("")}
           </div>
-        </details>`).join("");
+        </details>`;
+      }).join("");
       openModal(`
         <h3 style="margin:0 0 6px 0;">Fonti Notizie per Categoria</h3>
         <div class="muted" style="font-size:12px;margin-bottom:8px;">Budget sintesi LLM/giorno: <strong>${esc(budget)}</strong> (0 = solo estrattivo)</div>
@@ -1530,7 +1533,7 @@
         try {
           const r = await api("/api/v1/news/sources-toggle", { method: "POST", body: JSON.stringify({ url: u, name: u, action: "add" }) });
           $("nsMsg").textContent = r.ok ? "Feed aggiunto!" : `Errore: ${r.error}`;
-          if (r.ok) setTimeout(() => openNewsSourcesModal(), 350);
+          if (r.ok) setTimeout(() => openNewsSourcesModal(), 250);
         } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
       };
       document.querySelectorAll("[data-ns-toggle-url]").forEach((btn) => {
@@ -1543,9 +1546,17 @@
             });
             if (r.ok) {
               btn.dataset.nsInstalled = r.installed ? "1" : "0";
-              btn.textContent = r.installed ? "Rimuovi" : "Aggiungi";
+              btn.textContent = r.installed ? "− Rimuovi" : "+ Aggiungi";
               btn.classList.toggle("primary", !r.installed);
               btn.classList.toggle("ghost", !!r.installed);
+              // Aggiorna subito il contatore X/Y della categoria nel DOM
+              const det = btn.closest("details[data-ns-cat]");
+              if (det) {
+                const btns = det.querySelectorAll("[data-ns-toggle-url]");
+                const activeCnt = Array.from(btns).filter((b) => b.dataset.nsInstalled === "1").length;
+                const cntEl = det.querySelector("[data-ns-cat-count]");
+                if (cntEl) cntEl.textContent = `${activeCnt}/${btns.length}`;
+              }
               $("nsMsg").textContent = r.installed ? `Aggiunto: ${btn.dataset.nsToggleName}` : `Rimosso: ${btn.dataset.nsToggleName}`;
             } else {
               $("nsMsg").textContent = `Errore: ${r.error}`;
@@ -2531,6 +2542,15 @@
       mrg.textContent = "Rigenerazione in corso…";
       try {
         const res = await api("/api/v1/menu/reset", { method: "POST", body: JSON.stringify({ regenerate_now: true }) });
+        if (res.menus) {
+          if (!state.digest) state.digest = {};
+          state.digest.menus = res.menus;
+          state.resetMenuActive = false;
+          state.slotShuffleIdx = { piatto: -1, contorno: -1, dessert: -1 };
+          toast("Menu rigenerato");
+          renderStandaloneMenu();
+          return;
+        }
         const jid = res.job_id;
         if (jid) {
           for (let i = 0; i < 15; i++) {

@@ -175,6 +175,18 @@ def save_config_with_backup(cfg: dict[str, Any], path: Path = CONFIG_PATH) -> Pa
     return bak
 
 
+def _norm_feed_url(url: str) -> str:
+    """Normalizza URL RSS/Atom per confronti stabili (lowercase scheme/host, niente trailing slash)."""
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    m = re.match(r"^(https?)://([^/?#]+)(.*)$", raw, re.IGNORECASE)
+    if not m:
+        return raw.rstrip("/").lower()
+    scheme, host, rest = m.group(1).lower(), m.group(2).lower(), m.group(3)
+    return f"{scheme}://{host}{rest}".rstrip("/")
+
+
 def add_feed_to_config(
     group: str,
     name: str,
@@ -182,7 +194,8 @@ def add_feed_to_config(
     path: Path = CONFIG_PATH,
 ) -> dict[str, Any]:
     """Valida URL http/https, deduplica e aggiunge un feed RSS/Atom a config.json con backup .bak."""
-    clean_url = (url or "").strip()
+    clean_url = (url or "").strip().rstrip("/")
+    norm_url = _norm_feed_url(clean_url)
     clean_name = (name or "").strip()
     if not clean_name:
         raise ValueError("Nome feed mancante")
@@ -194,7 +207,7 @@ def add_feed_to_config(
     if group not in feeds:
         raise ValueError(f"Gruppo feed non valido: {group}")
     rss_list = feeds[group].setdefault("rss", [])
-    if any((f.get("url") or "").strip().lower() == clean_url.lower() for f in rss_list):
+    if any(_norm_feed_url(f.get("url") or "") == norm_url for f in rss_list):
         return {"added": False, "reason": "duplicate", "group": group, "url": clean_url}
 
     rss_list.append({"name": clean_name, "url": clean_url, "enabled": True})
@@ -203,26 +216,26 @@ def add_feed_to_config(
 
 
 def is_feed_in_config(cfg: dict[str, Any], url: str) -> bool:
-    target = (url or "").strip().lower()
+    target = _norm_feed_url(url)
     if not target:
         return False
     for group in (cfg.get("feeds") or {}).values():
         for f in group.get("rss", []):
-            if (f.get("url") or "").strip().lower() == target:
+            if _norm_feed_url(f.get("url") or "") == target:
                 return True
     return False
 
 
 def remove_feed_from_config(url: str, path: Path = CONFIG_PATH) -> dict[str, Any]:
     """Rimuove un feed RSS/Atom da config.json in scrittura atomica con backup .bak."""
-    target = (url or "").strip().lower()
+    target = _norm_feed_url(url)
     if not target:
         raise ValueError("URL feed mancante")
     cfg = load_config(path)
     removed = False
     for group in (cfg.get("feeds") or {}).values():
         rss_list = group.get("rss", [])
-        new_list = [f for f in rss_list if (f.get("url") or "").strip().lower() != target]
+        new_list = [f for f in rss_list if _norm_feed_url(f.get("url") or "") != target]
         if len(new_list) != len(rss_list):
             group["rss"] = new_list
             removed = True

@@ -165,15 +165,150 @@ def _infer_season(temp_c: float | None, requested: str) -> str:
     return "primavera"
 
 
+def _parse_outfit_prompt(prompt_text: str, garments: list[dict[str, Any]]) -> dict[str, Any]:
+    raw = str(prompt_text or "").strip()
+    low = raw.lower()
+    tags: list[str] = []
+    out: dict[str, Any] = {
+        "occasion": None,
+        "rain": None,
+        "wind": None,
+        "temp_c": None,
+        "wanted_colors": [],
+        "avoid_colors": [],
+        "mode": None,
+        "pinned_ids": [],
+        "tags": tags,
+    }
+    if not raw:
+        return out
+
+    occ_map = [
+        ("elegante", ("elegant", "serata importante", "matrimoni", "cerimoni", "formale")),
+        ("lavoro", ("lavor", "uffici", "riunion", "call", "client")),
+        ("sport", ("sport", "palestr", "corsa", "allenament", "bici")),
+        ("casa", ("casa", "divan", "relax", "smart working")),
+        ("uscita", ("cena", "aperitiv", "stasera", "serata", "uscit", "bar", "ristorant")),
+    ]
+    for occ, kws in occ_map:
+        if any(k in low for k in kws):
+            out["occasion"] = occ
+            tags.append(f"Occasione: {occ}")
+            break
+
+    if any(k in low for k in ("piove", "pioggia", "acquazzon", "umido")):
+        out["rain"] = True
+        tags.append("Clima: pioggia")
+    if any(k in low for k in ("vento", "ventos")):
+        out["wind"] = True
+        tags.append("Clima: vento")
+    if any(k in low for k in ("freddo", "gelo", "inverno")):
+        out["temp_c"] = 8.0
+        tags.append("Clima: freddo")
+    elif any(k in low for k in ("caldo", "estate", "afa")):
+        out["temp_c"] = 27.0
+        tags.append("Clima: caldo")
+
+    if any(k in low for k in ("dimenticat", "mai messo", "non metto mai", "poco usato")):
+        out["mode"] = "rotate_forgotten"
+        tags.append("Modalità: dimenticati")
+    elif any(k in low for k in ("diverso", "nuovo", "novità", "cambiare", "provare qualcosa")):
+        out["mode"] = "explore_new"
+        tags.append("Modalità: novità")
+
+    colors = ("nero", "bianco", "blu", "grigio", "verde", "rosso", "beige", "marrone", "giallo", "azzurro", "bordeaux", "kaki")
+    for col in colors:
+        stem = col[:-1] if len(col) > 4 else col
+        if re.search(rf"\b(?:niente|senza|evita|no)\s+{stem}\w*", low):
+            out["avoid_colors"].append(col)
+            tags.append(f"Evita: {col}")
+        elif re.search(rf"\b(?:col|con|in|sul|di)\s+{stem}\w*", low) or re.search(rf"\b{stem}[oaie]\b", low):
+            if col not in out["avoid_colors"]:
+                out["wanted_colors"].append(col)
+                tags.append(f"Colore: {col}")
+
+    # Match diretto/fuzzy sui nomi dei capi già in armadio
+    for g in garments:
+        gn = str(g.get("name") or "").strip().lower()
+        if len(gn) >= 4 and gn in low:
+            out["pinned_ids"].append(int(g["id"]))
+            tags.append(f"Capo: {g['name']}")
+    return out
+
+
+CAPSULE_TEMPLATES: dict[str, list[dict[str, Any]]] = {
+    "casual_neutro": [
+        {"name": "T-shirt bianca cotone", "category": "base", "primary_color": "bianco", "color_family": "neutro", "warmth_level": 1, "formality": 1},
+        {"name": "T-shirt nera cotone", "category": "base", "primary_color": "nero", "color_family": "neutro", "warmth_level": 1, "formality": 2},
+        {"name": "T-shirt grigia melange", "category": "base", "primary_color": "grigio", "color_family": "neutro", "warmth_level": 1, "formality": 1},
+        {"name": "Polo blu scuro", "category": "base", "primary_color": "blu", "color_family": "scuro", "warmth_level": 2, "formality": 2},
+        {"name": "Felpa girocollo grigia", "category": "mid", "primary_color": "grigio", "color_family": "neutro", "warmth_level": 3, "formality": 1},
+        {"name": "Maglione blu navy", "category": "mid", "primary_color": "blu", "color_family": "scuro", "warmth_level": 4, "formality": 3},
+        {"name": "Giacca antipioggia nera", "category": "outer", "primary_color": "nero", "color_family": "scuro", "warmth_level": 3, "rainproof": True, "windproof": True, "formality": 2},
+        {"name": "Giubbino denim", "category": "outer", "primary_color": "blu", "color_family": "neutro", "warmth_level": 3, "formality": 2},
+        {"name": "Jeans blu regular", "category": "bottom", "primary_color": "blu", "color_family": "neutro", "warmth_level": 3, "formality": 2},
+        {"name": "Chino beige", "category": "bottom", "primary_color": "beige", "color_family": "chiaro", "warmth_level": 2, "formality": 3},
+        {"name": "Sneakers bianche", "category": "shoes", "primary_color": "bianco", "color_family": "neutro", "warmth_level": 2, "formality": 2},
+        {"name": "Sneakers scure", "category": "shoes", "primary_color": "nero", "color_family": "scuro", "warmth_level": 3, "formality": 2},
+    ],
+    "ufficio_smart": [
+        {"name": "Camicia bianca oxford", "category": "base", "primary_color": "bianco", "color_family": "chiaro", "warmth_level": 2, "formality": 3},
+        {"name": "Camicia azzurra", "category": "base", "primary_color": "azzurro", "color_family": "chiaro", "warmth_level": 2, "formality": 3},
+        {"name": "Maglia girocollo nera fine", "category": "base", "primary_color": "nero", "color_family": "scuro", "warmth_level": 2, "formality": 3},
+        {"name": "Maglione merino grigio", "category": "mid", "primary_color": "grigio", "color_family": "neutro", "warmth_level": 3, "formality": 3},
+        {"name": "Cardigan blu scuro", "category": "mid", "primary_color": "blu", "color_family": "scuro", "warmth_level": 3, "formality": 3},
+        {"name": "Blazer blu navy", "category": "outer", "primary_color": "blu", "color_family": "scuro", "warmth_level": 3, "formality": 4},
+        {"name": "Trench impermeabile beige", "category": "outer", "primary_color": "beige", "color_family": "chiaro", "warmth_level": 3, "rainproof": True, "windproof": True, "formality": 4},
+        {"name": "Pantalone chino grigio", "category": "bottom", "primary_color": "grigio", "color_family": "neutro", "warmth_level": 3, "formality": 3},
+        {"name": "Pantalone blu sartoriale", "category": "bottom", "primary_color": "blu", "color_family": "scuro", "warmth_level": 3, "formality": 4},
+        {"name": "Stringate / mocassini marroni", "category": "shoes", "primary_color": "marrone", "color_family": "neutro", "warmth_level": 3, "formality": 4},
+        {"name": "Sneakers minimal bianche", "category": "shoes", "primary_color": "bianco", "color_family": "neutro", "warmth_level": 2, "formality": 3},
+    ],
+    "sport_essenziale": [
+        {"name": "Maglia tecnica nera", "category": "base", "primary_color": "nero", "color_family": "scuro", "warmth_level": 1, "formality": 1},
+        {"name": "Maglia tecnica grigia", "category": "base", "primary_color": "grigio", "color_family": "neutro", "warmth_level": 1, "formality": 1},
+        {"name": "Canotta sportiva blu", "category": "base", "primary_color": "blu", "color_family": "neutro", "warmth_level": 1, "formality": 1},
+        {"name": "Felpa sportiva zip", "category": "mid", "primary_color": "grigio", "color_family": "neutro", "warmth_level": 3, "formality": 1},
+        {"name": "Giacca antivento corsa", "category": "outer", "primary_color": "verde", "color_family": "freddo", "warmth_level": 2, "rainproof": True, "windproof": True, "formality": 1},
+        {"name": "Pantaloncini palestra neri", "category": "bottom", "primary_color": "nero", "color_family": "scuro", "warmth_level": 1, "formality": 1},
+        {"name": "Joggers cotone grigi", "category": "bottom", "primary_color": "grigio", "color_family": "neutro", "warmth_level": 3, "formality": 1},
+        {"name": "Scarpe da corsa / training", "category": "shoes", "primary_color": "nero", "color_family": "scuro", "warmth_level": 2, "formality": 1},
+    ],
+}
+
+
 def _suggest_outfit(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, Any]:
-    occasion = str(body.get("occasion") or "quotidiano").strip().lower()
+    from datetime import date, timedelta
+    all_rows = conn.execute("SELECT * FROM garments WHERE active=1").fetchall()
+    all_garments = [_format_garment(r) for r in all_rows]
+
+    prompt_text = str(body.get("prompt_text") or "").strip()
+    parsed = _parse_outfit_prompt(prompt_text, all_garments)
+
+    occasion = str(parsed["occasion"] or body.get("occasion") or "quotidiano").strip().lower()
     temp_raw = body.get("target_temp_c")
-    temp_c = float(temp_raw) if temp_raw not in (None, "", "null") else 18.0
-    rain = bool(body.get("rain_expected", False))
-    wind = bool(body.get("wind_expected", False))
-    only_clean = bool(body.get("only_clean", True))
+    temp_c = float(parsed["temp_c"] if parsed["temp_c"] is not None else (temp_raw if temp_raw not in (None, "", "null") else 18.0))
+    rain = bool(parsed["rain"] if parsed["rain"] is not None else body.get("rain_expected", False))
+    wind = bool(parsed["wind"] if parsed["wind"] is not None else body.get("wind_expected", False))
+    mode = str(parsed["mode"] or body.get("mode") or "standard").strip().lower()
+    only_clean = bool(body.get("only_clean", False))
     season = _infer_season(temp_c, str(body.get("season") or "auto"))
     exclude_keys = set(str(x) for x in (body.get("exclude_outfit_keys") or []))
+    avoid_colors = set(parsed["avoid_colors"])
+    wanted_colors = set(parsed["wanted_colors"])
+    pinned_ids = set(parsed["pinned_ids"])
+
+    # Cooldown combo recenti (ultimi 14 giorni)
+    cutoff_14 = (date.today() - timedelta(days=14)).isoformat()
+    cutoff_21 = (date.today() - timedelta(days=21)).isoformat()
+    recent_combos: set[str] = set()
+    for wl in conn.execute("SELECT garment_ids_json FROM wear_logs WHERE worn_date >= ?", (cutoff_14,)).fetchall():
+        try:
+            ids = sorted(int(x) for x in json.loads(wl["garment_ids_json"] or "[]"))
+            if ids:
+                recent_combos.add(",".join(str(i) for i in ids))
+        except Exception:
+            pass
 
     occ_formality = {
         "casa": (1, 2),
@@ -185,13 +320,23 @@ def _suggest_outfit(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str,
     }
     f_min, f_max = occ_formality.get(occasion, (1, 4))
 
-    rows = conn.execute("SELECT * FROM garments WHERE active=1").fetchall()
-    garments = [_format_garment(r) for r in rows]
+    # Zero attrito bucato: di default esclude solo "lavatrice"
     if only_clean:
-        garments = [g for g in garments if g.get("clean_status") == "pulito"]
+        garments = [g for g in all_garments if g.get("clean_status") == "pulito"]
+    else:
+        garments = [g for g in all_garments if g.get("clean_status") != "lavatrice"]
+
+    def _color_match(g: dict[str, Any], col_set: set[str]) -> bool:
+        if not col_set:
+            return False
+        pc = str(g.get("primary_color") or "").lower()
+        nm = str(g.get("name") or "").lower()
+        return any((c[:-1] if len(c) > 4 else c) in pc or (c[:-1] if len(c) > 4 else c) in nm for c in col_set)
 
     def _eligible(g: dict[str, Any], cat: str) -> bool:
         if g["category"] != cat:
+            return False
+        if avoid_colors and _color_match(g, avoid_colors):
             return False
         fm = int(g.get("formality") or 2)
         if not (f_min <= fm <= f_max):
@@ -209,9 +354,13 @@ def _suggest_outfit(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str,
         return 0.4
 
     def _pick(cat: str, chosen: list[dict[str, Any]], require_weather: bool = False) -> dict[str, Any] | None:
+        pinned_cat = [g for g in garments if g["category"] == cat and int(g["id"]) in pinned_ids]
+        if pinned_cat:
+            return pinned_cat[0]
         pool = [g for g in garments if _eligible(g, cat)]
         if not pool:
-            # Fallback rilassato su categoria
+            pool = [g for g in garments if g["category"] == cat and not (avoid_colors and _color_match(g, avoid_colors))]
+        if not pool:
             pool = [g for g in garments if g["category"] == cat]
         if not pool:
             return None
@@ -220,6 +369,19 @@ def _suggest_outfit(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str,
             sc = _score_color(chosen, g)
             if g.get("favorite"):
                 sc += 0.6
+            if wanted_colors and _color_match(g, wanted_colors):
+                sc += 2.6
+            # Bonus anti-abbandono per capi dimenticati (>21 gg o mai messi)
+            worn_n = int(g.get("times_worn") or 0)
+            lw = str(g.get("last_worn_at") or "")
+            if mode in ("explore_new", "rotate_forgotten"):
+                if worn_n == 0:
+                    sc += 3.2
+                elif lw and lw[:10] < cutoff_21:
+                    sc += 2.2
+            else:
+                if worn_n == 0:
+                    sc += 0.8
             if require_weather:
                 if rain and g.get("rainproof"):
                     sc += 3.0
@@ -227,7 +389,7 @@ def _suggest_outfit(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str,
                     sc += 2.0
                 target_w = 5 if temp_c < 6 else (4 if temp_c < 12 else (3 if temp_c < 17 else 2))
                 sc -= abs(int(g.get("warmth_level") or 2) - target_w) * 0.5
-            sc += random.uniform(0.0, 1.5)
+            sc += random.uniform(0.0, 1.8)
             scored.append((sc, g))
         scored.sort(key=lambda x: -x[0])
         return scored[0][1]
@@ -235,7 +397,8 @@ def _suggest_outfit(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str,
     best_items: list[dict[str, Any]] = []
     missing: list[str] = []
     outfit_key = ""
-    for _ in range(6):
+    cooldown_avoided = 0
+    for _ in range(10):
         chosen: list[dict[str, Any]] = []
         base = _pick("base", chosen)
         if base:
@@ -255,6 +418,11 @@ def _suggest_outfit(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str,
         if shoes:
             chosen.append(shoes)
         key = ",".join(str(x["id"]) for x in sorted(chosen, key=lambda z: z["id"]))
+        if key in recent_combos:
+            cooldown_avoided += 1
+            best_items = chosen
+            outfit_key = key
+            continue
         if key not in exclude_keys or not exclude_keys:
             best_items = chosen
             outfit_key = key
@@ -279,16 +447,25 @@ def _suggest_outfit(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str,
         rationale += " con pioggia prevista"
     if wind:
         rationale += " e vento"
-    rationale += ". Colori bilanciati su base neutra."
+    if mode == "rotate_forgotten":
+        rationale += " dando priorità a capi poco usati"
+    elif mode == "explore_new":
+        rationale += " esplorando combinazioni diverse dal solito"
+    rationale += "."
+    if cooldown_avoided > 0:
+        rationale += f" Evitate {cooldown_avoided} combo già indossate negli ultimi 14 gg."
 
     return {
         "ok": True,
         "outfit_key": outfit_key,
         "occasion": occasion,
         "season": season,
+        "mode": mode,
         "target_temp_c": temp_c,
         "items": best_items,
         "rationale_it": rationale,
+        "interpretation_tags": parsed["tags"],
+        "cooldown_avoided_count": cooldown_avoided,
         "missing_suggestions": missing,
     }
 
@@ -460,6 +637,159 @@ def handle(method: str, subpath: str, query: dict, body: dict, ctx: dict):
 
         if method == "POST" and sub == "/suggest-outfit":
             return 200, _suggest_outfit(conn, body)
+
+        if method == "GET" and sub == "/weekly-challenge":
+            rows = [_format_garment(r) for r in conn.execute("SELECT * FROM garments WHERE active=1 AND clean_status != 'lavatrice'").fetchall()]
+            if not rows:
+                return 200, {"ok": True, "challenge": None}
+            rows.sort(key=lambda g: (int(g.get("times_worn") or 0), str(g.get("last_worn_at") or ""), int(g["id"])))
+            week_idx = int(mc.local_today_str().replace("-", "")) // 7
+            hero = rows[week_idx % min(len(rows), 5)]
+            others = [g for g in rows if g["id"] != hero["id"] and g["category"] != hero["category"]]
+            pairings = []
+            for p_i in range(2):
+                cand = [hero]
+                seen_c = {hero["category"]}
+                shuffled = list(others)
+                random.Random(week_idx + p_i * 17).shuffle(shuffled)
+                for g in shuffled:
+                    if g["category"] not in seen_c and g["category"] in ("base", "mid", "outer", "bottom", "shoes"):
+                        cand.append(g)
+                        seen_c.add(g["category"])
+                if len(cand) >= 2:
+                    pairings.append(cand)
+            return 200, {"ok": True, "challenge": {"hero": hero, "pairings": pairings}}
+
+        if method == "POST" and sub == "/outfits/swap-piece":
+            replace_id = int(body.get("replace_id") or 0)
+            current_ids = [int(x) for x in (body.get("current_ids") or []) if str(x).isdigit()]
+            rows = [_format_garment(r) for r in conn.execute("SELECT * FROM garments WHERE active=1 AND clean_status != 'lavatrice'").fetchall()]
+            old_item = next((g for g in rows if int(g["id"]) == replace_id), None)
+            if not old_item:
+                return 404, {"ok": False, "error": "garment_not_found"}
+            pool = [g for g in rows if g["category"] == old_item["category"] and int(g["id"]) not in current_ids]
+            if not pool:
+                return 200, {"ok": False, "error": "no_alternative", "message": "Nessun altro capo alternativo in questa categoria."}
+            pool.sort(key=lambda g: (int(g.get("times_worn") or 0), random.random()))
+            return 200, {"ok": True, "replaced_id": replace_id, "new_item": pool[0]}
+
+        if method == "POST" and sub == "/seed-capsule":
+            tpl_id = str(body.get("template") or "casual_neutro").strip()
+            items_tpl = CAPSULE_TEMPLATES.get(tpl_id)
+            if not items_tpl:
+                return 400, {"ok": False, "error": "unknown_template", "available": list(CAPSULE_TEMPLATES.keys())}
+            existing = {str(r["name"]).strip().lower() for r in conn.execute("SELECT name FROM garments WHERE active=1").fetchall()}
+            now = mc.utc_now_iso()
+            added = 0
+            for it in items_tpl:
+                if it["name"].lower() in existing:
+                    continue
+                conn.execute(
+                    """
+                    INSERT INTO garments(name, category, primary_color, color_family, warmth_level, rainproof, windproof, formality, clean_status, tags_source, active, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pulito', 'capsule_template', 1, ?)
+                    """,
+                    (
+                        it["name"], it["category"], it.get("primary_color", ""), it.get("color_family", "neutro"),
+                        int(it.get("warmth_level", 2)), 1 if it.get("rainproof") else 0, 1 if it.get("windproof") else 0,
+                        int(it.get("formality", 2)), now,
+                    ),
+                )
+                existing.add(it["name"].lower())
+                added += 1
+            conn.commit()
+            return 201, {"ok": True, "template": tpl_id, "added": added}
+
+        if method == "POST" and sub == "/items/bulk":
+            items_in = body.get("items") if isinstance(body.get("items"), list) else []
+            existing = {str(r["name"]).strip().lower() for r in conn.execute("SELECT name FROM garments WHERE active=1").fetchall()}
+            now = mc.utc_now_iso()
+            saved = 0
+            skipped = 0
+            for it in items_in[:40]:
+                if not isinstance(it, dict):
+                    continue
+                nm = str(it.get("name") or it.get("name_suggested") or "").strip()
+                if not nm:
+                    continue
+                if nm.lower() in existing:
+                    skipped += 1
+                    continue
+                cat = str(it.get("category") or "base").strip().lower()
+                if cat not in VALID_CATEGORIES:
+                    cat = "base"
+                img_fname = None
+                b64 = str(it.get("image_base64") or "").strip()
+                if b64:
+                    if "," in b64:
+                        b64 = b64.split(",", 1)[1]
+                    try:
+                        raw = base64.b64decode(b64)
+                        if len(raw) <= 4 * 1024 * 1024:
+                            img_fname = f"{uuid.uuid4().hex}.jpg"
+                            (_media_dir() / img_fname).write_bytes(raw)
+                    except Exception:
+                        img_fname = None
+                conn.execute(
+                    """
+                    INSERT INTO garments(name, category, subtype, primary_color, color_family, warmth_level, formality, clean_status, image_filename, tags_source, active, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'pulito', ?, ?, 1, ?)
+                    """,
+                    (
+                        nm, cat, str(it.get("subtype") or ""), str(it.get("primary_color") or ""),
+                        str(it.get("color_family") or "neutro"), max(1, min(5, int(it.get("warmth_level") or 2))),
+                        max(1, min(4, int(it.get("formality") or 2))), img_fname,
+                        str(it.get("tags_source") or "video_scan"), now,
+                    ),
+                )
+                existing.add(nm.lower())
+                saved += 1
+            conn.commit()
+            return 201, {"ok": True, "saved": saved, "skipped": skipped}
+
+        if method == "POST" and sub == "/items/analyze-batch":
+            frames = body.get("frames") if isinstance(body.get("frames"), list) else []
+            if not frames:
+                return 400, {"ok": False, "error": "frames_required", "items": []}
+            v_status = morning_vision.get_vision_status(ctx["cfg"])
+            existing = {str(r["name"]).strip().lower() for r in conn.execute("SELECT name FROM garments WHERE active=1").fetchall()}
+            extracted: list[dict[str, Any]] = []
+            vision_used = bool(v_status.get("files_found"))
+            for idx, fr in enumerate(frames[:12]):
+                b64 = fr.get("dataUrl") if isinstance(fr, dict) else str(fr)
+                if not b64:
+                    continue
+                if vision_used:
+                    prompt = (
+                        "Identifica tutti i capi d'abbigliamento distinti visibili in questo frame (ignora sfondi). "
+                        'Rispondi SOLO con JSON array: [{"name_suggested":"...","category":"base|mid|outer|bottom|shoes|accessory",'
+                        '"subtype":"...","primary_color":"...","color_family":"neutro|scuro|chiaro|caldo|freddo","warmth_level":2,"formality":2}]'
+                    )
+                    st_v, res_v = morning_vision.run_vision_prompt(ctx["cfg"], b64, prompt, owner="armadio_batch", max_tokens=500)
+                    if st_v == 200 and res_v.get("ok") and isinstance(res_v.get("parsed"), list):
+                        for cand in res_v["parsed"]:
+                            if isinstance(cand, dict) and cand.get("name_suggested"):
+                                nm = str(cand["name_suggested"]).strip()
+                                extracted.append({**cand, "name_suggested": nm, "duplicate": nm.lower() in existing, "frame_idx": idx, "image_base64": b64})
+                        continue
+                # Fallback pulito senza Vision: prepara il frame per etichettatura rapida in blocco
+                extracted.append({
+                    "name_suggested": f"Capo da video #{idx + 1}",
+                    "category": "base",
+                    "primary_color": "",
+                    "color_family": "neutro",
+                    "warmth_level": 2,
+                    "formality": 2,
+                    "duplicate": False,
+                    "frame_idx": idx,
+                    "image_base64": b64,
+                })
+            return 200, {
+                "ok": True,
+                "vision_used": vision_used,
+                "reason": "" if vision_used else "no_vision_model",
+                "items": extracted,
+            }
 
         if method == "GET" and sub == "/outfits":
             rows = conn.execute("SELECT * FROM saved_outfits ORDER BY id DESC LIMIT 40").fetchall()

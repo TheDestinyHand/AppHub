@@ -21,6 +21,7 @@ $RootFiles = @(
     "presets.json",
     "starter_feeds.json",
     "registry.example.json",
+    "blueprints.example.json",
     "config.example.json",
     ".gitignore",
     "LICENSE",
@@ -35,7 +36,7 @@ foreach ($pat in $RootFiles) {
 }
 
 # Cartelle sorgente pulite
-$CopyDirs = @("web", "plugins", "morning_modules", "PLUGIN_TEMPLATE", "docs", "store")
+$CopyDirs = @("web", "plugins", "morning_modules", "PLUGIN_TEMPLATE", "docs", "store", "catalog_packs")
 foreach ($d in $CopyDirs) {
     $src = Join-Path $Root $d
     if (-not (Test-Path $src)) { continue }
@@ -54,7 +55,7 @@ $scriptsSrc = Join-Path $Root "scripts"
 if (Test-Path $scriptsSrc) {
     $scriptsDst = Join-Path $OutFull "scripts"
     New-Item -ItemType Directory -Path $scriptsDst -Force | Out-Null
-    foreach ($sn in @("export_clean_repo.ps1", "termux_llama_ondemand.py", "termux_start_hub.sh", "build_plugin_registry.py", "termux_setup_profile.py")) {
+    foreach ($sn in @("export_clean_repo.ps1", "termux_llama_ondemand.py", "termux_start_hub.sh", "termux_install.sh", "build_plugin_registry.py", "termux_setup_profile.py", "bench_algo_vs_llm.py")) {
         $sf = Join-Path $scriptsSrc $sn
         if (Test-Path $sf) { Copy-Item -Path $sf -Destination (Join-Path $scriptsDst $sn) -Force }
     }

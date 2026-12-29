@@ -482,3 +482,65 @@
     margin-left: 0;
   }
 }
+
+
+/* =========================================================================
+   FASE 2/7 — STILE DEFAULT: DASHBOARD MODULARE COMPATTA (`modular`)
+   Contrasto tonale pulito (zero box soup), tipografia gerarchica netta.
+   ========================================================================= */
+:root[data-style="modular"] {
+  --bg: #0C0D10;
+  --bg-elevated: #14161B;
+  --surface: #171920;
+  --surface-hover: #1F222B;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --text: #F4F5F7;
+  --text-muted: #9AA0AC;
+  --text-subtle: #6E7582;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --border: 1px solid rgba(255, 255, 255, 0.05);
+  --shadow: none;
+  --panel-pad: 13px;
+  --grid-gap: 10px;
+  --surface-2: var(--bg-elevated);
+  --muted: var(--text-muted);
+}
+:root[data-style="modular"][data-theme="light"] {
+  --bg: #F2F3F5;
+  --bg-elevated: #E8EAEE;
+  --surface: #FFFFFF;
+  --surface-hover: #F5F6F8;
+  --line: rgba(15, 23, 42, 0.07);
+  --line-strong: rgba(15, 23, 42, 0.16);
+  --text: #0F172A;
+  --text-muted: #475569;
+  --text-subtle: #64748B;
+  --border: 1px solid rgba(15, 23, 42, 0.06);
+  --surface-2: var(--bg-elevated);
+  --muted: var(--text-muted);
+}
+
+/* Font family & Densità */
+:root[data-font="serif"] {
+  --font-sans: Georgia, "Times New Roman", Cambria, serif;
+}
+:root[data-font="mono"] {
+  --font-sans: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+:root[data-density="compact"] {
+  --panel-pad: 11px;
+  --grid-gap: 8px;
+}
+:root[data-density="airy"] {
+  --panel-pad: 18px;
+  --grid-gap: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "proj_micro_saas",
+  "domain": "progetti",
+  "name": "Side-Project / Micro-SaaS",
+  "description": "Prodotti web minimi con un solo problema risolto.",
+  "version": "1.0.0",
+  "tags": [
+    "cloud",
+    "pagamenti",
+    "utenti"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "scope_hints": "Prodotti web minimi con un solo problema risolto.",
+      "hardware_keywords": [
+        "cloud",
+        "pagamenti",
+        "utenti"
+      ],
+      "typical_mvp_hours": 12,
+      "common_risks": [
+        "costi cloud",
+        "validazione assente"
+      ]
+    }
+  ]
+}

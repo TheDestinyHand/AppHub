@@ -1,0 +1,38 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "cucina_indiana",
+  "domain": "cucina",
+  "name": "Indiana",
+  "description": "Spezie calde, legumi e piatti comfort completi.",
+  "version": "1.0.0",
+  "tags": [
+    "cucina"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "title": "Dahl di lenticchie rosse",
+      "prep_min": 25
+    },
+    {
+      "title": "Pollo al curry leggero",
+      "prep_min": 25
+    },
+    {
+      "title": "Chana masala ai ceci",
+      "prep_min": 25
+    },
+    {
+      "title": "Riso basmati speziato",
+      "prep_min": 25
+    },
+    {
+      "title": "Pane naan veloce in padella",
+      "prep_min": 25
+    },
+    {
+      "title": "Raita allo yogurt e cetriolo",
+      "prep_min": 25
+    }
+  ]
+}

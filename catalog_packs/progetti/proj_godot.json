@@ -1,0 +1,29 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "proj_godot",
+  "domain": "progetti",
+  "name": "Giochi 2D/3D (Godot)",
+  "description": "Prototipi giocabili piccoli e rifiniti.",
+  "version": "1.0.0",
+  "tags": [
+    "godot",
+    "2d",
+    "sprite"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "scope_hints": "Prototipi giocabili piccoli e rifiniti.",
+      "hardware_keywords": [
+        "godot",
+        "2d",
+        "sprite"
+      ],
+      "typical_mvp_hours": 8,
+      "common_risks": [
+        "feature creep",
+        "asset troppo grandi"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "media_nonfiction",
+  "domain": "film_serie",
+  "name": "Saggistica Tech & Scienza",
+  "description": "Letture pratiche per pensare meglio.",
+  "version": "1.0.0",
+  "tags": [
+    "media"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "title": "Designing Data-Intensive Applications",
+      "kind": "libro"
+    },
+    {
+      "title": "Thinking, Fast and Slow",
+      "kind": "libro"
+    }
+  ]
+}

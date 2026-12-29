@@ -1,0 +1,20 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "news_cultura",
+  "domain": "news_feeds",
+  "name": "Cinema, Libri & Cultura",
+  "description": "Saggi lunghi, critica cinematografica e narrativa contemporanea.",
+  "version": "1.0.0",
+  "tags": [
+    "cultura",
+    "libri",
+    "cinema"
+  ],
+  "polling_tier": "weekly",
+  "items": [
+    {
+      "name": "Aeon Magazine",
+      "url": "https://aeon.co/feed.rss"
+    }
+  ]
+}

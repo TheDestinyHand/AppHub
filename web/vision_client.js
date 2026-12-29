@@ -283,7 +283,69 @@ const MorningVisionClient = (() => {
     };
   }
 
-  return { compressAndFingerprint, matchKnown, refreshClientCache, submitSmartScan };
+  async function extractVideoKeyframes(file, opts = {}) {
+    const stepSec = Number(opts.stepSec || 1.5);
+    const maxFrames = Number(opts.maxFrames || 12);
+    const maxDim = Number(opts.maxDim || 768);
+    const onProgress = typeof opts.onProgress === "function" ? opts.onProgress : null;
+
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.src = url;
+    try {
+      await new Promise((resolve, reject) => {
+        video.onloadedmetadata = resolve;
+        video.onerror = () => reject(new Error("Video non leggibile dal browser."));
+      });
+      const dur = Math.max(0.5, video.duration || 0);
+      const frames = [];
+      let lastHash = "";
+      let t = 0.2;
+      while (t < dur && frames.length < maxFrames) {
+        video.currentTime = t;
+        await new Promise((resolve) => { video.onseeked = resolve; });
+        const scale = Math.min(1, maxDim / Math.max(video.videoWidth || 1, video.videoHeight || 1));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round((video.videoWidth || 320) * scale));
+        c.height = Math.max(1, Math.round((video.videoHeight || 240) * scale));
+        const ctx = c.getContext("2d");
+        ctx.drawImage(video, 0, 0, c.width, c.height);
+
+        // Calcola dHash 9x8 e luminanza media per scartare frame scuri/duplicati
+        const dh = document.createElement("canvas");
+        dh.width = 9; dh.height = 8;
+        const dctx = dh.getContext("2d");
+        dctx.drawImage(video, 0, 0, 9, 8);
+        const px = dctx.getImageData(0, 0, 9, 8).data;
+        const gray = [];
+        let sumL = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          const g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+          gray.push(g); sumL += g;
+        }
+        const avgL = sumL / Math.max(1, gray.length);
+        if (avgL >= 18) {
+          let bits = "";
+          for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits += gray[y * 9 + x] > gray[y * 9 + x + 1] ? "1" : "0";
+          let hex = "";
+          for (let i = 0; i < 64; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+          if (!lastHash || _hammingHex(lastHash, hex) > 6) {
+            frames.push({ dataUrl: c.toDataURL("image/jpeg", 0.78), dhash_hex: hex, timeSec: Number(t.toFixed(1)) });
+            lastHash = hex;
+          }
+        }
+        if (onProgress) onProgress(Math.min(100, Math.round((t / dur) * 100)), frames.length);
+        t += stepSec;
+      }
+      return frames;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  return { compressAndFingerprint, matchKnown, refreshClientCache, submitSmartScan, extractVideoKeyframes };
 })();
 
 if (typeof window !== "undefined") {

@@ -2,16 +2,22 @@
 (() => {
   const STORAGE_KEY = "morningai_appearance_v1";
   const LEGACY_THEME_KEY = "morningai_theme";
-  const VALID_STYLES = ["swiss", "graphite", "paper", "bento"];
-  const VALID_THEMES = ["dark", "light"];
+  const VALID_STYLES = ["modular", "swiss", "graphite", "paper", "bento"];
+  const VALID_THEMES = ["dark", "light", "auto"];
+  const VALID_FONTS = ["sans", "serif", "mono"];
+  const VALID_DENSITY = ["compact", "balanced", "airy"];
   const VALID_ACCENTS = ["swiss_red", "signal_blue", "forest_green", "indigo", "terracotta", "mono", "custom"];
   const DEFAULT_STATE = {
-    style: "swiss",
+    style: "modular",
     theme: "dark",
     accent: "swiss_red",
     custom_hex: "#D52B1E",
+    font_family: "sans",
+    density: "compact",
+    ai_tone: "asciutto",
   };
   const BG_META = {
+    modular: { dark: "#0C0D10", light: "#F2F3F5" },
     swiss: { dark: "#0A0A0A", light: "#F4F4F0" },
     graphite: { dark: "#0D0D0F", light: "#F3F4F6" },
     paper: { dark: "#151311", light: "#F7F4EE" },
@@ -84,6 +90,9 @@
       theme: VALID_THEMES.includes(src.theme) ? src.theme : DEFAULT_STATE.theme,
       accent: VALID_ACCENTS.includes(src.accent) ? src.accent : DEFAULT_STATE.accent,
       custom_hex: normHex(src.custom_hex),
+      font_family: VALID_FONTS.includes(src.font_family) ? src.font_family : DEFAULT_STATE.font_family,
+      density: VALID_DENSITY.includes(src.density) ? src.density : DEFAULT_STATE.density,
+      ai_tone: typeof src.ai_tone === "string" && src.ai_tone ? src.ai_tone : DEFAULT_STATE.ai_tone,
     };
   }
 
@@ -102,9 +111,14 @@
   function applyDom(state) {
     const s = normalize(state);
     const root = document.documentElement;
+    const effTheme = s.theme === "auto"
+      ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+      : s.theme;
     root.dataset.style = s.style;
-    root.dataset.theme = s.theme;
+    root.dataset.theme = effTheme;
     root.dataset.accent = s.accent;
+    root.dataset.font = s.font_family;
+    root.dataset.density = s.density;
 
     const customKeys = ["--accent", "--accent-hover", "--accent-text", "--accent-soft", "--on-accent"];
     if (s.accent === "custom") {

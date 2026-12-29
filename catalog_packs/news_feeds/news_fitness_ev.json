@@ -1,0 +1,19 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "news_fitness_ev",
+  "domain": "news_feeds",
+  "name": "Fitness & Salute basata su evidenze",
+  "description": "Allenamento forza, biomeccanica e nutrizione evidence-based.",
+  "version": "1.0.0",
+  "tags": [
+    "fitness",
+    "salute"
+  ],
+  "polling_tier": "weekly",
+  "items": [
+    {
+      "name": "Stronger By Science",
+      "url": "https://www.strongerbyscience.com/feed/"
+    }
+  ]
+}

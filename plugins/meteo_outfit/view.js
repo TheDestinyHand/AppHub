@@ -305,6 +305,7 @@ export async function mount(container, host) {
             <div style="font-weight:800;font-size:16px;text-transform:uppercase;color:var(--accent-text);margin-bottom:6px;">Verdetto: ${esc(r.analysis.verdict)}</div>
             <div style="font-size:12.5px;"><strong>Match termico:</strong> ${esc(r.analysis.weight_match || "—")}</div>
             <div style="font-size:12.5px;"><strong>Capi rilevati:</strong> ${(r.analysis.detected_items || []).join(", ") || "—"}</div>
+            ${(r.analysis.detected_items || []).length ? `<button type="button" class="btn sm ghost" id="moSaveMirrorToArmadio" style="margin-top:6px;">+ Salva i capi mancanti nell'Armadio</button>` : ""}
             ${(r.analysis.missing_items || []).length ? `<div style="font-size:12.5px;color:var(--accent-text);"><strong>Manca:</strong> ${r.analysis.missing_items.join(", ")}</div>` : ""}
             ${(r.analysis.excess_items || []).length ? `<div style="font-size:12.5px;"><strong>C'è troppo:</strong> ${r.analysis.excess_items.join(", ")}</div>` : ""}
             <div style="font-size:12.5px;margin-top:4px;">${esc(r.analysis.style_notes || "")}</div>
@@ -607,6 +608,14 @@ export async function mount(container, host) {
       st.mirrorRes = null;
       st.mirrorErr = "";
       render();
+    });
+    const mSaveArm = container.querySelector("#moSaveMirrorToArmadio");
+    if (mSaveArm) mSaveArm.addEventListener("click", async () => {
+      const det = (st.mirrorRes && st.mirrorRes.ok && st.mirrorRes.analysis && st.mirrorRes.analysis.detected_items) || [];
+      if (!det.length) return;
+      const items = det.map((nm) => ({ name: String(nm), category: "base", tags_source: "mirror_scan" }));
+      const r = await host.api("/api/p/armadio/items/bulk", { method: "POST", body: JSON.stringify({ items }) });
+      host.toast(`Armadio: aggiunti ${r.saved || 0} capi (già presenti ${r.skipped || 0})`);
     });
 
     const mGo = container.querySelector("#moMirrorGo");

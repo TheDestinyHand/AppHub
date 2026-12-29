@@ -1,0 +1,32 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "news_ai_hw",
+  "domain": "news_feeds",
+  "name": "AI Locale & Hardware",
+  "description": "LLM locali, GGUF, Intel Arc, Vulkan, AVX2 e inference CPU/GPU.",
+  "version": "1.0.0",
+  "tags": [
+    "ai",
+    "hardware",
+    "locale"
+  ],
+  "polling_tier": "daily",
+  "items": [
+    {
+      "name": "Hugging Face Blog",
+      "url": "https://huggingface.co/blog/feed.xml"
+    },
+    {
+      "name": "Simon Willison",
+      "url": "https://simonwillison.net/atom/everything/"
+    },
+    {
+      "name": "llama.cpp Releases",
+      "url": "https://github.com/ggml-org/llama.cpp/releases.atom"
+    },
+    {
+      "name": "Phoronix",
+      "url": "https://www.phoronix.com/rss.php"
+    }
+  ]
+}

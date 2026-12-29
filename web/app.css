@@ -688,3 +688,43 @@ textarea { min-height: 110px; resize: vertical; }
   border-color: var(--accent);
   background: var(--surface-hover);
 }
+
+
+/* Fase 2/7: Griglia modulare asimmetrica 12 colonne su desktop, compatta su mobile */
+#view-oggi.active {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--grid-gap, 10px);
+}
+#view-oggi .panel {
+  margin: 0;
+  padding: var(--panel-pad, 13px);
+  border-radius: var(--radius, 12px);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+#view-oggi .bento-s,
+#view-oggi .bento-m,
+#view-oggi .bento-l {
+  grid-column: span 1;
+}
+@media (min-width: 1024px) {
+  .app-shell { max-width: 1240px; }
+  #view-oggi.active {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+  }
+  #view-oggi .panel { grid-column: span 6; }
+  #view-oggi .bento-s { grid-column: span 4; }
+  #view-oggi .bento-m { grid-column: span 6; }
+  #view-oggi .bento-l { grid-column: span 12; }
+  #oggiMeteoCard { grid-column: span 12; }
+}
+.guest-mode-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  border-radius: var(--radius-sm);
+}

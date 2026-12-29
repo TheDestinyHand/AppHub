@@ -1,0 +1,19 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "news_orto_eco",
+  "domain": "news_feeds",
+  "name": "Orto & Ecologia",
+  "description": "Coltivazione urbana, permacultura e sostenibilità pratica.",
+  "version": "1.0.0",
+  "tags": [
+    "orto",
+    "ecologia"
+  ],
+  "polling_tier": "weekly",
+  "items": [
+    {
+      "name": "Low-Tech Magazine",
+      "url": "https://solar.lowtechmagazine.com/feeds/all-en.atom.xml"
+    }
+  ]
+}

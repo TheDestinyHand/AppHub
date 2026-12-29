@@ -21,8 +21,13 @@ export function mount(container, host) {
     outfitOcc: "quotidiano",
     outfitTemp: 18,
     outfitRain: false,
-    outfitCleanOnly: true,
+    outfitCleanOnly: false,
+    outfitPrompt: "",
+    outfitMode: "standard",
     excludeKeys: [],
+    videoItems: [],
+    videoBusy: false,
+    videoMsg: "",
     analytics: null,
   };
 
@@ -110,7 +115,17 @@ export function mount(container, host) {
             <div class="mai-card-danger-action">
               <button class="btn sm ghost" style="color:var(--danger);" data-ar-del="${g.id}">✕ Elimina</button>
             </div>
-          </div>`).join("") : `<div class="panel muted">Nessun capo ancora — <button type="button" class="btn sm primary" id="arEmptyAdd">+ Aggiungi capo</button></div>`}
+          </div>`).join("") : `
+          <div class="panel">
+            <div style="font-weight:700;margin-bottom:4px;">Nessun capo ancora nel guardaroba</div>
+            <div class="muted" style="font-size:12px;margin-bottom:8px;">Inizia subito in 1 tap con un Kit Capsula o aggiungi un capo/video:</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn sm primary" id="arEmptyAdd">+ Aggiungi capo</button>
+              <button type="button" class="btn sm" data-ar-capsule="casual_neutro">Kit Casual Neutro</button>
+              <button type="button" class="btn sm" data-ar-capsule="ufficio_smart">Kit Ufficio Smart</button>
+              <button type="button" class="btn sm" data-ar-capsule="sport_essenziale">Kit Sport</button>
+            </div>
+          </div>`}
       </div>`;
   }
 
@@ -128,9 +143,33 @@ export function mount(container, host) {
             Scegli da galleria
             <input id="arGalInp" type="file" accept="image/*" style="display:none;" />
           </label>
+          <label class="btn sm" style="cursor:pointer;">
+            Scansiona con video
+            <input id="arVidInp" type="file" accept="video/*" style="display:none;" />
+          </label>
           <button id="arAnalyzeBtn" type="button" class="btn sm" ${st.analyzing ? "disabled" : ""}>${st.analyzing ? "Analizzo…" : "Analizza con Vision"}</button>
           ${st.draftPhotoB64 ? `<button id="arClearPhotoBtn" type="button" class="btn sm ghost" ${st.analyzing ? "disabled" : ""}>Rimuovi foto</button>` : ""}
         </div>
+        <div class="muted" style="font-size:11px;margin-top:4px;">Video consigliato: breve clip 10–25s lenta sulla gruccia o sul letto (frame estratti sul telefono).</div>
+        ${st.videoMsg ? `<div class="muted" style="font-size:12px;margin-top:6px;">${esc(st.videoMsg)}</div>` : ""}
+        ${(st.videoItems || []).length ? `
+          <div style="margin-top:10px;border-top:var(--border);padding-top:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:12.5px;">Capi estratti dal video (${st.videoItems.filter((x) => x.checked).length}/${st.videoItems.length})</strong>
+              <button id="arVidSaveBulkBtn" type="button" class="btn sm primary">Salva ${st.videoItems.filter((x) => x.checked).length} capi nel guardaroba</button>
+            </div>
+            <div style="display:grid;gap:6px;">
+              ${st.videoItems.map((it, idx) => `
+                <div style="display:flex;gap:8px;align-items:center;border:var(--border);padding:6px;background:var(--bg-elevated);">
+                  <input type="checkbox" data-vid-chk="${idx}" ${it.checked ? "checked" : ""} />
+                  ${it.image_base64 ? `<img src="${it.image_base64}" style="width:44px;height:44px;object-fit:cover;border:var(--border);" />` : ""}
+                  <input type="text" data-vid-name="${idx}" value="${esc(it.name_suggested)}" style="flex:1;min-width:110px;font-size:12px;" />
+                  <select data-vid-cat="${idx}" style="width:auto;font-size:11.5px;">
+                    ${Object.entries(CAT_LABELS).map(([k, v]) => `<option value="${k}" ${it.category === k ? "selected" : ""}>${v}</option>`).join("")}
+                  </select>
+                </div>`).join("")}
+            </div>
+          </div>` : ""}
         <div id="arVisMsg" class="muted" style="font-size:12px;margin-top:6px;">${st.analyzing ? "Caricamento e analisi locale in corso (a freddo può richiedere 15–45s)…" : esc(st.visMsg || "")}</div>
         ${st.draftPhotoB64 ? `
           <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 8px;border:var(--border);background:var(--bg-elevated);">
@@ -163,7 +202,13 @@ export function mount(container, host) {
     const res = st.outfitRes;
     return `
       <div class="panel">
-        <h3>Suggerisci Outfit</h3>
+        <h3>Voglio provare qualcosa</h3>
+        <input id="arPromptInp" type="text" placeholder="Es. cena informale, niente nero, capo nuovo…" value="${esc(st.outfitPrompt || "")}" style="width:100%;margin-bottom:6px;" />
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn sm ghost" data-ar-chip="diverso dal solito">Diverso dal solito</button>
+          <button type="button" class="btn sm ghost" data-ar-chip="voglio provare un capo che non metto mai">Usa un capo dimenticato</button>
+          <button type="button" class="btn sm ghost" data-ar-chip="comodo ma curato per uscita">Comodo ma curato</button>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <select id="arOcc" style="width:auto;">
             ${["quotidiano", "lavoro", "uscita", "elegante", "sport", "casa"].map((o) => `<option value="${o}" ${st.outfitOcc === o ? "selected" : ""}>${o}</option>`).join("")}
@@ -171,21 +216,24 @@ export function mount(container, host) {
           <input id="arTemp" type="number" value="${st.outfitTemp}" style="width:76px;" title="Temperatura °C" />
           <label style="font-size:12px;"><input id="arORain" type="checkbox" ${st.outfitRain ? "checked" : ""}/> Pioggia</label>
           <label style="font-size:12px;"><input id="arOClean" type="checkbox" ${st.outfitCleanOnly ? "checked" : ""}/> Solo puliti</label>
-          <button id="arGenOutfit" class="btn sm primary">Suggerisci outfit</button>
+          <button id="arGenOutfit" class="btn sm primary">Genera outfit</button>
           ${res ? `<button id="arRegenOutfit" class="btn sm">Rigenera</button>` : ""}
         </div>
       </div>
       ${res ? `
         <div class="panel">
+          ${(res.interpretation_tags || []).length ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">${res.interpretation_tags.map((t) => `<span class="badge" style="font-size:10.5px;">${esc(t)}</span>`).join("")}</div>` : ""}
           <div class="muted" style="font-size:12.5px;margin-bottom:8px;">${esc(res.rationale_it)}</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;">
-            ${(res.items || []).map((g) => `<div style="border:var(--border);padding:8px;background:var(--bg-elevated);">
-              <strong>${esc(g.name)}</strong><div class="muted" style="font-size:11px;">${esc(CAT_LABELS[g.category] || g.category)} · ${esc(g.primary_color || "—")}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;">
+            ${(res.items || []).map((g) => `<div style="border:var(--border);padding:8px;background:var(--bg-elevated);display:flex;flex-direction:column;gap:4px;">
+              <strong>${esc(g.name)}</strong>
+              <div class="muted" style="font-size:11px;">${esc(CAT_LABELS[g.category] || g.category)} · ${esc(g.primary_color || "—")}</div>
+              <button type="button" class="btn sm ghost" data-ar-swap="${g.id}" style="margin-top:auto;font-size:10.5px;padding:3px 6px;">⇄ Cambia solo questo</button>
             </div>`).join("")}
           </div>
           ${(res.missing_suggestions || []).length ? `<div class="muted" style="margin-top:8px;color:var(--warn);font-size:12px;">${res.missing_suggestions.map(esc).join("<br>")}</div>` : ""}
           ${(res.items || []).length ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-            <button id="arWearToday" class="btn sm ok">Indossato oggi</button>
+            <button id="arWearToday" class="btn sm ok">✓ Indossato oggi</button>
           </div>` : ""}
         </div>` : ""}`;
   }
@@ -230,6 +278,11 @@ export function mount(container, host) {
       if (clEl) clEl.onchange = () => { st.filtClean = clEl.value; loadItems(); };
       const emptyAdd = container.querySelector("#arEmptyAdd");
       if (emptyAdd) emptyAdd.onclick = () => setTab("aggiungi", false);
+      container.querySelectorAll("[data-ar-capsule]").forEach((cb) => cb.onclick = async () => {
+        const res = await host.api("/api/p/armadio/seed-capsule", { method: "POST", body: JSON.stringify({ template: cb.dataset.arCapsule }) });
+        host.toast(`Kit aggiunto (${res.added || 0} capi)`);
+        await loadItems();
+      });
       container.querySelectorAll("[data-ar-clean]").forEach((b) => b.onclick = async () => {
         const next = b.dataset.cur === "pulito" ? "indossato" : (b.dataset.cur === "indossato" ? "lavatrice" : "pulito");
         await host.api(`/api/p/armadio/items/${b.dataset.arClean}`, { method: "PATCH", body: JSON.stringify({ clean_status: next }) });
@@ -256,8 +309,59 @@ export function mount(container, host) {
       };
       const camInp = container.querySelector("#arCamInp");
       const galInp = container.querySelector("#arGalInp");
+      const vidInp = container.querySelector("#arVidInp");
       if (camInp) camInp.onchange = () => onPickPhoto(camInp);
       if (galInp) galInp.onchange = () => onPickPhoto(galInp);
+      if (vidInp) vidInp.onchange = async () => {
+        if (!vidInp.files || !vidInp.files[0]) return;
+        const vf = vidInp.files[0];
+        if (!window.MorningVisionClient || typeof window.MorningVisionClient.extractVideoKeyframes !== "function") {
+          st.videoMsg = "Modulo video non disponibile."; render(); return;
+        }
+        st.videoBusy = true;
+        st.videoMsg = "Estrazione frame dal video…";
+        render();
+        const tid = window.MaiTasks ? window.MaiTasks.start({ id: "armadio_video_scan", label: "Estrazione frame video armadio…", pluginId: "armadio", route: "#/app/armadio/aggiungi" }) : null;
+        try {
+          const frames = await window.MorningVisionClient.extractVideoKeyframes(vf, {
+            onProgress: (pct, n) => { if (tid) window.MaiTasks.update(tid, `Video scan ${pct}% (${n} frame)…`); },
+          });
+          if (tid) window.MaiTasks.update(tid, `Analisi ${frames.length} frame…`);
+          const res = await host.api("/api/p/armadio/items/analyze-batch", { method: "POST", timeoutMs: 180000, body: JSON.stringify({ frames }) });
+          st.videoItems = (res.items || []).map((it) => ({ ...it, checked: !it.duplicate }));
+          st.videoMsg = res.vision_used ? `Trovati ${st.videoItems.length} capi dal video.` : `Vision offline: ${st.videoItems.length} frame pronti da nominare.`;
+          if (tid) window.MaiTasks.finish(tid, { ok: true, message: st.videoMsg });
+        } catch (err) {
+          st.videoMsg = `Errore video: ${err.message || err}`;
+          if (tid) window.MaiTasks.fail(tid, st.videoMsg);
+        } finally {
+          st.videoBusy = false;
+          render();
+        }
+      };
+      container.querySelectorAll("[data-vid-chk]").forEach((el) => el.onchange = () => {
+        const it = st.videoItems[Number(el.dataset.vidChk)];
+        if (it) { it.checked = el.checked; render(); }
+      });
+      container.querySelectorAll("[data-vid-name]").forEach((el) => el.oninput = () => {
+        const it = st.videoItems[Number(el.dataset.vidName)];
+        if (it) it.name_suggested = el.value;
+      });
+      container.querySelectorAll("[data-vid-cat]").forEach((el) => el.onchange = () => {
+        const it = st.videoItems[Number(el.dataset.vidCat)];
+        if (it) it.category = el.value;
+      });
+      const bulkBtn = container.querySelector("#arVidSaveBulkBtn");
+      if (bulkBtn) bulkBtn.onclick = async () => {
+        const chosen = st.videoItems.filter((x) => x.checked);
+        if (!chosen.length) return;
+        const r = await host.api("/api/p/armadio/items/bulk", { method: "POST", body: JSON.stringify({ items: chosen }) });
+        host.toast(`Salvate ${r.saved || 0} voci (saltati ${r.skipped || 0} doppioni)`);
+        st.videoItems = [];
+        st.videoMsg = "";
+        st.tab = "guardaroba";
+        await loadItems();
+      };
       const clrBtn = container.querySelector("#arClearPhotoBtn");
       if (clrBtn) clrBtn.onclick = () => {
         st.draftPhotoB64 = "";
@@ -331,6 +435,8 @@ export function mount(container, host) {
       };
     } else if (st.tab === "outfit") {
       const gen = async (regen) => {
+        const pInp = container.querySelector("#arPromptInp");
+        st.outfitPrompt = pInp ? pInp.value.trim() : st.outfitPrompt;
         st.outfitOcc = container.querySelector("#arOcc").value;
         st.outfitTemp = Number(container.querySelector("#arTemp").value || 18);
         st.outfitRain = container.querySelector("#arORain").checked;
@@ -339,10 +445,37 @@ export function mount(container, host) {
         else if (st.outfitRes && st.outfitRes.outfit_key) st.excludeKeys.push(st.outfitRes.outfit_key);
         st.outfitRes = await host.api("/api/p/armadio/suggest-outfit", {
           method: "POST",
-          body: JSON.stringify({ occasion: st.outfitOcc, target_temp_c: st.outfitTemp, rain_expected: st.outfitRain, only_clean: st.outfitCleanOnly, exclude_outfit_keys: st.excludeKeys }),
+          body: JSON.stringify({
+            prompt_text: st.outfitPrompt,
+            mode: st.outfitMode,
+            occasion: st.outfitOcc,
+            target_temp_c: st.outfitTemp,
+            rain_expected: st.outfitRain,
+            only_clean: st.outfitCleanOnly,
+            exclude_outfit_keys: st.excludeKeys,
+          }),
         });
         render();
       };
+      container.querySelectorAll("[data-ar-chip]").forEach((ch) => ch.onclick = () => {
+        st.outfitPrompt = ch.dataset.arChip;
+        gen(false);
+      });
+      container.querySelectorAll("[data-ar-swap]").forEach((sb) => sb.onclick = async () => {
+        if (!st.outfitRes || !Array.isArray(st.outfitRes.items)) return;
+        const repId = Number(sb.dataset.arSwap);
+        const curIds = st.outfitRes.items.map((x) => Number(x.id));
+        const sw = await host.api("/api/p/armadio/outfits/swap-piece", {
+          method: "POST",
+          body: JSON.stringify({ replace_id: repId, current_ids: curIds }),
+        });
+        if (sw.ok && sw.new_item) {
+          st.outfitRes.items = st.outfitRes.items.map((x) => Number(x.id) === repId ? sw.new_item : x);
+          render();
+        } else {
+          host.toast(sw.message || "Nessuna alternativa disponibile.");
+        }
+      });
       const gb = container.querySelector("#arGenOutfit");
       if (gb) gb.onclick = () => gen(false);
       const rb = container.querySelector("#arRegenOutfit");

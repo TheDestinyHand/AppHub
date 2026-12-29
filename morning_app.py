@@ -37,13 +37,20 @@ from pathlib import Path
 from typing import Any
 
 import ai_provider
+import algo_engine
+import blueprint_manager
 import catalog_lifecycle
 import decision_engine
 import demo_loader
+import feasibility
 import intent_router
 import morning_core as mc
+import onboarding_recommender
+import pack_engine
 import pack_manager
 import plugin_installer
+import rules_engine
+import social_shares
 import vision_learning
 import morning_llm
 import morning_plugins
@@ -1373,14 +1380,36 @@ def make_handler(state: AppState):
 
             if path == "/api/v1/appearance":
                 ap_file = mc.DATA_DIR / "appearance.json"
-                defaults = {"style": "swiss", "theme": "dark", "accent": "swiss_red", "custom_hex": "#D52B1E"}
+                defaults: dict[str, Any] = {
+                    "style": "modular",
+                    "theme": "dark",
+                    "accent": "swiss_red",
+                    "custom_hex": "#D52B1E",
+                    "font_family": "sans",
+                    "density": "compact",
+                    "ai_tone": "asciutto",
+                    "home_blocks": [
+                        {"id": "hero_focus", "visible": True, "size": "L"},
+                        {"id": "meteo", "visible": True, "size": "S"},
+                        {"id": "menu_next", "visible": True, "size": "M"},
+                        {"id": "quick_bucket", "visible": True, "size": "S"},
+                        {"id": "news_digest", "visible": True, "size": "M"},
+                        {"id": "deadlines", "visible": True, "size": "S"},
+                        {"id": "trial_packs", "visible": True, "size": "M"},
+                    ],
+                    "bottom_nav_order": ["oggi", "news", "menu", "hub"],
+                }
                 if ap_file.is_file():
                     try:
                         loaded = json.loads(ap_file.read_text(encoding="utf-8"))
                         if isinstance(loaded, dict):
-                            for k in ("style", "theme", "accent", "custom_hex"):
+                            for k in ("style", "theme", "accent", "custom_hex", "font_family", "density", "ai_tone"):
                                 if isinstance(loaded.get(k), str) and loaded[k].strip():
                                     defaults[k] = loaded[k].strip()
+                            if isinstance(loaded.get("home_blocks"), list) and loaded["home_blocks"]:
+                                defaults["home_blocks"] = loaded["home_blocks"]
+                            if isinstance(loaded.get("bottom_nav_order"), list) and loaded["bottom_nav_order"]:
+                                defaults["bottom_nav_order"] = loaded["bottom_nav_order"]
                     except Exception:
                         pass
                 self._send_json(HTTPStatus.OK, defaults)
@@ -1956,8 +1985,163 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, {"item": dict(row)})
                 return
 
+            if path == "/api/v1/feasibility":
+                tt = (qs.get("target_type") or [""])[0].strip()
+                tid = (qs.get("target_id") or [""])[0].strip()
+                conn = mc.connect_db(cfg)
+                try:
+                    self._send_json(HTTPStatus.OK, {"ok": True, "reports": feasibility.list_reports(conn, tt, tid)})
+                finally:
+                    conn.close()
+                return
+
+            if path == "/api/v1/social/export-profile":
+                fmt = (qs.get("format") or ["json"])[0].strip().lower()
+                inc_feeds = (qs.get("include_feeds") or ["1"])[0] != "0"
+                handle = (qs.get("handle") or [""])[0]
+                bio = (qs.get("bio") or [""])[0]
+                ctype, body_txt = social_shares.export_profile(cfg, include_feeds=inc_feeds, handle=handle, bio=bio, fmt=fmt)
+                data = body_txt.encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
+            if path == "/api/v1/social/follows":
+                conn = mc.connect_db(cfg)
+                try:
+                    social_shares.ensure_tables(conn)
+                    rows = []
+                    cur_urls = social_shares._current_feed_urls(cfg)
+                    for r in conn.execute("SELECT * FROM social_follows ORDER BY id DESC").fetchall():
+                        d = dict(r)
+                        try:
+                            p = json.loads(d.pop("cached_payload_json") or "{}")
+                        except Exception:
+                            p = {}
+                        for f in p.get("feeds") or []:
+                            f["already_followed"] = str(f.get("url") or "").lower().rstrip("/") in cur_urls
+                        d["payload"] = p
+                        rows.append(d)
+                    self._send_json(HTTPStatus.OK, {"ok": True, "follows": rows})
+                finally:
+                    conn.close()
+                return
+
+            if path == "/api/v1/compute-policy":
+                self._send_json(HTTPStatus.OK, {
+                    "ok": True,
+                    "compute_policy": algo_engine.get_compute_policy(cfg),
+                    "news_budget": cfg.get("news_budget") or {},
+                })
+                return
+
+            if path == "/api/v1/blueprints/example":
+                bf = mc.BASE_DIR / "blueprints.example.json"
+                if not bf.is_file():
+                    self._send_json(HTTPStatus.OK, {"ok": True, "blueprints": []})
+                    return
+                self._send_json(HTTPStatus.OK, {"ok": True, **json.loads(bf.read_text(encoding="utf-8"))})
+                return
+
+            if path == "/api/v1/blueprints/export":
+                conn = mc.connect_db(cfg)
+                try:
+                    bp = blueprint_manager.export_blueprint(cfg, conn, name=(qs.get("name") or ["Il mio setup"])[0])
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, {"ok": True, "blueprint": bp})
+                return
+
+            if path == "/api/v1/packs/catalog":
+                cp_file = mc.BASE_DIR / "catalog_packs" / "pack_catalog.json"
+                if not cp_file.is_file():
+                    self._send_json(HTTPStatus.OK, {"ok": True, "count": 0, "packs": []})
+                    return
+                dom_f = (qs.get("domain") or [""])[0].strip()
+                q_f = (qs.get("q") or [""])[0].strip().lower()
+                cat_data = json.loads(cp_file.read_text(encoding="utf-8"))
+                packs_list = list(cat_data.get("packs") or [])
+                if dom_f and dom_f != "all":
+                    packs_list = [p for p in packs_list if p.get("domain") == dom_f]
+                if q_f:
+                    packs_list = [p for p in packs_list if q_f in str(p.get("name") or "").lower() or q_f in str(p.get("description") or "").lower()]
+                self._send_json(HTTPStatus.OK, {"ok": True, "count": len(packs_list), "packs": packs_list})
+                return
+
+            if path == "/api/v1/packs":
+                conn = mc.connect_db(cfg)
+                try:
+                    self._send_json(HTTPStatus.OK, pack_engine.list_packs(conn))
+                finally:
+                    conn.close()
+                return
+
+            if path == "/api/v1/packs/trials-due":
+                conn = mc.connect_db(cfg)
+                try:
+                    self._send_json(HTTPStatus.OK, {"ok": True, "trials": pack_engine.trials_due(conn)})
+                finally:
+                    conn.close()
+                return
+
+            if path == "/api/v1/quick-checkin":
+                today = mc.local_today_str()
+                conn = mc.connect_db(cfg)
+                try:
+                    done_today = mc.kv_get(conn, f"quick_checkin_done_{today}", "") == "1"
+                    questions: list[dict[str, Any]] = []
+                    if not done_today:
+                        try:
+                            pr = conn.execute("SELECT id, title FROM active_projects WHERE status='attivo' ORDER BY updated_at ASC LIMIT 1").fetchone()
+                            if pr:
+                                questions.append({"id": f"proj_{pr['id']}", "kind": "project_active", "text": f"Il progetto '{pr['title']}' è ancora attivo?"})
+                        except Exception:
+                            pass
+                        try:
+                            tr = pack_engine.trials_due(conn)
+                            if tr:
+                                questions.append({"id": f"trial_{tr[0]['pack_id']}", "kind": "trial_due", "text": f"Ti è servito il pacchetto '{tr[0]['name']}'?"})
+                        except Exception:
+                            pass
+                        if len(questions) < 3:
+                            questions.append({"id": "energy_check", "kind": "energy", "text": "Ti senti abbastanza carico per un task principale oggi?"})
+                    self._send_json(HTTPStatus.OK, {"ok": True, "done_today": done_today, "questions": questions[:3]})
+                finally:
+                    conn.close()
+                return
+
+            if path == "/api/v1/pause-mode":
+                conn = mc.connect_db(cfg)
+                try:
+                    until = mc.kv_get(conn, "pause_mode_until", "")
+                    active = bool(until and until >= mc.local_today_str())
+                    self._send_json(HTTPStatus.OK, {"ok": True, "active": active, "until": until if active else ""})
+                finally:
+                    conn.close()
+                return
+
+            if path == "/api/v1/rules":
+                self._send_json(HTTPStatus.OK, {"ok": True, "rules": rules_engine.load_rules()})
+                return
+
+            if path == "/api/v1/discard-memory":
+                dom = (qs.get("domain") or [""])[0].strip()
+                conn = mc.connect_db(cfg)
+                try:
+                    self._send_json(HTTPStatus.OK, {"ok": True, "items": pack_engine.list_discard_memory(conn, dom)})
+                finally:
+                    conn.close()
+                return
+
             if path == "/api/v1/news":
                 flt = (qs.get("filter") or ["unread"])[0].lower().strip()
+                lim_raw = (qs.get("limit") or [""])[0].strip()
+                off_raw = (qs.get("offset") or ["0"])[0].strip()
+                lim = int(lim_raw) if lim_raw.isdigit() and int(lim_raw) > 0 else None
+                off = int(off_raw) if off_raw.isdigit() else 0
                 wid = mc.current_week_id()
                 conn = mc.connect_db(cfg)
                 try:
@@ -1982,6 +2166,19 @@ def make_handler(state: AppState):
                     pend_cnt = conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=? AND (status='pending_summary' OR summary_status='pending')", (wid,)).fetchone()["c"]
                 finally:
                     conn.close()
+                items_out = [dict(r) for r in rows]
+                nb = cfg.get("news_budget") or {}
+                if nb.get("enable_clustering", True) and items_out:
+                    items_out = algo_engine.cluster_similar_items(items_out, threshold=0.45)
+                if nb.get("enable_extractive_fallback", True):
+                    for it in items_out:
+                        if not str(it.get("summary_it") or "").strip():
+                            it["summary_it"] = algo_engine.extractive_summary(str(it.get("raw_snippet") or it.get("title") or ""))
+                            it["summary_mode"] = "extractive"
+                        else:
+                            it.setdefault("summary_mode", "llm")
+                if lim is not None:
+                    items_out = items_out[off : off + lim]
                 self._send_json(
                     HTTPStatus.OK,
                     {
@@ -1990,7 +2187,9 @@ def make_handler(state: AppState):
                         "seen_count": int(seen_cnt),
                         "total_count": int(total),
                         "pending_count": int(pend_cnt),
-                        "items": [dict(r) for r in rows],
+                        "limit": lim,
+                        "offset": off,
+                        "items": items_out,
                     },
                 )
                 return
@@ -2899,6 +3098,32 @@ def make_handler(state: AppState):
                     conn.close()
                 return
 
+            if path == "/api/v1/onboarding/apply-interview":
+                b = body if isinstance(body, dict) else {}
+                res = onboarding_recommender.apply_interview(mc.DATA_DIR, state.config_path, b, mc.BASE_DIR / "catalog_packs")
+                self._send_json(HTTPStatus.OK, res)
+                return
+
+            if path == "/api/v1/inbox/classify":
+                b = body if isinstance(body, dict) else {}
+                conn = mc.connect_db(cfg)
+                try:
+                    res = onboarding_recommender.classify_inbox(conn, str(b.get("text") or ""), str(b.get("url") or ""))
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, res)
+                return
+
+            if path == "/api/v1/inbox/correct":
+                b = body if isinstance(body, dict) else {}
+                conn = mc.connect_db(cfg)
+                try:
+                    res = onboarding_recommender.learn_inbox_correction(conn, str(b.get("text") or ""), str(b.get("label") or "secchio"))
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, res)
+                return
+
             if path == "/api/v1/onboarding/complete":
                 pf = mc.DATA_DIR / "profile.json"
                 pf.parent.mkdir(parents=True, exist_ok=True)
@@ -3003,6 +3228,198 @@ def make_handler(state: AppState):
                 prof = {"onboarding_completed": False, "app_name": "Personal Hub", "display_name": "", "locale": "it", "currency": "EUR", "timezone": "auto", "demo_loaded": False}
                 pf.write_text(json.dumps(prof, indent=2, ensure_ascii=False), encoding="utf-8")
                 self._send_json(HTTPStatus.OK, {"ok": True, "backup_dir": str(bk_dir), "onboarding_completed": False})
+                return
+
+            if path == "/api/v1/feasibility/analyze":
+                b = body if isinstance(body, dict) else {}
+                conn = mc.connect_db(cfg)
+                try:
+                    res = feasibility.analyze_idea(
+                        cfg, conn,
+                        target_type=str(b.get("target_type") or "manual"),
+                        target_id=str(b.get("target_id") or ""),
+                        title=str(b.get("title") or ""),
+                        text=str(b.get("text") or ""),
+                        use_llm=bool(b.get("use_llm", False)),
+                    )
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+                return
+
+            m_fp = re.match(r"^/api/v1/feasibility/(\d+)/promote-step$", path)
+            if m_fp:
+                conn = mc.connect_db(cfg)
+                try:
+                    res = feasibility.promote_step(conn, int(m_fp.group(1)))
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+                return
+
+            if path == "/api/v1/social/import-opml" or path == "/api/v1/social/follows":
+                b = body if isinstance(body, dict) else {}
+                src_url = str(b.get("source_url") or "").strip()
+                raw_txt = str(b.get("content") or b.get("opml") or "").strip()
+                try:
+                    if src_url:
+                        raw_txt, _ct = social_shares.fetch_remote_source(src_url)
+                    if not raw_txt:
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "empty_source"})
+                        return
+                    kind, norm = social_shares.normalize_feeds(raw_txt, cfg)
+                except ValueError as ve:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(ve)})
+                    return
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+                    return
+                dname = str(b.get("display_name") or norm.get("display_name") or "Curatore").strip()
+                conn = mc.connect_db(cfg)
+                try:
+                    social_shares.ensure_tables(conn)
+                    now = mc.utc_now_iso()
+                    cur = conn.execute(
+                        "INSERT INTO social_follows(display_name, source_url, kind, cached_payload_json, last_fetched_at, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (dname, src_url, kind, json.dumps(norm, ensure_ascii=False), now, str(b.get("notes") or ""), now),
+                    )
+                    conn.commit()
+                    self._send_json(HTTPStatus.CREATED, {"ok": True, "id": cur.lastrowid, "display_name": dname, "kind": kind, "payload": norm})
+                finally:
+                    conn.close()
+                return
+
+            if path == "/api/v1/social/follow-feed":
+                b = body if isinstance(body, dict) else {}
+                res = social_shares.follow_feed(state.config_path, str(b.get("url") or ""), str(b.get("name") or ""), str(b.get("group") or "dev_build"))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+                return
+
+            if path == "/api/v1/social/follow-all":
+                b = body if isinstance(body, dict) else {}
+                added = 0
+                for f in (b.get("feeds") or []):
+                    if isinstance(f, dict) and f.get("url"):
+                        r = social_shares.follow_feed(state.config_path, str(f["url"]), str(f.get("name") or ""), str(f.get("group") or "dev_build"))
+                        if r.get("ok") and not r.get("already_followed"):
+                            added += 1
+                self._send_json(HTTPStatus.OK, {"ok": True, "added": added})
+                return
+
+            if path == "/api/v1/blueprints/import":
+                b = body if isinstance(body, dict) else {}
+                bp_obj = b.get("blueprint") if isinstance(b.get("blueprint"), dict) else b
+                res = blueprint_manager.import_blueprint(state.config_path, mc.DATA_DIR, bp_obj)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+                return
+
+            if path == "/api/v1/packs/catalog/install":
+                b = body if isinstance(body, dict) else {}
+                pid = str(b.get("pack_id") or "").strip()
+                cp_file = mc.BASE_DIR / "catalog_packs" / "pack_catalog.json"
+                if not pid or not cp_file.is_file():
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "pack_not_found"})
+                    return
+                cat_data = json.loads(cp_file.read_text(encoding="utf-8"))
+                entry = next((p for p in (cat_data.get("packs") or []) if p.get("pack_id") == pid), None)
+                if not entry:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "pack_not_in_catalog"})
+                    return
+                pf = mc.BASE_DIR / "catalog_packs" / str(entry["file"])
+                pack_obj = json.loads(pf.read_text(encoding="utf-8"))
+                conn = mc.connect_db(cfg)
+                try:
+                    res = pack_engine.install_pack(
+                        conn, pack_obj,
+                        status="trial" if b.get("trial") else "active",
+                        source="builtin",
+                        polling_tier=str(b.get("polling_tier") or entry.get("polling_tier") or "manual"),
+                    )
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.CREATED if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+                return
+
+            if path == "/api/v1/packs/create" or path == "/api/v1/packs/install-v2":
+                b = body if isinstance(body, dict) else {}
+                conn = mc.connect_db(cfg)
+                try:
+                    res = pack_engine.install_pack(
+                        conn, b,
+                        status=str(b.get("status") or ("trial" if b.get("trial") else "active")),
+                        source=str(b.get("source") or "custom_local"),
+                        polling_tier=str(b.get("polling_tier") or "daily"),
+                    )
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.CREATED if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+                return
+
+            m_pk_td = re.match(r"^/api/v1/packs/([^/]+)/trial-decision$", path)
+            if m_pk_td:
+                b = body if isinstance(body, dict) else {}
+                conn = mc.connect_db(cfg)
+                try:
+                    res = pack_engine.trial_decision(conn, m_pk_td.group(1), str(b.get("decision") or ""), str(b.get("reason_tag") or "altro"))
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+                return
+
+            m_pk_sg = re.match(r"^/api/v1/packs/([^/]+)/suggest-items$", path)
+            if m_pk_sg:
+                conn = mc.connect_db(cfg)
+                try:
+                    res = pack_engine.suggest_items(conn, m_pk_sg.group(1))
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+                return
+
+            if path == "/api/v1/quick-checkin/answer":
+                b = body if isinstance(body, dict) else {}
+                today = mc.local_today_str()
+                conn = mc.connect_db(cfg)
+                try:
+                    mc.kv_set(conn, f"quick_checkin_done_{today}", "1")
+                    conn.commit()
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, {"ok": True, "recorded": len(b.get("answers") or [])})
+                return
+
+            if path == "/api/v1/pause-mode":
+                b = body if isinstance(body, dict) else {}
+                days = int(b.get("days") or 0)
+                conn = mc.connect_db(cfg)
+                try:
+                    if days <= 0 or b.get("active") is False:
+                        mc.kv_set(conn, "pause_mode_until", "")
+                        until = ""
+                    else:
+                        from datetime import date, timedelta
+                        until = (date.today() + timedelta(days=min(30, days))).isoformat()
+                        mc.kv_set(conn, "pause_mode_until", until)
+                    conn.commit()
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, {"ok": True, "active": bool(until), "until": until})
+                return
+
+            if path == "/api/v1/rules/eval":
+                b = body if isinstance(body, dict) else {}
+                res = rules_engine.evaluate_event(str(b.get("event_type") or ""), b.get("payload") if isinstance(b.get("payload"), dict) else {})
+                self._send_json(HTTPStatus.OK, res)
+                return
+
+            if path == "/api/v1/discard-memory":
+                b = body if isinstance(body, dict) else {}
+                conn = mc.connect_db(cfg)
+                try:
+                    res = pack_engine.add_discard_memory(conn, str(b.get("domain") or "news_feeds"), str(b.get("item_key") or ""), str(b.get("display_title") or ""), str(b.get("reason_tag") or "altro"))
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
                 return
 
             if path == "/api/v1/packs/export":
@@ -3534,20 +3951,48 @@ def make_handler(state: AppState):
                     return
                 ap_file = mc.DATA_DIR / "appearance.json"
                 ap_file.parent.mkdir(parents=True, exist_ok=True)
-                cur = {"style": "swiss", "theme": "dark", "accent": "swiss_red", "custom_hex": "#D52B1E"}
+                cur: dict[str, Any] = {
+                    "style": "modular",
+                    "theme": "dark",
+                    "accent": "swiss_red",
+                    "custom_hex": "#D52B1E",
+                    "font_family": "sans",
+                    "density": "compact",
+                    "ai_tone": "asciutto",
+                    "home_blocks": [
+                        {"id": "hero_focus", "visible": True, "size": "L"},
+                        {"id": "meteo", "visible": True, "size": "S"},
+                        {"id": "menu_next", "visible": True, "size": "M"},
+                        {"id": "quick_bucket", "visible": True, "size": "S"},
+                        {"id": "news_digest", "visible": True, "size": "M"},
+                        {"id": "deadlines", "visible": True, "size": "S"},
+                        {"id": "trial_packs", "visible": True, "size": "M"},
+                    ],
+                    "bottom_nav_order": ["oggi", "news", "menu", "hub"],
+                }
                 if ap_file.is_file():
                     try:
                         old = json.loads(ap_file.read_text(encoding="utf-8"))
                         if isinstance(old, dict):
-                            cur.update({k: v for k, v in old.items() if k in cur and isinstance(v, str)})
+                            cur.update({k: v for k, v in old.items() if k in cur})
                     except Exception:
                         pass
-                if body.get("style") in ("swiss", "graphite", "paper", "bento"):
+                if body.get("style") in ("modular", "swiss", "graphite", "paper", "bento"):
                     cur["style"] = body["style"]
-                if body.get("theme") in ("dark", "light"):
+                if body.get("theme") in ("dark", "light", "auto"):
                     cur["theme"] = body["theme"]
                 if body.get("accent") in ("swiss_red", "signal_blue", "forest_green", "indigo", "terracotta", "mono", "custom"):
                     cur["accent"] = body["accent"]
+                if body.get("font_family") in ("sans", "serif", "mono"):
+                    cur["font_family"] = body["font_family"]
+                if body.get("density") in ("compact", "balanced", "airy"):
+                    cur["density"] = body["density"]
+                if body.get("ai_tone") in ("asciutto", "calmo", "coaching", "ironico"):
+                    cur["ai_tone"] = body["ai_tone"]
+                if isinstance(body.get("home_blocks"), list):
+                    cur["home_blocks"] = body["home_blocks"]
+                if isinstance(body.get("bottom_nav_order"), list):
+                    cur["bottom_nav_order"] = [str(x) for x in body["bottom_nav_order"]]
                 ch = str(body.get("custom_hex") or "").strip()
                 if re.fullmatch(r"#[0-9a-fA-F]{6}", ch):
                     cur["custom_hex"] = ch.upper()
@@ -3555,6 +4000,68 @@ def make_handler(state: AppState):
                 tmp.write_text(json.dumps(cur, indent=2, ensure_ascii=False), encoding="utf-8")
                 tmp.replace(ap_file)
                 self._send_json(HTTPStatus.OK, cur)
+                return
+
+            if parsed.path == "/api/v1/rules":
+                if not self._require_auth(mutating=True):
+                    return
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                res = rules_engine.toggle_rule(str(body.get("id") or ""), bool(body.get("enabled", True)))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+                return
+
+            if parsed.path == "/api/v1/compute-policy":
+                if not self._require_auth(mutating=True):
+                    return
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                import shutil as _sh
+                if state.config_path.is_file():
+                    _sh.copy2(state.config_path, state.config_path.with_suffix(".json.bak"))
+                cur_cfg = state.reload_cfg()
+                cp = dict(algo_engine.get_compute_policy(cur_cfg))
+                if body.get("default_mode") in algo_engine.VALID_COMPUTE_MODES:
+                    cp["default_mode"] = str(body["default_mode"])
+                if isinstance(body.get("tasks"), dict):
+                    for k, v in body["tasks"].items():
+                        if k in cp["tasks"] and v in algo_engine.VALID_COMPUTE_MODES:
+                            cp["tasks"][k] = str(v)
+                cur_cfg["compute_policy"] = cp
+                if isinstance(body.get("news_budget"), dict):
+                    nb = dict(cur_cfg.get("news_budget") or {})
+                    if "max_llm_summaries_per_day" in body["news_budget"]:
+                        nb["max_llm_summaries_per_day"] = max(0, min(50, int(body["news_budget"]["max_llm_summaries_per_day"])))
+                    if "enable_clustering" in body["news_budget"]:
+                        nb["enable_clustering"] = bool(body["news_budget"]["enable_clustering"])
+                    cur_cfg["news_budget"] = nb
+                tmp = state.config_path.with_suffix(".json.tmp")
+                tmp.write_text(json.dumps(cur_cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+                tmp.replace(state.config_path)
+                self._send_json(HTTPStatus.OK, {"ok": True, "compute_policy": cp, "news_budget": cur_cfg.get("news_budget") or {}})
+                return
+
+            m_pk_patch = re.match(r"^/api/v1/packs/([^/]+)$", parsed.path)
+            if m_pk_patch:
+                if not self._require_auth(mutating=True):
+                    return
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                conn = mc.connect_db(state.reload_cfg())
+                try:
+                    res = pack_engine.set_pack_status(conn, m_pk_patch.group(1), str(body.get("status") or ""), str(body.get("polling_tier") or ""))
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
                 return
 
             if parsed.path == "/api/v1/ai/profiles":
@@ -3685,6 +4192,47 @@ def make_handler(state: AppState):
                 try:
                     vision_learning.ensure_tables(conn)
                     cur = conn.execute("DELETE FROM vision_corrections WHERE id=?", (cid,))
+                    conn.commit()
+                    self._send_json(HTTPStatus.OK, {"ok": True, "deleted": cur.rowcount})
+                finally:
+                    conn.close()
+                return
+
+            m_del_pk = re.match(r"^/api/v1/packs/([^/]+)$", parsed.path)
+            if m_del_pk:
+                if not self._require_auth(mutating=True):
+                    return
+                rt = (qs.get("reason_tag") or [""])[0].strip()
+                conn = mc.connect_db(state.reload_cfg())
+                try:
+                    res = pack_engine.uninstall_pack(conn, m_del_pk.group(1), reason_tag=rt)
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+                return
+
+            m_del_dm = re.match(r"^/api/v1/discard-memory/(\d+)$", parsed.path)
+            if m_del_dm:
+                if not self._require_auth(mutating=True):
+                    return
+                conn = mc.connect_db(state.reload_cfg())
+                try:
+                    pack_engine.ensure_tables(conn)
+                    cur = conn.execute("DELETE FROM discard_memory WHERE id=?", (int(m_del_dm.group(1)),))
+                    conn.commit()
+                    self._send_json(HTTPStatus.OK, {"ok": True, "deleted": cur.rowcount})
+                finally:
+                    conn.close()
+                return
+
+            m_del_sf = re.match(r"^/api/v1/social/follows/(\d+)$", parsed.path)
+            if m_del_sf:
+                if not self._require_auth(mutating=True):
+                    return
+                conn = mc.connect_db(state.reload_cfg())
+                try:
+                    social_shares.ensure_tables(conn)
+                    cur = conn.execute("DELETE FROM social_follows WHERE id=?", (int(m_del_sf.group(1)),))
                     conn.commit()
                     self._send_json(HTTPStatus.OK, {"ok": True, "deleted": cur.rowcount})
                 finally:
@@ -4061,6 +4609,47 @@ def make_handler(state: AppState):
                 try:
                     vision_learning.ensure_tables(conn)
                     cur = conn.execute("DELETE FROM vision_corrections WHERE id=?", (cid,))
+                    conn.commit()
+                    self._send_json(HTTPStatus.OK, {"ok": True, "deleted": cur.rowcount})
+                finally:
+                    conn.close()
+                return
+
+            m_del_pk = re.match(r"^/api/v1/packs/([^/]+)$", parsed.path)
+            if m_del_pk:
+                if not self._require_auth(mutating=True):
+                    return
+                rt = (qs.get("reason_tag") or [""])[0].strip()
+                conn = mc.connect_db(state.reload_cfg())
+                try:
+                    res = pack_engine.uninstall_pack(conn, m_del_pk.group(1), reason_tag=rt)
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+                return
+
+            m_del_dm = re.match(r"^/api/v1/discard-memory/(\d+)$", parsed.path)
+            if m_del_dm:
+                if not self._require_auth(mutating=True):
+                    return
+                conn = mc.connect_db(state.reload_cfg())
+                try:
+                    pack_engine.ensure_tables(conn)
+                    cur = conn.execute("DELETE FROM discard_memory WHERE id=?", (int(m_del_dm.group(1)),))
+                    conn.commit()
+                    self._send_json(HTTPStatus.OK, {"ok": True, "deleted": cur.rowcount})
+                finally:
+                    conn.close()
+                return
+
+            m_del_sf = re.match(r"^/api/v1/social/follows/(\d+)$", parsed.path)
+            if m_del_sf:
+                if not self._require_auth(mutating=True):
+                    return
+                conn = mc.connect_db(state.reload_cfg())
+                try:
+                    social_shares.ensure_tables(conn)
+                    cur = conn.execute("DELETE FROM social_follows WHERE id=?", (int(m_del_sf.group(1)),))
                     conn.commit()
                     self._send_json(HTTPStatus.OK, {"ok": True, "deleted": cur.rowcount})
                 finally:

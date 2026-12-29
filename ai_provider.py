@@ -91,6 +91,7 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
         "mode": mode,
         "provider": provider,
         "base_url": base_url,
+        "port": str(ai.get("port") or "") if isinstance(ai, dict) else "",
         "model": model,
         "model_label": label,
         "executable": executable,

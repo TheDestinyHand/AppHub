@@ -1364,6 +1364,36 @@ def make_handler(state: AppState):
                 sem = mc.get_semaphore_status(cfg)
                 whisper = morning_llm.check_whisper_availability(cfg)
                 ai_cfg = ai_provider.resolve_ai_config(cfg, mc.DATA_DIR)
+                ram_free_out = mem.get("free_gb")
+                ram_total_out = mem.get("total_gb")
+                ram_source = "local"
+                remote_base = str(ai_cfg.get("base_url") or "").strip().rstrip("/")
+                if remote_base and ai_provider._is_remote_base_url(remote_base):
+                    now_ts = time.time()
+                    cache = getattr(AppState, "_remote_ram_cache", None)
+                    if isinstance(cache, dict) and cache.get("url") == remote_base and (now_ts - float(cache.get("ts") or 0)) < 20.0:
+                        if cache.get("free_gb") is not None:
+                            ram_free_out = cache["free_gb"]
+                            ram_total_out = cache.get("total_gb", ram_total_out)
+                            ram_source = "remote_pc"
+                        else:
+                            ram_source = "local_fallback"
+                    else:
+                        try:
+                            _h_req = urllib.request.Request(f"{remote_base}/api/v1/health", method="GET")
+                            with urllib.request.urlopen(_h_req, timeout=2.0) as _hr:
+                                _hd = json.loads(_hr.read().decode("utf-8", errors="replace"))
+                            if isinstance(_hd, dict) and _hd.get("pc_ram_free_gb") is not None:
+                                ram_free_out = _hd["pc_ram_free_gb"]
+                                ram_total_out = _hd.get("pc_ram_total_gb", ram_total_out)
+                                ram_source = "remote_pc"
+                                AppState._remote_ram_cache = {"url": remote_base, "ts": now_ts, "free_gb": ram_free_out, "total_gb": ram_total_out}
+                            else:
+                                ram_source = "local_fallback"
+                                AppState._remote_ram_cache = {"url": remote_base, "ts": now_ts, "free_gb": None}
+                        except Exception:
+                            ram_source = "local_fallback"
+                            AppState._remote_ram_cache = {"url": remote_base, "ts": now_ts, "free_gb": None}
                 try:
                     import morning_vision as _mv
                     _vs = _mv.get_vision_status(cfg)
@@ -1387,8 +1417,9 @@ def make_handler(state: AppState):
                         "env": ai_cfg["env"],
                         "ai_mode": ai_cfg["mode"],
                         "ai_model_label": ai_cfg["model_label"],
-                        "pc_ram_free_gb": mem.get("free_gb"),
-                        "pc_ram_total_gb": mem.get("total_gb"),
+                        "pc_ram_free_gb": ram_free_out,
+                        "pc_ram_total_gb": ram_total_out,
+                        "ram_source": ram_source,
                         "deep_ok": ok_deep,
                         "deep_min_ram_gb": req_deep,
                         "model_lock": sem,
@@ -1559,6 +1590,36 @@ def make_handler(state: AppState):
 
             if path == "/api/v1/config/public":
                 ai_cfg = ai_provider.resolve_ai_config(cfg, mc.DATA_DIR)
+                ram_free_out = mem.get("free_gb")
+                ram_total_out = mem.get("total_gb")
+                ram_source = "local"
+                remote_base = str(ai_cfg.get("base_url") or "").strip().rstrip("/")
+                if remote_base and ai_provider._is_remote_base_url(remote_base):
+                    now_ts = time.time()
+                    cache = getattr(AppState, "_remote_ram_cache", None)
+                    if isinstance(cache, dict) and cache.get("url") == remote_base and (now_ts - float(cache.get("ts") or 0)) < 20.0:
+                        if cache.get("free_gb") is not None:
+                            ram_free_out = cache["free_gb"]
+                            ram_total_out = cache.get("total_gb", ram_total_out)
+                            ram_source = "remote_pc"
+                        else:
+                            ram_source = "local_fallback"
+                    else:
+                        try:
+                            _h_req = urllib.request.Request(f"{remote_base}/api/v1/health", method="GET")
+                            with urllib.request.urlopen(_h_req, timeout=2.0) as _hr:
+                                _hd = json.loads(_hr.read().decode("utf-8", errors="replace"))
+                            if isinstance(_hd, dict) and _hd.get("pc_ram_free_gb") is not None:
+                                ram_free_out = _hd["pc_ram_free_gb"]
+                                ram_total_out = _hd.get("pc_ram_total_gb", ram_total_out)
+                                ram_source = "remote_pc"
+                                AppState._remote_ram_cache = {"url": remote_base, "ts": now_ts, "free_gb": ram_free_out, "total_gb": ram_total_out}
+                            else:
+                                ram_source = "local_fallback"
+                                AppState._remote_ram_cache = {"url": remote_base, "ts": now_ts, "free_gb": None}
+                        except Exception:
+                            ram_source = "local_fallback"
+                            AppState._remote_ram_cache = {"url": remote_base, "ts": now_ts, "free_gb": None}
                 self._send_json(
                     HTTPStatus.OK,
                     {
@@ -4340,6 +4401,8 @@ def make_handler(state: AppState):
                     ai_block["provider"] = str(body["provider"])
                 if "base_url" in body:
                     ai_block["base_url"] = str(body["base_url"] or "").strip().rstrip("/")
+                if "port" in body:
+                    ai_block["port"] = str(body["port"] or "").strip()
                 if "model" in body:
                     ai_block["model"] = str(body["model"] or "").strip()
                 if "executable" in body:

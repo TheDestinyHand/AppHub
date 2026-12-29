@@ -753,7 +753,11 @@
     else if (macro === "external_pc") label = "Server Esterno";
     else if (cm === "both") label = "Ibrido";
     const ramVal = state.health && state.health.pc_ram_free_gb != null ? state.health.pc_ram_free_gb : null;
-    el.textContent = ramVal != null ? `${label} · ${ramVal} GB liberi` : label;
+    const ramSrc = state.health && state.health.ram_source;
+    const ramSuffix = ramVal != null
+      ? (ramSrc === "local_fallback" ? ` · ${ramVal} GB (locale)` : ` · ${ramVal} GB liberi`)
+      : "";
+    el.textContent = `${label}${ramSuffix}`;
   }
 
   async function openTuttiPluginsView() {
@@ -1396,11 +1400,11 @@
       if (aic.base_url) {
         try {
           const u = new URL(aic.base_url);
-          if ($("aiPcHost")) $("aiPcHost").value = u.protocol === "https:" ? `${u.protocol}//${u.hostname}${u.pathname === "/" ? "" : u.pathname}` : u.hostname;
-          if ($("aiPcPort")) $("aiPcPort").value = u.port || "";
+          if ($("aiPcHost")) $("aiPcHost").value = aic.base_url.replace(/:\d+$/, (m) => (u.port ? "" : m));
+          if ($("aiPcPort")) $("aiPcPort").value = aic.port != null ? String(aic.port) : (u.port || "");
         } catch (_) {
           if ($("aiPcHost")) $("aiPcHost").value = aic.base_url;
-          if ($("aiPcPort")) $("aiPcPort").value = "";
+          if ($("aiPcPort")) $("aiPcPort").value = aic.port != null ? String(aic.port) : "";
         }
       } else {
         if ($("aiPcHost")) $("aiPcHost").value = "";
@@ -1427,6 +1431,7 @@
         mode: derivedMode,
         provider: prov,
         base_url: fullUrl,
+        port: pcOn ? ($("aiPcPort").value || "").trim() : (tmOn ? ($("aiTmPort").value || "").trim() : ""),
         model: modelVal,
         whisper_enabled: wVal === "true" ? true : (wVal === "false" ? false : "auto"),
       };

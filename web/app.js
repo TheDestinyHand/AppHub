@@ -273,6 +273,14 @@
 
   function closeModal() {
     $("modalBackdrop").classList.remove("open");
+    const h = location.hash || "";
+    if (h === "#/notizie/fonti" || h === "#/notizie/cerchia") {
+      history.replaceState({}, "", "#/notizie");
+    } else if (h === "#/funzioni") {
+      history.replaceState({}, "", "#/hub");
+    } else if (h === "#/impostazioni/blueprint") {
+      history.replaceState({}, "", "#/impostazioni");
+    }
   }
 
   $("modalBackdrop").addEventListener("click", (e) => {
@@ -391,8 +399,18 @@
   });
   const openBucketBtn = $("openBucketTopBtn");
   if (openBucketBtn) openBucketBtn.addEventListener("click", () => switchTab("bucket"));
+  let lastNonSettingsRoute = "#/oggi";
   if ($("subAppBackBtn")) {
     $("subAppBackBtn").addEventListener("click", () => {
+      if (state.activeSubApp && state.activeSubApp.id === "_impostazioni") {
+        const target = lastNonSettingsRoute && !lastNonSettingsRoute.startsWith("#/impostazioni") ? lastNonSettingsRoute : "#/oggi";
+        location.hash = target;
+        if (target === "#/oggi" || target === "#/" || target === "") {
+          closeSubApp();
+          switchTab("oggi", true);
+        }
+        return;
+      }
       location.hash = "#/hub";
     });
   }
@@ -704,16 +722,19 @@
   function _updateInstanceBadge() {
     const el = $("instanceStatusBadge");
     if (!el) return;
-    if (!navigator.onLine) {
+    if (!navigator.onLine || state.online === false) {
       el.textContent = "Offline";
       return;
     }
     const cm = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
     const macro = localStorage.getItem("apphub_ai_macro") || "";
-    if (cm === "algo_only" || macro === "zero_ai") el.textContent = "Solo Algo";
-    else if (macro === "android_phone") el.textContent = "Termux";
-    else if (cm === "both") el.textContent = "Ibrido";
-    else el.textContent = "PC Locale";
+    let label = "PC Locale";
+    if (cm === "algo_only" || macro === "zero_ai") label = "Zero-IA";
+    else if (macro === "android_phone" || (state.health && state.health.env === "android")) label = "Android / Termux";
+    else if (macro === "external_pc") label = "Server Esterno";
+    else if (cm === "both") label = "Ibrido";
+    const ramVal = state.health && state.health.pc_ram_free_gb != null ? state.health.pc_ram_free_gb : null;
+    el.textContent = ramVal != null ? `${label} · ${ramVal} GB liberi` : label;
   }
 
   async function openTuttiPluginsView() {
@@ -801,7 +822,8 @@
         } else if (ms.temp_c !== undefined) {
           if (mBig) mBig.textContent = `${Math.round(Number(ms.temp_c))}°`;
           mLine1.textContent = _shortLocName(ms.location_name);
-          mLine2.textContent = `Min ${Math.round(Number(ms.temp_min))}° · Max ${Math.round(Number(ms.temp_max))}° · ${ms.condition || ""}`;
+          const relTxt = ms.reliability_pct != null ? ` · Affidabilità ${ms.reliability_pct}%${ms.stale ? " (stima)" : ""}` : "";
+          mLine2.textContent = `Min ${Math.round(Number(ms.temp_min))}° · Max ${Math.round(Number(ms.temp_max))}° · ${ms.condition || ""}${relTxt}`;
           if (mOut) {
             const comp = ms.outfit_summary || ms.weight_label || "";
             mOut.textContent = comp ? `Outfit: ${comp}` : "";
@@ -929,9 +951,15 @@
   }
 
   async function openGlobalSettings() {
+    if (location.hash && !location.hash.startsWith("#/impostazioni")) {
+      lastNonSettingsRoute = location.hash;
+    } else if (!lastNonSettingsRoute || lastNonSettingsRoute.startsWith("#/impostazioni")) {
+      lastNonSettingsRoute = `#/${state.currentView || "oggi"}`;
+    }
     if (state.activeSubApp) closeSubApp();
     $("appShell").classList.add("hidden");
     $("subAppShell").classList.remove("hidden");
+    if ($("subAppBackBtn")) $("subAppBackBtn").textContent = "←";
     $("subAppTitle").textContent = "Impostazioni";
     $("subAppIcon").innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`;
     $("subAppHeaderAction").innerHTML = "";
@@ -1593,9 +1621,24 @@
     }
   }
 
-  if ($("openFeaturesBtn")) $("openFeaturesBtn").addEventListener("click", () => { location.hash = "#/funzioni"; });
-  if ($("newsSourcesBtn")) $("newsSourcesBtn").addEventListener("click", () => { location.hash = "#/notizie/fonti"; });
-  if ($("newsCircleBtn")) $("newsCircleBtn").addEventListener("click", () => { location.hash = "#/notizie/cerchia"; });
+  if ($("openFeaturesBtn")) $("openFeaturesBtn").addEventListener("click", () => { openFeaturesExplorer(); });
+  if ($("newsSourcesBtn")) $("newsSourcesBtn").addEventListener("click", () => { openNewsSourcesModal(); });
+  if ($("newsCircleBtn")) $("newsCircleBtn").addEventListener("click", () => { openSocialCircleModal(); });
+
+  function _normalizeUserServerUrl(raw, provider) {
+    let s = String(raw || "").trim().replace(/\/+$/, "");
+    if (!s) return "";
+    if (!/^https?:\/\//i.test(s)) s = "http://" + s;
+    try {
+      const u = new URL(s);
+      if (!u.port && u.hostname) {
+        u.port = provider === "ollama" ? "11434" : "8082";
+      }
+      return u.toString().replace(/\/+$/, "");
+    } catch (_) {
+      return s;
+    }
+  }
 
   function openAiWizardModal(kind) {
     if (kind === "zero_ai") {
@@ -1609,52 +1652,66 @@
       return;
     }
     const isTermux = kind === "android_phone";
-    const title = isTermux ? "Wizard: Telefono Android (Termux)" : "Wizard: Server Esterno / PC locale";
-    const cmds = isTermux
-      ? `pkg install python llama-cpp\npython scripts/termux_llama_ondemand.py`
-      : `# llama.cpp (porta 8080)\nllama-server -m modello.gguf --host 0.0.0.0 --port 8080\n\n# oppure Ollama (porta 11434)\nollama serve`;
-    const hint = isTermux
-      ? "Di solito il proxy risponde su http://127.0.0.1:8080."
-      : "Inserisci l'URL del server (es. http://127.0.0.1:11434 o http://192.168.1.10:8080) oppure lascia vuoto per scansione automatica delle porte locali (8080, 8082, 11434, 1234).";
-    openModal(`
-      <h3 style="margin:0 0 6px 0;">${esc(title)}</h3>
-      <div class="muted" style="font-size:12px;margin-bottom:8px;">${esc(hint)}</div>
-      <pre style="background:var(--bg-elevated);border:1px solid var(--line);padding:8px;font-size:11px;overflow-x:auto;white-space:pre-wrap;">${esc(cmds)}</pre>
-      <input id="aiWizUrl" type="url" placeholder="http://127.0.0.1:8080 (opzionale)" style="width:100%;margin-top:8px;" data-no-voice="true" />
-      <div id="aiWizMsg" class="muted" style="font-size:12px;margin:8px 0;"></div>
-      <div class="row" style="gap:8px;">
-        <button type="button" id="aiWizDoneBtn" class="btn sm primary">Ok, ho fatto</button>
-        <button type="button" id="mCancel" class="btn sm ghost">Annulla</button>
-      </div>
-    `);
-    if ($("mCancel")) $("mCancel").onclick = closeModal;
-    if ($("aiWizDoneBtn")) $("aiWizDoneBtn").onclick = async () => {
-      const btn = $("aiWizDoneBtn");
-      btn.disabled = true;
-      $("aiWizMsg").textContent = "Scansione /v1/models e /api/tags in corso…";
-      try {
-        const res = await api("/api/v1/ai/probe", {
-          method: "POST",
-          body: JSON.stringify({ url: ($("aiWizUrl").value || "").trim() }),
-        });
-        if (res.found) {
-          localStorage.setItem("apphub_ai_macro", isTermux ? "android_phone" : "external_pc");
-          localStorage.setItem("apphub_ai_url", res.found.base_url || "");
-          localStorage.setItem("apphub_ai_model", res.found.model || "");
-          _updateInstanceBadge();
-          $("aiWizMsg").style.color = "var(--ok, #22C55E)";
-          $("aiWizMsg").textContent = `Trovato: ${res.found.provider} su ${res.found.base_url}${res.found.model ? ` · modello: ${res.found.model}` : ""}`;
-        } else {
+    let selProv = "llama_cpp";
+    const renderWiz = () => {
+      const title = isTermux ? "Wizard: Telefono Android (Termux)" : "Wizard: Server Esterno / PC locale";
+      const cmds = isTermux
+        ? `# 1. Installa Termux da F-Droid o GitHub (NO Play Store)\npkg update && pkg upgrade -y\npkg install -y python git\n\n# 2. Scarica un modello compatto Q4 (~2-3 GB) in ~/models/\n# 3. Avvia il proxy on-demand e AppHub\npython scripts/termux_llama_ondemand.py\nsh scripts/termux_start_hub.sh`
+        : selProv === "ollama"
+          ? `# 1. Installa Ollama da https://ollama.com\n# 2. Scarica un modello leggero\nollama pull qwen2.5:7b\n\n# 3. Consenti accesso da LAN/telefono (PowerShell)\n$env:OLLAMA_HOST="0.0.0.0:11434"\n$env:OLLAMA_ORIGINS="*"\nollama serve`
+          : `# 1. Scarica llama.cpp release da GitHub (Windows/Vulkan o CPU)\n# 2. Avvia il server con il tuo modello .gguf\nllama-server.exe -m C:\\percorso\\modello.gguf --host 0.0.0.0 --port 8082 -c 4096`;
+      const hint = isTermux
+        ? "Inserisci solo l'IP (es. 127.0.0.1 o 127.0.0.1:8082). Ricorda di disattivare l'ottimizzazione batteria (Doze Mode) per Termux."
+        : "Puoi scrivere anche solo 127.0.0.1 o 192.168.1.10 (aggiungiamo http:// e la porta di default in automatico).";
+      openModal(`
+        <h3 style="margin:0 0 6px 0;">${esc(title)}</h3>
+        ${!isTermux ? `
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button type="button" class="btn sm ${selProv === "llama_cpp" ? "primary" : ""}" id="wizProvLlama">llama.cpp (:8082)</button>
+            <button type="button" class="btn sm ${selProv === "ollama" ? "primary" : ""}" id="wizProvOllama">Ollama (:11434)</button>
+          </div>` : ""}
+        <div class="muted" style="font-size:12px;margin-bottom:6px;">${esc(hint)}</div>
+        <pre style="background:var(--bg-elevated);border:1px solid var(--line);padding:8px;font-size:11px;overflow-x:auto;white-space:pre-wrap;margin:0;">${esc(cmds)}</pre>
+        <input id="aiWizUrl" type="text" placeholder="${isTermux ? "127.0.0.1:8082" : (selProv === "ollama" ? "127.0.0.1:11434" : "127.0.0.1:8082")}" style="width:100%;margin-top:8px;" data-no-voice="true" />
+        <div id="aiWizMsg" class="muted" style="font-size:12px;margin:8px 0;"></div>
+        <div class="row" style="gap:8px;">
+          <button type="button" id="aiWizDoneBtn" class="btn sm primary">Ok, ho fatto</button>
+          <button type="button" id="mCancel" class="btn sm ghost">Annulla</button>
+        </div>
+      `);
+      if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("wizProvLlama")) $("wizProvLlama").onclick = () => { selProv = "llama_cpp"; renderWiz(); };
+      if ($("wizProvOllama")) $("wizProvOllama").onclick = () => { selProv = "ollama"; renderWiz(); };
+      if ($("aiWizDoneBtn")) $("aiWizDoneBtn").onclick = async () => {
+        const btn = $("aiWizDoneBtn");
+        btn.disabled = true;
+        const normUrl = _normalizeUserServerUrl(($("aiWizUrl").value || "").trim(), selProv);
+        $("aiWizMsg").textContent = `Scansione ${normUrl || "porte locali 8080/8082/11434/1234"}…`;
+        try {
+          const res = await api("/api/v1/ai/probe", {
+            method: "POST",
+            body: JSON.stringify({ url: normUrl, provider: selProv }),
+          });
+          if (res.found) {
+            localStorage.setItem("apphub_ai_macro", isTermux ? "android_phone" : "external_pc");
+            localStorage.setItem("apphub_ai_url", res.found.base_url || normUrl);
+            localStorage.setItem("apphub_ai_model", res.found.model || "");
+            _updateInstanceBadge();
+            $("aiWizMsg").style.color = "var(--ok, #22C55E)";
+            $("aiWizMsg").textContent = `Trovato: ${res.found.provider} su ${res.found.base_url}${res.found.model ? ` · modello: ${res.found.model}` : ""}`;
+          } else {
+            $("aiWizMsg").style.color = "var(--accent-text)";
+            $("aiWizMsg").textContent = "Nessun server rilevato. Verifica che il servizio sia avviato e riprova.";
+          }
+        } catch (err) {
           $("aiWizMsg").style.color = "var(--accent-text)";
-          $("aiWizMsg").textContent = "Nessun server rilevato sulle porte testate. Avvialo e riprova.";
+          $("aiWizMsg").textContent = `Errore probe: ${err.message}`;
+        } finally {
+          btn.disabled = false;
         }
-      } catch (err) {
-        $("aiWizMsg").style.color = "var(--accent-text)";
-        $("aiWizMsg").textContent = `Errore probe: ${err.message}`;
-      } finally {
-        btn.disabled = false;
-      }
+      };
     };
+    renderWiz();
   }
 
   async function handleRouteFromHash() {
@@ -2271,6 +2328,7 @@
       const ram = state.health.pc_ram_free_gb != null ? ` · ${state.health.pc_ram_free_gb}GB` : "";
       $("connStatus").textContent = `online${ram}`;
       $("connStatus").className = "status-pill online";
+      _updateInstanceBadge();
       $("whisperNote").textContent = state.health.whisper_ready
         ? "Vocale locale pronto (faster-whisper CPU)."
         : "Audio locale (Whisper) in standby: usa testo o link.";
@@ -2281,6 +2339,7 @@
       state.online = false;
       $("connStatus").textContent = "Offline · dati in cache";
       $("connStatus").className = "status-pill offline";
+      _updateInstanceBadge();
       return false;
     }
   }

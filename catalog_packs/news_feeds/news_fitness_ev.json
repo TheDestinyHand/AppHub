@@ -14,6 +14,34 @@
     {
       "name": "Stronger By Science",
       "url": "https://www.strongerbyscience.com/feed/"
+    },
+    {
+      "name": "BarBend",
+      "url": "https://barbend.com/feed/"
+    },
+    {
+      "name": "Runner's World",
+      "url": "https://www.runnersworld.com/rss/all.xml/"
+    },
+    {
+      "name": "Outside Online",
+      "url": "https://www.outsideonline.com/feed/"
+    },
+    {
+      "name": "Harvard Health Blog",
+      "url": "https://www.health.harvard.edu/blog/feed"
+    },
+    {
+      "name": "Precision Nutrition",
+      "url": "https://www.precisionnutrition.com/feed"
+    },
+    {
+      "name": "Breaking Muscle",
+      "url": "https://breakingmuscle.com/feed/"
+    },
+    {
+      "name": "DC Rainmaker",
+      "url": "https://www.dcrainmaker.com/feed"
     }
   ]
 }

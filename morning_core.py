@@ -156,10 +156,21 @@ def save_config(cfg: dict[str, Any], path: Path = CONFIG_PATH) -> None:
 
 
 def save_config_with_backup(cfg: dict[str, Any], path: Path = CONFIG_PATH) -> Path:
-    """Scrittura atomica di config.json con backup preventivo .bak."""
+    """Scrittura atomica di config.json con backup preventivo .bak tollerante ai permessi."""
     bak = path.with_suffix(path.suffix + ".bak")
     if path.exists():
-        shutil.copy2(str(path), str(bak))
+        try:
+            # copyfile evita copystat/chmod che su alcuni storage Android danno PermissionError
+            shutil.copyfile(str(path), str(bak))
+        except (PermissionError, OSError) as exc:
+            try:
+                bdir = DATA_DIR / "backups"
+                bdir.mkdir(parents=True, exist_ok=True)
+                ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+                bak = bdir / f"config_{ts}.json.bak"
+                shutil.copyfile(str(path), str(bak))
+            except Exception as exc2:
+                print(f"[MorningAI] Warning backup config.json saltato: {exc} / {exc2}")
     save_config(cfg, path)
     return bak
 

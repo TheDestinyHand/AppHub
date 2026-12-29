@@ -598,6 +598,8 @@ def handle(
                 "weight_level": outfit["weight_level"],
                 "weight_label": outfit["weight_label"],
                 "onion_alert": outfit["onion_alert"],
+                "reliability_pct": 62 if is_stale else (92 if payload.get("hourly") else 78),
+                "reliability_note": "stima da cache" if is_stale else "dati freschi Open-Meteo",
                 "summary": f"{loc}: {t_cur}°C ({t_min}/{t_max}°) · {cond} · {outfit['weight_label']}",
             }
 
@@ -694,6 +696,8 @@ def handle(
                 "home_location_name": mcfg.get("location_name", ""),
                 "stale": is_stale,
                 "location_name": loc_label,
+                "reliability_pct": 62 if is_stale else (92 if hourly else 78),
+                "reliability_note": "stima da cache" if is_stale else "dati freschi Open-Meteo",
                 "current": {
                     **(payload.get("current") or {}),
                     "temp_c": round(float((payload.get("current") or {}).get("temperature_2m") if (payload.get("current") or {}).get("temperature_2m") is not None else ((days_out[0]["temp_max"] if days_out else 0))), 1),

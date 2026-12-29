@@ -15,6 +15,34 @@
     {
       "name": "Aeon Magazine",
       "url": "https://aeon.co/feed.rss"
+    },
+    {
+      "name": "ANSA Cultura",
+      "url": "https://www.ansa.it/sito/notizie/cultura/cultura_rss.xml"
+    },
+    {
+      "name": "Internazionale",
+      "url": "https://www.internazionale.it/sitemaps/rss.xml"
+    },
+    {
+      "name": "The Verge Culture",
+      "url": "https://www.theverge.com/rss/culture/index.xml"
+    },
+    {
+      "name": "Variety",
+      "url": "https://variety.com/feed/"
+    },
+    {
+      "name": "The Hollywood Reporter",
+      "url": "https://www.hollywoodreporter.com/feed/"
+    },
+    {
+      "name": "IndieWire",
+      "url": "https://www.indiewire.com/feed/"
+    },
+    {
+      "name": "Brain Pickings / The Marginalian",
+      "url": "https://www.themarginalian.org/feed/"
     }
   ]
 }

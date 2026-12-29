@@ -1364,6 +1364,17 @@ def make_handler(state: AppState):
                 sem = mc.get_semaphore_status(cfg)
                 whisper = morning_llm.check_whisper_availability(cfg)
                 ai_cfg = ai_provider.resolve_ai_config(cfg, mc.DATA_DIR)
+                try:
+                    import morning_vision as _mv
+                    _vs = _mv.get_vision_status(cfg)
+                    if not _vs.get("configured"):
+                        vision_info = {"state": "disabled_on_device", "ready": False, "model_label": ""}
+                    elif _vs.get("files_found") and _vs.get("exe_found"):
+                        vision_info = {"state": "ready", "ready": True, "model_label": _vs.get("model_label", ""), "base_url": _vs.get("base_url", "")}
+                    else:
+                        vision_info = {"state": "missing_model", "ready": False, "model_label": _vs.get("model_label", ""), "exe_found": bool(_vs.get("exe_found")), "files_found": bool(_vs.get("files_found"))}
+                except Exception:
+                    vision_info = {"state": "disabled_on_device", "ready": False, "model_label": ""}
                 conn = mc.connect_db(cfg)
                 try:
                     stats = mc.get_stats(conn)
@@ -1383,6 +1394,7 @@ def make_handler(state: AppState):
                         "model_lock": sem,
                         "whisper_ready": bool(whisper.get("ready")),
                         "whisper_standby": not bool(whisper.get("ready")),
+                        "vision": vision_info,
                         "auth_mode": cfg.get("app", {}).get("auth_mode", "token"),
                         "pending_jobs": stats["pending_jobs"],
                         "urgent_pending_jobs": stats["urgent_pending_jobs"],
@@ -3016,7 +3028,16 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/ai/probe":
-                target_url = str(body.get("url") or "").strip().rstrip("/")
+                raw_url = str(body.get("url") or "").strip().rstrip("/")
+                prov_hint = str(body.get("provider") or "").strip().lower()
+                target_url = raw_url
+                if target_url and not target_url.lower().startswith(("http://", "https://")):
+                    target_url = "http://" + target_url
+                if target_url:
+                    parsed_u = urllib.parse.urlparse(target_url)
+                    if parsed_u.hostname and not parsed_u.port:
+                        default_port = 11434 if prov_hint == "ollama" else 8082
+                        target_url = f"{parsed_u.scheme}://{parsed_u.hostname}:{default_port}{parsed_u.path}".rstrip("/")
                 candidates = []
                 if target_url:
                     candidates.append(target_url)

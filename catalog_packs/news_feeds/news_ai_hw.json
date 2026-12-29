@@ -27,6 +27,22 @@
     {
       "name": "Phoronix",
       "url": "https://www.phoronix.com/rss.php"
+    },
+    {
+      "name": "OpenAI Blog",
+      "url": "https://openai.com/blog/rss.xml"
+    },
+    {
+      "name": "Anthropic Research",
+      "url": "https://www.anthropic.com/news/rss.xml"
+    },
+    {
+      "name": "NVIDIA Developer Blog",
+      "url": "https://developer.nvidia.com/blog/feed/"
+    },
+    {
+      "name": "Lil'Log",
+      "url": "https://lilianweng.github.io/index.xml"
     }
   ]
 }

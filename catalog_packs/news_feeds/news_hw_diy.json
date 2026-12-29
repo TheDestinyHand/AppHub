@@ -18,6 +18,30 @@
     {
       "name": "CNX Software",
       "url": "https://www.cnx-software.com/feed/"
+    },
+    {
+      "name": "Tom's Hardware",
+      "url": "https://www.tomshardware.com/feeds/all"
+    },
+    {
+      "name": "Raspberry Pi Blog",
+      "url": "https://www.raspberrypi.com/news/feed/"
+    },
+    {
+      "name": "Adafruit Blog",
+      "url": "https://blog.adafruit.com/feed/"
+    },
+    {
+      "name": "Arduino Blog",
+      "url": "https://blog.arduino.cc/feed/"
+    },
+    {
+      "name": "ServeTheHome",
+      "url": "https://www.servethehome.com/feed/"
+    },
+    {
+      "name": "Liliputing",
+      "url": "https://liliputing.com/feed/"
     }
   ]
 }

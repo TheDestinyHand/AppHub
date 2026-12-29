@@ -14,6 +14,38 @@
     {
       "name": "Low-Tech Magazine",
       "url": "https://solar.lowtechmagazine.com/feeds/all-en.atom.xml"
+    },
+    {
+      "name": "Orto da Coltivare",
+      "url": "https://www.ortodacoltivare.it/feed/"
+    },
+    {
+      "name": "GreenMe",
+      "url": "https://www.greenme.it/feed/"
+    },
+    {
+      "name": "Rinnovabili.it",
+      "url": "https://www.rinnovabili.it/feed/"
+    },
+    {
+      "name": "Permaculture Magazine",
+      "url": "https://www.permaculture.co.uk/feed/"
+    },
+    {
+      "name": "Modern Farmer",
+      "url": "https://modernfarmer.com/feed/"
+    },
+    {
+      "name": "Treehugger",
+      "url": "https://www.treehugger.com/feeds/all"
+    },
+    {
+      "name": "Low-tech Magazine",
+      "url": "https://solar.lowtechmagazine.com/posts/index.xml"
+    },
+    {
+      "name": "Coltivazione Biologica",
+      "url": "https://www.coltivazionebiologica.it/feed/"
     }
   ]
 }

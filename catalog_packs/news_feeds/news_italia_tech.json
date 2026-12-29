@@ -14,6 +14,34 @@
     {
       "name": "Il Post",
       "url": "https://www.ilpost.it/feed/"
+    },
+    {
+      "name": "ANSA Tecnologia",
+      "url": "https://www.ansa.it/sito/notizie/tecnologia/tecnologia_rss.xml"
+    },
+    {
+      "name": "Punto Informatico",
+      "url": "https://www.punto-informatico.it/feed/"
+    },
+    {
+      "name": "HDblog",
+      "url": "https://www.hdblog.it/feed/"
+    },
+    {
+      "name": "SmartWorld",
+      "url": "https://www.smartworld.it/feed"
+    },
+    {
+      "name": "DDay.it",
+      "url": "https://www.dday.it/rss"
+    },
+    {
+      "name": "Tom's Hardware Italia",
+      "url": "https://www.tomshw.it/feed/"
+    },
+    {
+      "name": "Il Sole 24 Ore Tech",
+      "url": "https://www.ilsole24ore.com/rss/tecnologia.xml"
     }
   ]
 }

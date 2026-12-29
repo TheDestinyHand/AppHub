@@ -219,6 +219,7 @@ export async function mount(container, host) {
               <div style="font-weight:700;">${esc(shortLoc(fc.location_name))} ${fc.stale ? '<span class="badge warn">CACHE</span>' : ""}</div>
               <div class="muted" style="font-size:12px;font-variant-numeric:tabular-nums;">
                 Adesso ${cur.temp_c ?? cur.temperature_2m ?? today.temp_max}°C · percep. ${cur.apparent_temp_c ?? cur.apparent_temperature ?? cur.temp_c ?? today.temp_max}° · min ${today.temp_min}° / max ${today.temp_max}° · pioggia ${today.rain_prob_pct}% · vento ${today.wind_kmh} km/h
+                ${fc.reliability_pct ? ` · <span style="color:var(--text);">Affidabilità ${fc.reliability_pct}%</span>${fc.stale ? " (stima)" : ""}` : ""}
               </div>
             </div>
           </div>

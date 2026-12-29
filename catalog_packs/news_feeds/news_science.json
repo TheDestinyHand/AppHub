@@ -22,6 +22,30 @@
     {
       "name": "Ars Technica Science",
       "url": "https://feeds.arstechnica.com/arstechnica/science"
+    },
+    {
+      "name": "Quanta Magazine",
+      "url": "https://www.quantamagazine.org/feed/"
+    },
+    {
+      "name": "Nature News",
+      "url": "https://www.nature.com/nature.rss"
+    },
+    {
+      "name": "ScienceDaily",
+      "url": "https://www.sciencedaily.com/rss/all.xml"
+    },
+    {
+      "name": "ESA Top News",
+      "url": "https://www.esa.int/rssfeed/Our_Activities/Space_News"
+    },
+    {
+      "name": "New Scientist",
+      "url": "https://www.newscientist.com/feed/home/"
+    },
+    {
+      "name": "Phys.org",
+      "url": "https://phys.org/rss-feed/"
     }
   ]
 }

@@ -27,6 +27,30 @@
     {
       "name": "Python Insider",
       "url": "https://blog.python.org/feeds/posts/default?alt=rss"
+    },
+    {
+      "name": "GitHub Blog",
+      "url": "https://github.blog/feed/"
+    },
+    {
+      "name": "Python Insider",
+      "url": "https://blog.python.org/feeds/posts/default"
+    },
+    {
+      "name": "Rust Blog",
+      "url": "https://blog.rust-lang.org/feed.xml"
+    },
+    {
+      "name": "Go Blog",
+      "url": "https://go.dev/blog/feed.atom"
+    },
+    {
+      "name": "Hacker News",
+      "url": "https://hnrss.org/frontpage"
+    },
+    {
+      "name": "LWN.net",
+      "url": "https://lwn.net/headlines/rss"
     }
   ]
 }

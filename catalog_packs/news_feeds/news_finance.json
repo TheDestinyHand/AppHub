@@ -18,6 +18,34 @@
     {
       "name": "Bogleheads Blog",
       "url": "https://www.bogleheads.org/blog/feed/"
+    },
+    {
+      "name": "Financial Times Tech",
+      "url": "https://www.ft.com/technology?format=rss"
+    },
+    {
+      "name": "Reuters Business",
+      "url": "https://www.reutersagency.com/feed/?best-topics=business-finance&post_type=best"
+    },
+    {
+      "name": "MarketWatch",
+      "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"
+    },
+    {
+      "name": "Yahoo Finance",
+      "url": "https://finance.yahoo.com/news/rssindex"
+    },
+    {
+      "name": "The Economist Finance",
+      "url": "https://www.economist.com/finance-and-economics/rss.xml"
+    },
+    {
+      "name": "Il Sole 24 Ore Finanza",
+      "url": "https://www.ilsole24ore.com/rss/finanza.xml"
+    },
+    {
+      "name": "Bloomberg Markets",
+      "url": "https://feeds.bloomberg.com/markets/news.rss"
     }
   ]
 }

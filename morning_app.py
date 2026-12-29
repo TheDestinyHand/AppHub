@@ -29,6 +29,7 @@ import tempfile
 import time
 import traceback
 import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from http.cookies import SimpleCookie
@@ -1411,6 +1412,14 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, decision_engine.status(cfg))
                 return
 
+            if path == "/api/v1/version":
+                vf = mc.BASE_DIR / "version.json"
+                if vf.is_file():
+                    self._send_json(HTTPStatus.OK, json.loads(vf.read_text(encoding="utf-8")))
+                else:
+                    self._send_json(HTTPStatus.OK, {"stable": {"version": "1.0.0", "branch": "main"}, "beta": {"version": "1.1.0-beta.1", "branch": "beta"}})
+                return
+
             if path == "/api/v1/appearance":
                 ap_file = mc.DATA_DIR / "appearance.json"
                 defaults: dict[str, Any] = {
@@ -1421,6 +1430,16 @@ def make_handler(state: AppState):
                     "font_family": "sans",
                     "density": "compact",
                     "ai_tone": "asciutto",
+                    "compute_mode": "best",
+                    "home_grid_plugins": [
+                        "meteo_outfit",
+                        "cucina_dispensa",
+                        "palestra",
+                        "armadio",
+                        "calendario_agenda",
+                        "spese_budget",
+                        "film_serie",
+                    ],
                     "home_blocks": [
                         {"id": "hero_focus", "visible": True, "size": "L"},
                         {"id": "meteo", "visible": True, "size": "S"},
@@ -2996,6 +3015,49 @@ def make_handler(state: AppState):
                 })
                 return
 
+            if path == "/api/v1/ai/probe":
+                target_url = str(body.get("url") or "").strip().rstrip("/")
+                candidates = []
+                if target_url:
+                    candidates.append(target_url)
+                for p in (8080, 8082, 11434, 1234):
+                    u = f"http://127.0.0.1:{p}"
+                    if u not in candidates:
+                        candidates.append(u)
+                checked = []
+                found = None
+                for base in candidates:
+                    for ep, kind in (("/v1/models", "openai_compat"), ("/api/tags", "ollama")):
+                        probe_u = base + ep
+                        try:
+                            req = urllib.request.Request(probe_u, method="GET")
+                            with urllib.request.urlopen(req, timeout=1.5) as resp:
+                                raw = resp.read().decode("utf-8", errors="replace")
+                                data = json.loads(raw)
+                                model_name = ""
+                                if kind == "openai_compat":
+                                    arr = data.get("data") or []
+                                    if arr and isinstance(arr[0], dict):
+                                        model_name = str(arr[0].get("id") or "")
+                                else:
+                                    arr = data.get("models") or []
+                                    if arr and isinstance(arr[0], dict):
+                                        model_name = str(arr[0].get("name") or arr[0].get("model") or "")
+                                checked.append({"url": probe_u, "ok": True, "model": model_name})
+                                found = {
+                                    "base_url": base,
+                                    "provider": "ollama" if kind == "ollama" else "llama_cpp",
+                                    "model": model_name,
+                                    "endpoint": probe_u,
+                                }
+                                break
+                        except Exception as exc:
+                            checked.append({"url": probe_u, "ok": False, "error": str(exc)[:100]})
+                    if found:
+                        break
+                self._send_json(HTTPStatus.OK, {"ok": True, "found": found, "checked": checked})
+                return
+
             if path == "/api/v1/news/sources-toggle":
                 url = str(body.get("url") or "").strip()
                 name = str(body.get("name") or url).strip()
@@ -4065,6 +4127,16 @@ def make_handler(state: AppState):
                     "font_family": "sans",
                     "density": "compact",
                     "ai_tone": "asciutto",
+                    "compute_mode": "best",
+                    "home_grid_plugins": [
+                        "meteo_outfit",
+                        "cucina_dispensa",
+                        "palestra",
+                        "armadio",
+                        "calendario_agenda",
+                        "spese_budget",
+                        "film_serie",
+                    ],
                     "home_blocks": [
                         {"id": "hero_focus", "visible": True, "size": "L"},
                         {"id": "meteo", "visible": True, "size": "S"},
@@ -4095,6 +4167,12 @@ def make_handler(state: AppState):
                     cur["density"] = body["density"]
                 if body.get("ai_tone") in ("asciutto", "calmo", "coaching", "ironico"):
                     cur["ai_tone"] = body["ai_tone"]
+                if body.get("compute_mode") in ("algo_only", "llm_only", "best", "both"):
+                    cur["compute_mode"] = body["compute_mode"]
+                if isinstance(body.get("home_grid_plugins"), list):
+                    cleaned = [str(x).strip() for x in body["home_grid_plugins"] if str(x).strip()]
+                    if cleaned:
+                        cur["home_grid_plugins"] = cleaned[:7]
                 if isinstance(body.get("home_blocks"), list):
                     cur["home_blocks"] = body["home_blocks"]
                 if isinstance(body.get("bottom_nav_order"), list):

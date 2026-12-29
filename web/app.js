@@ -413,8 +413,16 @@
   if ($("oggiOpenMenuBtn")) $("oggiOpenMenuBtn").addEventListener("click", () => switchTab("menu"));
   if ($("oggiOpenNewsBtn")) $("oggiOpenNewsBtn").addEventListener("click", () => switchTab("news"));
   if ($("oggiBucketBtn")) $("oggiBucketBtn").addEventListener("click", () => switchTab("bucket"));
+  if ($("floatingBucketBtn")) $("floatingBucketBtn").addEventListener("click", () => switchTab("bucket"));
   if ($("oggiDeckBtn")) $("oggiDeckBtn").addEventListener("click", () => switchTab("deck"));
   if ($("oggiMeteoCard")) $("oggiMeteoCard").addEventListener("click", () => { location.hash = "#/app/meteo_outfit"; });
+  if ($("homeNewsScroll") && $("floatingBucketBtn")) {
+    $("homeNewsScroll").addEventListener("scroll", () => {
+      const fab = $("floatingBucketBtn");
+      if (!fab) return;
+      fab.classList.toggle("is-hidden", $("homeNewsScroll").scrollTop > 8);
+    }, { passive: true });
+  }
 
   // ------------------------------------------------------------------
   // Ricerca globale cross-app (`scopritutto` / Ctrl+K)
@@ -664,64 +672,185 @@
     return String(name || "").split(",")[0].trim() || String(name || "");
   }
 
+  const DEFAULT_HOME_GRID_PLUGINS = [
+    "meteo_outfit",
+    "cucina_dispensa",
+    "palestra",
+    "armadio",
+    "calendario_agenda",
+    "spese_budget",
+    "film_serie",
+  ];
+  const SHORT_PLUGIN_LABELS = {
+    meteo_outfit: "Meteo",
+    cucina_dispensa: "Cucina",
+    palestra: "Palestra",
+    armadio: "Armadio",
+    calendario_agenda: "Agenda",
+    spese_budget: "Spese",
+    film_serie: "Film & Serie",
+    backlog_giochi: "Giochi",
+    umore_mente: "Mente",
+    manutenzione_casa_auto: "Manut.",
+    libri: "Libri",
+    orto: "Orto",
+    github_portfolio: "GitHub",
+    benchmark_ai: "Bench AI",
+    data_lab: "Data Lab",
+    morning_ai: "MorningAI",
+  };
+
+  function _updateInstanceBadge() {
+    const el = $("instanceStatusBadge");
+    if (!el) return;
+    if (!navigator.onLine) {
+      el.textContent = "Offline";
+      return;
+    }
+    const cm = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
+    const macro = localStorage.getItem("apphub_ai_macro") || "";
+    if (cm === "algo_only" || macro === "zero_ai") el.textContent = "Solo Algo";
+    else if (macro === "android_phone") el.textContent = "Termux";
+    else if (cm === "both") el.textContent = "Ibrido";
+    else el.textContent = "PC Locale";
+  }
+
+  async function openTuttiPluginsView() {
+    if (state.activeSubApp) closeSubApp();
+    $("appShell").classList.add("hidden");
+    $("subAppShell").classList.remove("hidden");
+    $("subAppTitle").textContent = "Tutte le app";
+    $("subAppIcon").innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>`;
+    $("subAppHeaderAction").innerHTML = "";
+    $("subAppNav").classList.add("hidden");
+    state.activeSubApp = { id: "_tutti", cleanup: null, hostedNodes: [] };
+    const box = $("subAppContent");
+    let list = state.plugins || [];
+    if (!list.length) {
+      try {
+        const res = await api("/api/v1/plugins");
+        list = res.plugins || [];
+        state.plugins = list;
+      } catch (_) {}
+    }
+    const active = list.filter((p) => p.enabled !== false && p.season_status !== "dormant");
+    box.innerHTML = `
+      <div class="tutti-grid">
+        ${active.map((p) => `
+          <button type="button" class="home-tile" data-tutti-open="${esc(p.id)}">
+            <span style="color:var(--accent-text);display:flex;">${pluginSvgIcon(p.id)}</span>
+            <span>${esc(SHORT_PLUGIN_LABELS[p.id] || p.name || p.id)}</span>
+          </button>`).join("") || `<div class="muted">Nessun plugin attivo.</div>`}
+      </div>`;
+    box.querySelectorAll("[data-tutti-open]").forEach((b) => {
+      b.onclick = () => { location.hash = `#/app/${encodeURIComponent(b.dataset.tuttiOpen)}`; };
+    });
+  }
+
   async function renderOggiView() {
+    _updateInstanceBadge();
     const dtEl = $("oggiDateBanner");
     if (dtEl) dtEl.textContent = _todayItalianLabel();
-    document.querySelectorAll("[data-oggi-energy]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.oggiEnergy === state.selectedEnergy);
-    });
-    const menus = (state.digest && state.digest.menus) || {};
-    const reasonEl = $("oggiEnergyReason");
-    if (reasonEl) {
-      const reason = state.liveEnergyReason || menus.suggested_energy_reason || "";
-      reasonEl.textContent = reason ? `Suggerita: ${reason}` : "";
+    const fab = $("floatingBucketBtn");
+    if (fab) fab.classList.remove("is-hidden");
+
+    // 1. Griglia 4+4 (7 plugin configurabili + slot fisso "Tutti")
+    const gridEl = $("homePluginGrid");
+    if (gridEl) {
+      const ap = window.MorningAppearance ? window.MorningAppearance.get() : {};
+      const ids = Array.isArray(ap.home_grid_plugins) && ap.home_grid_plugins.length
+        ? ap.home_grid_plugins.slice(0, 7)
+        : DEFAULT_HOME_GRID_PLUGINS;
+      const pMap = {};
+      (state.plugins || []).forEach((p) => { pMap[p.id] = p; });
+      const tilesHtml = ids.map((id) => {
+        const meta = pMap[id];
+        const label = SHORT_PLUGIN_LABELS[id] || (meta && meta.name) || id;
+        return `<button type="button" class="home-tile" data-home-open="${esc(id)}">
+          <span style="color:var(--accent-text);display:flex;">${pluginSvgIcon(id)}</span>
+          <span>${esc(label)}</span>
+        </button>`;
+      }).join("");
+      gridEl.innerHTML = tilesHtml + `<button type="button" class="home-tile home-tile-more" id="homeTileTutti">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span>Tutti</span>
+      </button>`;
+      gridEl.querySelectorAll("[data-home-open]").forEach((b) => {
+        b.onclick = () => { location.hash = `#/app/${encodeURIComponent(b.dataset.homeOpen)}`; };
+      });
+      const tb = $("homeTileTutti");
+      if (tb) tb.onclick = () => { location.hash = "#/tutti"; };
     }
-    const curVar = (menus.variants && menus.variants[state.selectedEnergy]) || {};
-    const piatto = normSlot(curVar.piatto);
-    const nextEl = $("oggiNextStep");
-    if (nextEl) {
-      nextEl.innerHTML = piatto.title && piatto.title !== "-"
-        ? `<strong style="color:var(--text);display:block;margin-bottom:3px;">${esc(piatto.title)} (${esc(piatto.tempo_stimato || "")})</strong><div>${esc(piatto.azione_specifica || "")}</div>`
-        : "Nessun passo pianificato: apri Menu per rigenerare.";
-    }
+
+    // 2. Card Meteo + Outfit compatta
+    const mBig = $("oggiMeteoTempBig");
     const mLine1 = $("oggiMeteoLine1");
     const mLine2 = $("oggiMeteoLine2");
-    const mBadge = $("oggiMeteoBadge");
+    const mOut = $("oggiMeteoOutfitLine");
     const mIcon = $("oggiMeteoIcon");
     if (mLine1 && mLine2) {
       if (mIcon) mIcon.innerHTML = pluginSvgIcon("meteo_outfit");
       try {
         const ms = await api("/api/p/meteo_outfit/summary");
         if (!ms.configured) {
+          if (mBig) mBig.textContent = "—°";
           mLine1.textContent = "Meteo & Outfit";
-          mLine2.textContent = "Imposta località";
-          if (mBadge) mBadge.textContent = "Configura →";
+          mLine2.textContent = "Tocca per impostare località";
+          if (mOut) mOut.textContent = "";
         } else if (ms.temp_c !== undefined) {
-          mLine1.textContent = `${_shortLocName(ms.location_name)}: ${ms.temp_c}°C (${ms.temp_min}°/${ms.temp_max}°)`;
-          mLine2.textContent = `${ms.condition} · pioggia ${ms.rain_prob_pct}%`;
-          if (mBadge) mBadge.textContent = ms.weight_label || "Oggi";
+          if (mBig) mBig.textContent = `${Math.round(Number(ms.temp_c))}°`;
+          mLine1.textContent = _shortLocName(ms.location_name);
+          mLine2.textContent = `Min ${Math.round(Number(ms.temp_min))}° · Max ${Math.round(Number(ms.temp_max))}° · ${ms.condition || ""}`;
+          if (mOut) {
+            const comp = ms.outfit_summary || ms.weight_label || "";
+            mOut.textContent = comp ? `Outfit: ${comp}` : "";
+          }
         } else {
+          if (mBig) mBig.textContent = "—°";
           mLine1.textContent = _shortLocName(ms.location_name) || "Meteo & Outfit";
           mLine2.textContent = ms.summary || "Non disponibile offline";
+          if (mOut) mOut.textContent = "";
         }
       } catch (_) {
+        if (mBig) mBig.textContent = "—°";
         mLine1.textContent = "Meteo & Outfit";
-        mLine2.textContent = "Imposta località";
+        mLine2.textContent = "Modalità offline";
+        if (mOut) mOut.textContent = "";
       }
     }
-    const nudgeEl = $("oggiNewsNudge");
-    const dlBox = $("oggiDeadlinesBox");
-    const cntEl = $("oggiWidgetCounts");
-    try {
-      const ws = await api("/api/v1/widget/summary");
-      localStorage.setItem("mai_widget_summary_cache", JSON.stringify(ws));
-      _paintWidgetSummary(ws, dlBox, cntEl, nudgeEl);
-    } catch (_) {
+
+    // 3. Ultime notizie a scorrimento nella metà inferiore
+    const newsBox = $("homeNewsScroll");
+    if (newsBox) {
       try {
-        const cached = JSON.parse(localStorage.getItem("mai_widget_summary_cache") || "null");
-        if (cached) _paintWidgetSummary(cached, dlBox, cntEl, nudgeEl);
-      } catch (__) {}
+        const nres = await api("/api/v1/news?filter=all&limit=18");
+        const items = nres.items || [];
+        localStorage.setItem("mai_home_news_cache", JSON.stringify(items));
+        _paintHomeNews(newsBox, items);
+      } catch (_) {
+        try {
+          const cached = JSON.parse(localStorage.getItem("mai_home_news_cache") || "[]");
+          _paintHomeNews(newsBox, cached);
+        } catch (__) {
+          newsBox.textContent = "Nessuna notizia disponibile offline.";
+        }
+      }
     }
+  }
+
+  function _paintHomeNews(el, items) {
+    if (!items || !items.length) {
+      el.innerHTML = `<div class="muted" style="padding:10px 0;font-size:12.5px;">Nessuna notizia al momento.</div>`;
+      return;
+    }
+    el.innerHTML = items.map((n) => `
+      <div class="home-news-row" data-home-nid="${esc(n.id)}">
+        <div class="home-news-row-title">${esc(n.title || "")}</div>
+        <div class="home-news-row-meta">${esc(n.source || n.group_tag || "")}${n.created_at ? ` · ${esc(String(n.created_at).slice(5, 16).replace("T", " "))}` : ""}</div>
+      </div>`).join("");
+    el.querySelectorAll("[data-home-nid]").forEach((row) => {
+      row.onclick = () => openNewsDetail(row.dataset.homeNid);
+    });
   }
 
   function _paintWidgetSummary(ws, dlBox, cntEl, nudgeEl) {
@@ -856,13 +985,28 @@
         </div>
       </div>
       <div class="panel">
+        <h3>Home &amp; Griglia (7 slot + Tutti)</h3>
+        <div class="muted" style="font-size:12px;margin-bottom:8px;">Scegli i 7 plugin rapidi mostrati nella schermata Home. L'8° slot resta sempre <strong>Tutti</strong>.</div>
+        <div id="gsHomeGridEditor" style="display:grid;gap:6px;"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button type="button" id="gsHomeGridSave" class="btn sm primary">Salva griglia</button>
+          <button type="button" id="gsHomeGridReset" class="btn sm ghost">Ripristina predefiniti</button>
+        </div>
+      </div>
+      <div class="panel">
         <h3>Modalità motori (Algoritmo vs LLM)</h3>
-        <div class="muted" style="font-size:12px;margin-bottom:8px;">Scegli se mostrare solo funzioni algoritmiche veloci, solo LLM locale, oppure il meglio per ogni azione nascondendo automaticamente l'alternativa scartata.</div>
+        <div class="muted" style="font-size:12px;margin-bottom:8px;">Scegli se mostrare solo algoritmo, solo LLM, il meglio per ogni azione, oppure entrambi affiancati.</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;" id="gsComputeModeRow">
-          ${[["algo_only", "Solo algoritmo"], ["llm_only", "Solo LLM"], ["best", "Il meglio per ogni azione"]].map(([val, lbl]) => {
-            const cur = localStorage.getItem("apphub_compute_mode") || "best";
+          ${[["algo_only", "Solo algoritmo"], ["llm_only", "Solo LLM"], ["best", "Il meglio per ogni azione"], ["both", "Entrambi"]].map(([val, lbl]) => {
+            const cur = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
             return `<button type="button" class="btn sm ${cur === val ? "primary" : ""}" data-gs-cmode="${val}">${lbl}</button>`;
           }).join("")}
+        </div>
+        <div class="muted" style="font-size:11.5px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em;">Configurazione guidata AI</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn sm" data-ai-wizard="zero_ai">Deterministico (Zero-IA)</button>
+          <button type="button" class="btn sm" data-ai-wizard="external_pc">Server Esterno / PC locale</button>
+          <button type="button" class="btn sm" data-ai-wizard="android_phone">Telefono Android (Termux)</button>
         </div>
       </div>
       <div class="panel">
@@ -981,15 +1125,49 @@
       if (window.MorningAppearance) window.MorningAppearance.reset();
       openGlobalSettings();
     };
+    // Editor griglia 7 plugin Home
+    const hgBox = $("gsHomeGridEditor");
+    if (hgBox) {
+      const curAp = window.MorningAppearance ? window.MorningAppearance.get() : {};
+      const curIds = Array.isArray(curAp.home_grid_plugins) && curAp.home_grid_plugins.length
+        ? curAp.home_grid_plugins.slice(0, 7)
+        : [...DEFAULT_HOME_GRID_PLUGINS];
+      const allActive = (state.plugins || []).filter((p) => p.enabled !== false && p.season_status !== "dormant");
+      const optsPool = allActive.length ? allActive : DEFAULT_HOME_GRID_PLUGINS.map((id) => ({ id, name: SHORT_PLUGIN_LABELS[id] || id }));
+      hgBox.innerHTML = Array.from({ length: 7 }).map((_, i) => `
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="muted" style="width:20px;font-family:var(--font-mono);font-size:11px;">${i + 1}.</span>
+          <select data-hg-slot="${i}" style="flex:1;">
+            ${optsPool.map((p) => `<option value="${esc(p.id)}" ${curIds[i] === p.id ? "selected" : ""}>${esc(SHORT_PLUGIN_LABELS[p.id] || p.name || p.id)}</option>`).join("")}
+          </select>
+        </div>`).join("");
+      if ($("gsHomeGridSave")) $("gsHomeGridSave").onclick = () => {
+        const nextIds = Array.from(hgBox.querySelectorAll("[data-hg-slot]")).map((s) => s.value);
+        if (window.MorningAppearance) window.MorningAppearance.set({ home_grid_plugins: nextIds });
+        toast("Griglia Home salvata!");
+      };
+      if ($("gsHomeGridReset")) $("gsHomeGridReset").onclick = () => {
+        if (window.MorningAppearance) window.MorningAppearance.set({ home_grid_plugins: [...DEFAULT_HOME_GRID_PLUGINS] });
+        openGlobalSettings();
+      };
+    }
+
+    // Modalità motori (compute_mode) + Wizard AI "Ok, ho fatto"
     box.querySelectorAll("[data-gs-cmode]").forEach((btn) => {
       btn.onclick = () => {
         const mode = btn.dataset.gsCmode || "best";
         try { localStorage.setItem("apphub_compute_mode", mode); } catch (_) {}
+        if (window.MorningAppearance) window.MorningAppearance.set({ compute_mode: mode });
         box.querySelectorAll("[data-gs-cmode]").forEach((b) => {
           b.classList.toggle("primary", b.dataset.gsCmode === mode);
         });
+        _updateInstanceBadge();
         toast(`Modalità motori: ${btn.textContent.trim()}`);
       };
+    });
+
+    box.querySelectorAll("[data-ai-wizard]").forEach((btn) => {
+      btn.onclick = () => openAiWizardModal(btn.dataset.aiWizard);
     });
     $("gsOpenSystemReset").onclick = () => { location.hash = "#/app/morning_ai/sistema"; };
     $("gsExportDataRoomBtn").onclick = async () => {
@@ -1418,8 +1596,72 @@
   if ($("newsSourcesBtn")) $("newsSourcesBtn").addEventListener("click", () => { location.hash = "#/notizie/fonti"; });
   if ($("newsCircleBtn")) $("newsCircleBtn").addEventListener("click", () => { location.hash = "#/notizie/cerchia"; });
 
+  function openAiWizardModal(kind) {
+    if (kind === "zero_ai") {
+      try {
+        localStorage.setItem("apphub_ai_macro", "zero_ai");
+        localStorage.setItem("apphub_compute_mode", "algo_only");
+      } catch (_) {}
+      if (window.MorningAppearance) window.MorningAppearance.set({ compute_mode: "algo_only" });
+      _updateInstanceBadge();
+      toast("Modalità Deterministica (Zero-IA) attivata.");
+      return;
+    }
+    const isTermux = kind === "android_phone";
+    const title = isTermux ? "Wizard: Telefono Android (Termux)" : "Wizard: Server Esterno / PC locale";
+    const cmds = isTermux
+      ? `pkg install python llama-cpp\npython scripts/termux_llama_ondemand.py`
+      : `# llama.cpp (porta 8080)\nllama-server -m modello.gguf --host 0.0.0.0 --port 8080\n\n# oppure Ollama (porta 11434)\nollama serve`;
+    const hint = isTermux
+      ? "Di solito il proxy risponde su http://127.0.0.1:8080."
+      : "Inserisci l'URL del server (es. http://127.0.0.1:11434 o http://192.168.1.10:8080) oppure lascia vuoto per scansione automatica delle porte locali (8080, 8082, 11434, 1234).";
+    openModal(`
+      <h3 style="margin:0 0 6px 0;">${esc(title)}</h3>
+      <div class="muted" style="font-size:12px;margin-bottom:8px;">${esc(hint)}</div>
+      <pre style="background:var(--bg-elevated);border:1px solid var(--line);padding:8px;font-size:11px;overflow-x:auto;white-space:pre-wrap;">${esc(cmds)}</pre>
+      <input id="aiWizUrl" type="url" placeholder="http://127.0.0.1:8080 (opzionale)" style="width:100%;margin-top:8px;" data-no-voice="true" />
+      <div id="aiWizMsg" class="muted" style="font-size:12px;margin:8px 0;"></div>
+      <div class="row" style="gap:8px;">
+        <button type="button" id="aiWizDoneBtn" class="btn sm primary">Ok, ho fatto</button>
+        <button type="button" id="mCancel" class="btn sm ghost">Annulla</button>
+      </div>
+    `);
+    if ($("mCancel")) $("mCancel").onclick = closeModal;
+    if ($("aiWizDoneBtn")) $("aiWizDoneBtn").onclick = async () => {
+      const btn = $("aiWizDoneBtn");
+      btn.disabled = true;
+      $("aiWizMsg").textContent = "Scansione /v1/models e /api/tags in corso…";
+      try {
+        const res = await api("/api/v1/ai/probe", {
+          method: "POST",
+          body: JSON.stringify({ url: ($("aiWizUrl").value || "").trim() }),
+        });
+        if (res.found) {
+          localStorage.setItem("apphub_ai_macro", isTermux ? "android_phone" : "external_pc");
+          localStorage.setItem("apphub_ai_url", res.found.base_url || "");
+          localStorage.setItem("apphub_ai_model", res.found.model || "");
+          _updateInstanceBadge();
+          $("aiWizMsg").style.color = "var(--ok, #22C55E)";
+          $("aiWizMsg").textContent = `Trovato: ${res.found.provider} su ${res.found.base_url}${res.found.model ? ` · modello: ${res.found.model}` : ""}`;
+        } else {
+          $("aiWizMsg").style.color = "var(--accent-text)";
+          $("aiWizMsg").textContent = "Nessun server rilevato sulle porte testate. Avvialo e riprova.";
+        }
+      } catch (err) {
+        $("aiWizMsg").style.color = "var(--accent-text)";
+        $("aiWizMsg").textContent = `Errore probe: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  }
+
   async function handleRouteFromHash() {
     const h = location.hash || "";
+    if (h === "#/tutti") {
+      await openTuttiPluginsView();
+      return true;
+    }
     if (h === "#/funzioni") {
       await openFeaturesExplorer();
       return true;

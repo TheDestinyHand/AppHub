@@ -28,67 +28,49 @@
   <!-- App principale -->
   <div id="appShell" class="app-shell hidden">
     <header class="topbar">
-      <div class="brand">AppHub</div>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <div class="brand">AppHub</div>
+        <span id="instanceStatusBadge" class="badge" style="font-size:10px;padding:2px 7px;letter-spacing:.03em;">…</span>
+      </div>
       <div style="display:flex;gap:6px;align-items:center;">
-        <button id="openGlobalSettingsBtn" class="btn sm ghost" style="padding:4px 8px;display:inline-flex;align-items:center;" title="Impostazioni globali" aria-label="Impostazioni globali">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
         <button id="openGlobalSearchBtn" class="btn sm ghost" style="padding:4px 8px;display:inline-flex;align-items:center;" title="Cerca ovunque (Ctrl+K)" aria-label="Cerca ovunque">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         </button>
-        <button id="openBucketTopBtn" class="btn sm ghost" style="padding:4px 9px;">+ Secchio</button>
-        <div id="connStatus" class="status-pill">verifica…</div>
+        <button id="openGlobalSettingsBtn" class="btn sm ghost" style="padding:4px 8px;display:inline-flex;align-items:center;" title="Impostazioni globali" aria-label="Impostazioni globali">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <span id="connStatus" class="status-pill hidden" aria-hidden="true">verifica…</span>
       </div>
     </header>
 
     <main id="shellMain">
-      <!-- Vista 0a: OGGI (max 3 blocchi puliti) -->
+      <!-- Vista 0a: HOME compatta (Meteo+Outfit · Griglia 4+4 · Notizie scroll) -->
       <section id="view-oggi" class="view active">
-        <div id="oggiDateBanner" style="font-size:13px;font-weight:700;color:var(--text-muted);text-transform:capitalize;padding:2px 2px 6px;"></div>
-        <div id="oggiMeteoCard" class="panel" style="cursor:pointer;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;" title="Apri Meteo & Outfit">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-            <span id="oggiMeteoIcon" style="color:var(--accent-text);flex-shrink:0;display:flex;"></span>
+        <div id="oggiDateBanner" style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;padding:2px 2px 6px;"></div>
+
+        <div id="oggiMeteoCard" class="home-meteo-card" title="Apri Meteo & Outfit">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+            <div id="oggiMeteoTempBig" class="home-meteo-temp">—°</div>
             <div style="min-width:0;">
-              <div id="oggiMeteoLine1" style="font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;">Meteo di oggi</div>
-              <div id="oggiMeteoLine2" class="muted" style="font-size:12px;">Caricamento…</div>
+              <div id="oggiMeteoLine1" style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Meteo &amp; Outfit</div>
+              <div id="oggiMeteoLine2" class="muted" style="font-size:12px;font-variant-numeric:tabular-nums;">Caricamento…</div>
+              <div id="oggiMeteoOutfitLine" style="font-size:11.5px;color:var(--accent-text);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
             </div>
           </div>
-          <span id="oggiMeteoBadge" class="badge" style="font-size:10px;flex-shrink:0;">Apri →</span>
+          <span id="oggiMeteoIcon" style="color:var(--accent-text);flex-shrink:0;display:flex;"></span>
         </div>
-        <div class="panel">
-          <h3>Energia di oggi</h3>
-          <div class="energy-switch" id="oggiEnergySwitch">
-            <button class="energy-btn" data-oggi-energy="scarico">Scarico (1–2h)</button>
-            <button class="energy-btn" data-oggi-energy="normale">Normale (2–3h)</button>
-            <button class="energy-btn" data-oggi-energy="carico">Carico (3–4h+)</button>
+
+        <div id="homePluginGrid" class="home-grid-4x2" aria-label="App rapide"></div>
+
+        <div class="home-news-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--line);">
+            <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);">Ultime notizie</span>
+            <button id="oggiOpenNewsBtn" type="button" class="btn sm ghost" style="padding:2px 6px;font-size:11.5px;">Apri tutte le notizie →</button>
           </div>
-          <div id="oggiEnergyReason" class="muted" style="font-size:12px;margin-top:6px;"></div>
+          <div id="homeNewsScroll" class="home-news-scroll muted">Caricamento…</div>
         </div>
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h3 style="margin:0;">Prossimo passo</h3>
-            <button id="oggiOpenMenuBtn" class="btn sm ghost">Apri Menu →</button>
-          </div>
-          <div id="oggiNextStep" class="muted" style="margin-top:8px;">Caricamento…</div>
-        </div>
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h3 style="margin:0;">Prossime scadenze</h3>
-            <span id="oggiWidgetCounts" class="muted"></span>
-          </div>
-          <div id="oggiDeadlinesBox" class="muted" style="margin-top:8px;">Nessuna scadenza imminente.</div>
-        </div>
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h3 style="margin:0;">Notizie &amp; Secchio</h3>
-            <button id="oggiOpenNewsBtn" class="btn sm ghost">Apri Notizie →</button>
-          </div>
-          <div id="oggiNewsNudge" class="muted" style="margin-top:8px;">Caricamento…</div>
-          <div class="row" style="margin-top:10px;">
-            <button id="oggiBucketBtn" class="btn sm primary">+ Apri Secchio</button>
-            <button id="oggiDeckBtn" class="btn sm">Mazzo Swipe</button>
-          </div>
-        </div>
+
+        <button id="floatingBucketBtn" type="button" class="home-fab-bucket" title="Apri Secchio">+ Secchio</button>
       </section>
 
       <!-- Vista 0b: Notizia interna (#/notizia/<id>) -->
@@ -358,7 +340,7 @@
     </main>
 
     <nav class="bottom-nav">
-      <button class="nav-btn active" data-view="oggi">Oggi</button>
+      <button class="nav-btn active" data-view="oggi">Home</button>
       <button class="nav-btn" data-view="news">Notizie</button>
       <button class="nav-btn" data-view="menu">Menu</button>
       <button class="nav-btn" data-view="hub">Hub</button>

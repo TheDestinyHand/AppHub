@@ -7,6 +7,16 @@
   const VALID_FONTS = ["sans", "serif", "mono"];
   const VALID_DENSITY = ["compact", "balanced", "airy"];
   const VALID_ACCENTS = ["swiss_red", "signal_blue", "forest_green", "indigo", "terracotta", "mono", "custom"];
+  const DEFAULT_HOME_GRID = [
+    "meteo_outfit",
+    "cucina_dispensa",
+    "palestra",
+    "armadio",
+    "calendario_agenda",
+    "spese_budget",
+    "film_serie",
+  ];
+  const VALID_COMPUTE_MODES = ["algo_only", "llm_only", "best", "both"];
   const DEFAULT_STATE = {
     style: "modular",
     theme: "dark",
@@ -15,6 +25,8 @@
     font_family: "sans",
     density: "compact",
     ai_tone: "asciutto",
+    compute_mode: "best",
+    home_grid_plugins: [...DEFAULT_HOME_GRID],
   };
   const BG_META = {
     modular: { dark: "#0C0D10", light: "#F2F3F5" },
@@ -93,6 +105,10 @@
       font_family: VALID_FONTS.includes(src.font_family) ? src.font_family : DEFAULT_STATE.font_family,
       density: VALID_DENSITY.includes(src.density) ? src.density : DEFAULT_STATE.density,
       ai_tone: typeof src.ai_tone === "string" && src.ai_tone ? src.ai_tone : DEFAULT_STATE.ai_tone,
+      compute_mode: VALID_COMPUTE_MODES.includes(src.compute_mode) ? src.compute_mode : DEFAULT_STATE.compute_mode,
+      home_grid_plugins: Array.isArray(src.home_grid_plugins) && src.home_grid_plugins.length
+        ? src.home_grid_plugins.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 7)
+        : [...DEFAULT_HOME_GRID],
     };
   }
 

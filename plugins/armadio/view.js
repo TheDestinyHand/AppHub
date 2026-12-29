@@ -38,9 +38,9 @@ export function mount(container, host) {
     render();
   }
   if (host.setHeaderAction) {
-    const cmode = localStorage.getItem("apphub_compute_mode") || "best";
+    const cmode = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
     const studioBtn = cmode !== "algo_only"
-      ? `<button type="button" class="btn sm ghost" id="arHdrStudio" title="Funzioni LLM / Vision">Armadio Studio ↗</button>`
+      ? `<button type="button" class="btn sm ghost" id="arHdrStudio" title="Funzioni LLM / Vision">${cmode === "both" ? "LLM / Vision ↗" : "Armadio Studio ↗"}</button>`
       : "";
     host.setHeaderAction(`<div style="display:flex;gap:6px;align-items:center;">${studioBtn}<button type="button" class="btn sm primary" id="arHdrAdd">+ Aggiungi capo</button></div>`);
     const ha = document.getElementById("arHdrAdd");

@@ -1,0 +1,11 @@
+{
+  "id": "film_serie",
+  "name": "Film & Serie TV",
+  "description": "Videoteca virtuale, avanzamento episodi, suggeritore su voglia del momento e statistiche di visione.",
+  "icon": "▶",
+  "version": "1.0.0",
+  "enabled": true,
+  "season_status": "active",
+  "home_summary_endpoint": "/api/p/film_serie/summary",
+  "db_name": "film_serie.db"
+}

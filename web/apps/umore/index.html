@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0A0A0A">
+  <link rel="manifest" href="/apps/umore/manifest.json">
+  <link rel="icon" href="/apps/umore/icon.svg" type="image/svg+xml">
+  <title>Mente Studio — MorningAI</title>
+  <script src="/appearance.js"></script>
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .studio-shell { max-width: 1180px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: 74px; }
+    .breath-ring { transition: stroke-dashoffset 0.9s linear, transform 0.9s ease; transform-origin: center; }
+    .studio-footer { text-align: center; padding: 10px 16px 20px; font-size: 11px; color: var(--text-subtle); border-top: var(--border); margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div class="studio-shell">
+    <header class="subapp-topbar" style="max-width:1180px;">
+      <a class="btn sm ghost subapp-back" style="text-decoration:none;" href="/#/hub">← Hub</a>
+      <div class="subapp-title-wrap">
+        <span class="brand" style="font-size:14px;">Mente Studio</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button id="hdrQuickCheckBtn" class="btn sm primary">+ Check-in</button>
+        <button id="studioThemeBtn" class="btn sm ghost" style="font-family:var(--font-mono);font-size:10px;">CHIARO</button>
+      </div>
+    </header>
+
+    <main id="studioMain" class="subapp-main"></main>
+    <footer class="studio-footer">Mente Studio è uno strumento personale di auto-riflessione: non ha scopo clinico né sostituisce supporto medico o psicologico.</footer>
+
+    <nav class="subapp-nav" style="max-width:1180px;">
+      <button class="nav-btn active" data-stab="checkin">Check-in</button>
+      <button class="nav-btn" data-stab="routine">Routine</button>
+      <button class="nav-btn" data-stab="andamento">Andamento</button>
+      <button class="nav-btn" data-stab="libreria">Libreria</button>
+      <button class="nav-btn" data-stab="diario">Diario</button>
+      <button class="nav-btn" data-stab="revisione">Revisione</button>
+    </nav>
+  </div>
+
+  <script src="/apps/umore/app.js"></script>
+  <script src="/voice_input.js" defer></script>
+</body>
+</html>

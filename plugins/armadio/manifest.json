@@ -1,0 +1,11 @@
+{
+  "id": "armadio",
+  "name": "Armadio",
+  "description": "Guardaroba fotografico con Vision locale, outfit intelligenti e statistiche costo/utilizzo.",
+  "icon": "shirt",
+  "version": "1.0.0",
+  "enabled": true,
+  "season_status": "active",
+  "home_summary_endpoint": "/api/p/armadio/summary",
+  "db_name": "armadio.db"
+}

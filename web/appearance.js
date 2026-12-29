@@ -1,0 +1,211 @@
+/* MorningAI — Sincronizzazione Aspetto pre-paint tra Shell e App Studio */
+(() => {
+  const STORAGE_KEY = "morningai_appearance_v1";
+  const LEGACY_THEME_KEY = "morningai_theme";
+  const VALID_STYLES = ["swiss", "graphite", "paper", "bento"];
+  const VALID_THEMES = ["dark", "light"];
+  const VALID_ACCENTS = ["swiss_red", "signal_blue", "forest_green", "indigo", "terracotta", "mono", "custom"];
+  const DEFAULT_STATE = {
+    style: "swiss",
+    theme: "dark",
+    accent: "swiss_red",
+    custom_hex: "#D52B1E",
+  };
+  const BG_META = {
+    swiss: { dark: "#0A0A0A", light: "#F4F4F0" },
+    graphite: { dark: "#0D0D0F", light: "#F3F4F6" },
+    paper: { dark: "#151311", light: "#F7F4EE" },
+    bento: { dark: "#0B0C0E", light: "#ECEFF3" },
+  };
+
+  function normHex(hex) {
+    const s = String(hex || "").trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
+    return DEFAULT_STATE.custom_hex;
+  }
+
+  function hexToRgb(hex) {
+    const h = normHex(hex).slice(1);
+    return {
+      r: parseInt(h.slice(0, 2), 16),
+      g: parseInt(h.slice(2, 4), 16),
+      b: parseInt(h.slice(4, 6), 16),
+    };
+  }
+
+  function relLuminance({ r, g, b }) {
+    const f = (c) => {
+      const v = c / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+
+  function adjustRgb(rgb, factor) {
+    const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
+    return { r: cl(rgb.r * factor), g: cl(rgb.g * factor), b: cl(rgb.b * factor) };
+  }
+
+  function mixRgb(a, b, t) {
+    const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
+    return {
+      r: cl(a.r + (b.r - a.r) * t),
+      g: cl(a.g + (b.g - a.g) * t),
+      b: cl(a.b + (b.b - a.b) * t),
+    };
+  }
+
+  function rgbHex({ r, g, b }) {
+    return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+
+  function computeCustomVars(hex, theme) {
+    const base = hexToRgb(hex);
+    const lum = relLuminance(base);
+    const onAccent = lum > 0.45 ? "#111111" : "#FFFFFF";
+    const hover = rgbHex(adjustRgb(base, lum > 0.45 ? 0.86 : 0.84));
+    const soft = `rgba(${base.r}, ${base.g}, ${base.b}, ${theme === "light" ? 0.11 : 0.17})`;
+    const textRgb = theme === "light"
+      ? (lum > 0.35 ? adjustRgb(base, 0.62) : base)
+      : (lum < 0.32 ? mixRgb(base, { r: 255, g: 255, b: 255 }, 0.38) : base);
+    return {
+      "--accent": normHex(hex),
+      "--accent-hover": hover,
+      "--accent-text": rgbHex(textRgb),
+      "--accent-soft": soft,
+      "--on-accent": onAccent,
+    };
+  }
+
+  function normalize(raw) {
+    const src = raw && typeof raw === "object" ? raw : {};
+    return {
+      style: VALID_STYLES.includes(src.style) ? src.style : DEFAULT_STATE.style,
+      theme: VALID_THEMES.includes(src.theme) ? src.theme : DEFAULT_STATE.theme,
+      accent: VALID_ACCENTS.includes(src.accent) ? src.accent : DEFAULT_STATE.accent,
+      custom_hex: normHex(src.custom_hex),
+    };
+  }
+
+  function readLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return normalize(JSON.parse(raw));
+      const legacy = localStorage.getItem(LEGACY_THEME_KEY);
+      if (legacy === "light" || legacy === "dark") {
+        return normalize({ ...DEFAULT_STATE, theme: legacy });
+      }
+    } catch (_) {}
+    return { ...DEFAULT_STATE };
+  }
+
+  function applyDom(state) {
+    const s = normalize(state);
+    const root = document.documentElement;
+    root.dataset.style = s.style;
+    root.dataset.theme = s.theme;
+    root.dataset.accent = s.accent;
+
+    const customKeys = ["--accent", "--accent-hover", "--accent-text", "--accent-soft", "--on-accent"];
+    if (s.accent === "custom") {
+      const vars = computeCustomVars(s.custom_hex, s.theme);
+      customKeys.forEach((k) => root.style.setProperty(k, vars[k]));
+    } else {
+      customKeys.forEach((k) => root.style.removeProperty(k));
+    }
+
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", (BG_META[s.style] && BG_META[s.style][s.theme]) || "#0A0A0A");
+    }
+    return s;
+  }
+
+  function saveLocal(state) {
+    const s = normalize(state);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      localStorage.setItem(LEGACY_THEME_KEY, s.theme);
+    } catch (_) {}
+    return s;
+  }
+
+  async function patchServer(state) {
+    try {
+      await fetch("/api/v1/appearance", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-MorningAI-CSRF": "1",
+        },
+        body: JSON.stringify(state),
+      });
+    } catch (_) {}
+  }
+
+  async function syncFromServer() {
+    try {
+      const resp = await fetch("/api/v1/appearance", { cache: "no-store" });
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const s = saveLocal(data);
+      applyDom(s);
+      window.dispatchEvent(new CustomEvent("morningai:appearance", { detail: s }));
+      return s;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const initial = applyDom(readLocal());
+
+  window.MorningAppearance = {
+    DEFAULTS: { ...DEFAULT_STATE },
+    STYLES: [
+      { id: "swiss", label: "Svizzera / Tecnica", desc: "Piatto, bordi 1px, mono tecnico" },
+      { id: "graphite", label: "Grafite Neutro", desc: "Stile Linear/Raycast, raggio 8px" },
+      { id: "paper", label: "Carta Calda", desc: "Editoriale morbido, righe ariose" },
+      { id: "bento", label: "Bento Modulare", desc: "Card raggio 18px, icone soft" },
+    ],
+    ACCENTS: [
+      { id: "swiss_red", label: "Rosso Svizzero", hex: "#D52B1E" },
+      { id: "signal_blue", label: "Blu Segnale", hex: "#2563EB" },
+      { id: "forest_green", label: "Verde Foresta", hex: "#15803D" },
+      { id: "indigo", label: "Indaco", hex: "#6366F1" },
+      { id: "terracotta", label: "Terracotta", hex: "#C25E3A" },
+      { id: "mono", label: "Monocromatico", hex: "#71717A" },
+    ],
+    get() {
+      return readLocal();
+    },
+    set(partial, opts = {}) {
+      const merged = normalize({ ...readLocal(), ...(partial || {}) });
+      saveLocal(merged);
+      applyDom(merged);
+      window.dispatchEvent(new CustomEvent("morningai:appearance", { detail: merged }));
+      if (opts.sync !== false) patchServer(merged);
+      return merged;
+    },
+    reset(opts = {}) {
+      return this.set({ ...DEFAULT_STATE }, opts);
+    },
+    syncFromServer,
+    computeCustomVars,
+  };
+
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === STORAGE_KEY || ev.key === LEGACY_THEME_KEY) {
+      const s = applyDom(readLocal());
+      window.dispatchEvent(new CustomEvent("morningai:appearance", { detail: s }));
+    }
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      applyDom(initial);
+      syncFromServer();
+    }, { once: true });
+  } else {
+    syncFromServer();
+  }
+})();

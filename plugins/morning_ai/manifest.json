@@ -1,0 +1,11 @@
+{
+  "id": "morning_ai",
+  "name": "MorningAI Core",
+  "description": "Mazzo swipe, Secchio, Libreria, Skill, Connessioni, Meta-Audit e Coda Subito.",
+  "icon": "☀️",
+  "version": "2.6",
+  "enabled": true,
+  "season_status": "active",
+  "home_summary_endpoint": "/api/p/morning_ai/summary",
+  "db_name": "morning_ai.db"
+}

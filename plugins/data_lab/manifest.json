@@ -1,0 +1,11 @@
+{
+  "id": "data_lab",
+  "name": "Data Lab",
+  "description": "Esploratore dataset CSV locali, profilazione colonne, correlazioni Pearson, grafici SVG e report Markdown per GitHub.",
+  "icon": "◫",
+  "version": "1.0.0",
+  "enabled": true,
+  "season_status": "active",
+  "home_summary_endpoint": "/api/p/data_lab/summary",
+  "db_name": "data_lab.db"
+}

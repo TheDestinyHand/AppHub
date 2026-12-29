@@ -1,0 +1,11 @@
+{
+  "id": "cucina_dispensa",
+  "name": "Cucina & Dispensa",
+  "description": "Cosa posso cucinare, dispensa, lista spesa e scansione foto ingredienti.",
+  "icon": "🍳",
+  "version": "1.0",
+  "enabled": true,
+  "season_status": "active",
+  "home_summary_endpoint": "/api/p/cucina_dispensa/summary",
+  "db_name": "cucina_dispensa.db"
+}

@@ -1,0 +1,16 @@
+{
+  "registry_version": "1.0",
+  "plugins": [
+    {
+      "id": "esempio_plugin",
+      "name": "Plugin Esempio",
+      "version": "1.0.0",
+      "description": "Skeleton dimostrativo basato su PLUGIN_TEMPLATE/.",
+      "author": "Community",
+      "repo_url": "https://github.com/example/personalhub-esempio-plugin",
+      "download_url": "",
+      "sha256": "",
+      "permissions_note": "Legge e scrive solo il proprio DB SQLite dedicato."
+    }
+  ]
+}

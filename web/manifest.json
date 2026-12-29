@@ -1,0 +1,40 @@
+{
+  "name": "MorningAI",
+  "short_name": "MorningAI",
+  "description": "Sistema personale locale, anti-attrito e API-first.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d11",
+  "theme_color": "#0b0d11",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nuova nota (Secchio)",
+      "short_name": "Nota",
+      "url": "/?action=secchio",
+      "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Nota vocale (Secchio)",
+      "short_name": "Vocale",
+      "url": "/?action=secchio&mode=voice",
+      "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  }
+}

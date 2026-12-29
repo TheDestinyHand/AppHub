@@ -1,0 +1,549 @@
+"""
+Modulo isolato: Radar Informativi (`ai_hw`, `dev_build`) + Pool settimanale `news_items`.
+Step 8:
+- Zero pool di frasi generiche finte e zero dump inglesi troncati
+- Fetch rapido (5s) della pagina originale se il feed RSS ha troppo poco testo
+- Unico passaggio LLM (`mimo-v2.6:9b`, fallback `Qwen4-35B-A3B` se Ollama è spento)
+- Formato fisso: `riassunto` (max 4-5 righe, mai nominare fonte/autore), `pro`, `contro`, `posso_farlo`
+- Coda incrementale (`summary_status = 'pending' | 'ready' | 'insufficient'`)
+"""
+
+from __future__ import annotations
+
+import html
+import re
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from typing import Any
+
+import morning_core as mc
+import morning_llm
+
+_NOISE_TITLE_RE = re.compile(
+    r"^(b\d{4,6}|v?\d+\.\d+\.\d+(-?(rc|alpha|beta|pre|dev)\d*)?|nightly|release\s+v?\d)",
+    re.IGNORECASE,
+)
+
+INSUFFICIENT_MSG = "Contenuto nel feed troppo breve per un riassunto affidabile."
+
+
+def clean_html_text(raw: str) -> str:
+    """Rimuove completamente tag HTML, script, commenti, entità e spazi sporchi."""
+    if not raw:
+        return ""
+    s = html.unescape(raw)
+    s = re.sub(r"(?is)<(script|style|nav|header|footer)[^>]*>.*?</\1>", " ", s)
+    s = re.sub(r"(?s)<!--.*?-->", " ", s)
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = html.unescape(s)
+    s = re.sub(r"\[([^\]]+)\]\(https?://[^)]+\)", r"\1", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def trim_sentence_boundary(text: str, max_len: int = 4500) -> str:
+    """Taglia sempre a fine frase (./!/?), mai a metà parola."""
+    t = clean_html_text(text)
+    if len(t) <= max_len:
+        if t and t[-1] not in ".!?":
+            return t + "."
+        return t
+    window = t[:max_len]
+    last_end = max(window.rfind(". "), window.rfind("! "), window.rfind("? "))
+    if last_end >= int(max_len * 0.4):
+        return window[: last_end + 1].strip()
+    cut = window.rsplit(" ", 1)[0].strip().rstrip(",;:")
+    return (cut or window).rstrip(".!?") + "."
+
+
+def _is_noisy_release(title: str, source: str) -> bool:
+    if _NOISE_TITLE_RE.match(title.strip()):
+        return True
+    if "releases" in source.lower() and re.search(r"(bump|rc\d|pre-release|build fix)", title, re.IGNORECASE):
+        return True
+    return False
+
+
+def _fetch_page_text(url: str, timeout: float = 10.0) -> str:
+    """Fetch del testo leggibile dalla pagina originale con User-Agent realistico e redirect."""
+    if not url or not url.startswith(("http://", "https://")):
+        return ""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9,it;q=0.8",
+    }
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if "html" not in ctype and "text" not in ctype and "xml" not in ctype:
+                return ""
+            raw = resp.read(350_000).decode("utf-8", errors="ignore")
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return ""
+
+    # Prova contenitori semantici principali prima del fallback sul body completo
+    body = ""
+    for pat in (
+        r"(?is)<article[^>]*>(.*?)</article>",
+        r"(?is)<main[^>]*>(.*?)</main>",
+        r"(?is)<div[^>]+class=[\"'][^\"']*post-content[^\"']*[\"'][^>]*>(.*?)</div>",
+        r"(?is)<div[^>]+id=[\"']content[\"'][^>]*>(.*?)</div>",
+    ):
+        m = re.search(pat, raw)
+        if m and len(clean_html_text(m.group(1))) >= 200:
+            body = m.group(1)
+            break
+    if not body:
+        m_body = re.search(r"(?is)<body[^>]*>(.*?)</body>", raw)
+        body = m_body.group(1) if m_body else raw
+    return trim_sentence_boundary(body, 4500)
+
+
+def _fetch_feed_entries(url: str, source_name: str, limit: int = 12) -> list[dict[str, str]]:
+    req = urllib.request.Request(url, headers={"User-Agent": "MorningAI/2.0 (local)"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            xml_bytes = resp.read()
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return []
+
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError:
+        return []
+
+    entries: list[dict[str, str]] = []
+    for item in root.findall(".//item")[:limit]:
+        title = clean_html_text(item.findtext("title") or "")
+        link = (item.findtext("link") or "").strip()
+        desc = clean_html_text(item.findtext("description") or "")
+        if title and link and not _is_noisy_release(title, source_name):
+            entries.append({"title": title, "url": link, "summary": desc, "source": source_name})
+
+    if not entries:
+        ns = {"a": "http://www.w3.org/2005/Atom"}
+        for entry in root.findall(".//a:entry", ns)[:limit]:
+            title = clean_html_text(entry.findtext("a:title", default="", namespaces=ns) or "")
+            link_el = entry.find("a:link", ns)
+            link = (link_el.attrib.get("href", "") if link_el is not None else "").strip()
+            raw_sum = entry.findtext("a:summary", default="", namespaces=ns) or entry.findtext("a:content", default="", namespaces=ns) or ""
+            summary = clean_html_text(raw_sum)
+            if title and link and not _is_noisy_release(title, source_name):
+                entries.append({"title": title, "url": link, "summary": summary, "source": source_name})
+    return entries
+
+
+def _score_entry(
+    entry: dict[str, str],
+    boost: list[str],
+    mute: list[str],
+    pref_boost: list[str],
+    pref_mute: list[str],
+) -> tuple[float, bool]:
+    text = f"{entry['title']} {entry['summary']}".lower()
+    for m in [*mute, *pref_mute]:
+        if m.lower() in text:
+            return 0.0, True
+    score = 5.0
+    for b in [*boost, *pref_boost]:
+        if b.lower() in text:
+            score += 1.2
+    if "releases" in entry["source"].lower():
+        score -= 1.0
+    return min(max(round(score, 2), 1.0), 10.0), False
+
+
+def _normalize_feasibility(label: str) -> str:
+    low = (label or "").strip().lower()
+    if low.startswith("s") or "si" in low:
+        return "Sì"
+    if "parz" in low:
+        return "Parziale"
+    if low.startswith("n"):
+        return "No"
+    return "Parziale"
+
+
+def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None) -> dict[str, Any]:
+    """
+    Unico passaggio LLM per riassunto strutturato (max 5 righe + Pro/Contro + Posso farlo?).
+    Se l'RSS ha poco testo, fa un fetch rapido (5s) della pagina originale.
+    """
+    raw_text = clean_html_text(entry.get("summary", ""))
+    if len(raw_text) < 220 and not ctx.dry_run:
+        fetched = _fetch_page_text(entry.get("url", ""), timeout=10.0)
+        if len(fetched) > len(raw_text):
+            raw_text = fetched
+
+    if len(raw_text) < 120:
+        return {
+            "summary_status": "insufficient",
+            "title_it": clean_html_text(entry["title"]),
+            "riassunto": INSUFFICIENT_MSG,
+            "pro": "",
+            "contro": "",
+            "feasibility_label": "",
+            "feasibility_note": "",
+            "full_source_text": raw_text,
+        }
+
+    input_text = trim_sentence_boundary(raw_text, 4500)
+    if not llm_profile or ctx.dry_run:
+        return {
+            "summary_status": "pending",
+            "title_it": clean_html_text(entry["title"]),
+            "riassunto": "",
+            "pro": "",
+            "contro": "",
+            "feasibility_label": "",
+            "feasibility_note": "",
+            "full_source_text": input_text,
+        }
+
+    system_prompt = (
+        "Riassumi in italiano naturale e diretto (mantieni in inglese solo nomi propri, librerie e sigle tecniche come SQLite, DuckDB, Vulkan, Python, Godot). "
+        "VIETATO nominare chi ha pubblicato la notizia, l'autore, il nome del blog o usare formule come 'In questo articolo', 'Il team racconta', 'Notizia pubblicata da'. Vai dritto al contenuto. "
+        "Setup utente reale: Windows, Ryzen 5 5600, 32GB RAM, Intel Arc B570 10GB VRAM, Python, SQLite, Godot 2D. "
+        "Rispondi SOLO JSON valido:\n"
+        "{\"title_it\":\"titolo chiaro in italiano\","
+        "\"riassunto\":\"massimo 4-5 frasi complete e concrete su cos'è, cosa fa e cosa cambia in pratica\","
+        "\"pro\":\"1 riga concreta sul vantaggio reale\","
+        "\"contro\":\"1 riga concreta su limite, costo o motivo per ignorarlo\","
+        "\"posso_farlo_label\":\"Sì|Parziale|No\","
+        "\"posso_farlo_note\":\"1 riga onesta calibrata sul setup Windows/Arc B570/Python/Godot\"}"
+    )
+
+    mem_block = mc.get_user_memory_prompt_block(ctx.conn)
+    full_system = f"{system_prompt}\n\n{mem_block}" if mem_block else system_prompt
+    llm_out = ctx.llm.chat(
+        profile=llm_profile,
+        system=full_system,
+        prompt=f"Titolo originale: {entry['title']}\n\nTesto:\n{input_text}",
+        task="news_summary_v8",
+        max_tokens=650 if llm_profile == "fast" else 1400,
+    )
+    parsed = morning_llm.extract_json_object(llm_out or "")
+    if isinstance(parsed, dict) and parsed.get("riassunto"):
+        riass = trim_sentence_boundary(str(parsed["riassunto"]), 680)
+        return {
+            "summary_status": "ready",
+            "title_it": clean_html_text(str(parsed.get("title_it") or entry["title"])),
+            "riassunto": riass,
+            "pro": clean_html_text(str(parsed.get("pro") or "")),
+            "contro": clean_html_text(str(parsed.get("contro") or "")),
+            "feasibility_label": _normalize_feasibility(str(parsed.get("posso_farlo_label") or "")),
+            "feasibility_note": clean_html_text(str(parsed.get("posso_farlo_note") or "")),
+            "full_source_text": input_text,
+        }
+
+    return {
+        "summary_status": "pending",
+        "title_it": clean_html_text(entry["title"]),
+        "riassunto": "",
+        "pro": "",
+        "contro": "",
+        "feasibility_label": "",
+        "feasibility_note": "",
+        "full_source_text": input_text,
+    }
+
+
+def _purge_noisy_or_legacy_news(conn) -> int:
+    rows = conn.execute("SELECT id, title, source, summary_it FROM news_items WHERE status != 'saved'").fetchall()
+    removed = 0
+    for r in rows:
+        if "Notizia pubblicata da" in (r["summary_it"] or "") or _is_noisy_release(r["title"], r["source"]):
+            conn.execute("DELETE FROM news_items WHERE id=?", (r["id"],))
+            removed += 1
+    if removed:
+        conn.commit()
+    return removed
+
+
+def drain_pending_news(
+    cfg: dict[str, Any],
+    conn,
+    llm,
+    *,
+    include_insufficient: bool = True,
+    max_items: int = 50,
+    log_fn=None,
+) -> dict[str, int]:
+    """
+    Worker sequenziale che drena tutte le notizie `pending` (e opzionalmente ritenta
+    le `insufficient` con il nuovo fetch pagina) senza bloccare il server HTTP.
+    """
+    wid = mc.current_week_id()
+    f_url = cfg["models"]["fast"].get("base_url", "http://127.0.0.1:11434").rstrip("/")
+    llm_profile: str | None = None
+    if morning_llm._is_url_alive(f"{f_url}/api/tags", timeout=1.5):
+        llm_profile = "fast"
+    else:
+        ok_deep, _, _ = mc.can_run_model(cfg, "deep")
+        if ok_deep:
+            llm_profile = "deep"
+
+    if not llm_profile:
+        if log_fn:
+            log_fn("ABORT drain_pending_news: nessun modello disponibile (Ollama spento e RAM insufficiente per deep)")
+        return {"processed": 0, "ready": 0, "insufficient": 0, "still_pending": 0}
+
+    statuses = ("pending", "insufficient") if include_insufficient else ("pending",)
+    placeholders = ",".join("?" for _ in statuses)
+    rows = conn.execute(
+        f"""
+        SELECT id, url, title, source, summary_it
+        FROM news_items
+        WHERE week_id=? AND (summary_status IN ({placeholders}) OR summary_pro = '')
+        ORDER BY score DESC, created_at DESC
+        LIMIT ?
+        """,
+        (wid, *statuses, int(max_items)),
+    ).fetchall()
+
+    class _MiniCtx:
+        dry_run = False
+        def __init__(self, c, l, db_conn):
+            self.cfg = c
+            self.llm = l
+            self.conn = db_conn
+
+    mctx = _MiniCtx(cfg, llm, conn)
+    stats = {"processed": 0, "ready": 0, "insufficient": 0, "still_pending": 0}
+    if log_fn:
+        log_fn(f"START drain_pending_news profile={llm_profile} queue={len(rows)}")
+
+    for r in rows:
+        entry = {"url": r["url"], "title": r["title"], "source": r["source"], "summary": ""}
+        enriched = _summarize_news_llm(mctx, entry, llm_profile=llm_profile)
+        st = enriched["summary_status"]
+        item_st = "unread" if st in {"ready", "insufficient"} else "pending_summary"
+        conn.execute(
+            """
+            UPDATE news_items
+            SET title=?, summary_it=?, summary_pro=?, summary_con=?,
+                feasibility_label=?, feasibility_note=?, summary_status=?,
+                status=CASE WHEN status IN ('saved','discarded','seen') THEN status ELSE ? END
+            WHERE id=?
+            """,
+            (
+                enriched["title_it"],
+                enriched["riassunto"],
+                enriched["pro"],
+                enriched["contro"],
+                enriched["feasibility_label"],
+                enriched["feasibility_note"],
+                st,
+                item_st,
+                r["id"],
+            ),
+        )
+        conn.commit()
+        stats["processed"] += 1
+        if st == "ready":
+            stats["ready"] += 1
+        elif st == "insufficient":
+            stats["insufficient"] += 1
+        else:
+            stats["still_pending"] += 1
+        if log_fn:
+            log_fn(f"ITEM {stats['processed']}/{len(rows)} id={r['id']} status={st} title={enriched['title_it'][:50]}")
+
+    if log_fn:
+        log_fn(f"DONE drain_pending_news {stats}")
+    return stats
+
+
+def run(ctx) -> list[dict[str, Any]]:
+    week_id = mc.current_week_id()
+    removed_old = mc.reset_old_week_news(ctx.conn, week_id)
+    _purge_noisy_or_legacy_news(ctx.conn)
+    if removed_old:
+        ctx.exports["news_week_reset_removed"] = removed_old
+
+    if ctx.no_news_day:
+        ctx.exports["radar_status"] = "skipped_no_news_day"
+        return []
+
+    disabled_feeds = {f.lower() for f in (ctx.prefs.get("disabled_feeds") or [])}
+    min_score = float(ctx.prefs.get("min_score", ctx.cfg.get("runtime", {}).get("min_score_default", 6.0)))
+    max_cards_per_topic = int(ctx.cfg.get("runtime", {}).get("max_per_topic", 3))
+    pref_boost = list(ctx.prefs.get("boost_topics") or [])
+    pref_mute = list(ctx.prefs.get("mute_topics") or [])
+
+    cards: list[dict[str, Any]] = []
+    borderline_rejects: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    pool_candidates: list[dict[str, Any]] = []
+
+    for radar_key, mod_key, card_type in (
+        ("ai_hw", "radar_ai_hw", "radar_ai_hw"),
+        ("dev_build", "radar_dev_build", "radar_dev_build"),
+    ):
+        if not ctx.enabled(mod_key):
+            continue
+        feed_group = (ctx.cfg.get("feeds") or {}).get(radar_key, {})
+        filters = (ctx.cfg.get("filters") or {}).get(radar_key, {})
+        boost = list(filters.get("boost") or [])
+        mute = list(filters.get("mute") or [])
+
+        if ctx.dry_run:
+            ctx.exports.setdefault("radar_dry_run_feeds", {})[radar_key] = len(feed_group.get("rss", []))
+            continue
+
+        group_cands: list[dict[str, Any]] = []
+        for f in feed_group.get("rss", []):
+            if not f.get("enabled", True) or f.get("name", "").lower() in disabled_feeds:
+                continue
+            for entry in _fetch_feed_entries(f["url"], f["name"], limit=10):
+                norm_url = entry["url"].strip().lower()
+                if norm_url in seen_urls:
+                    continue
+                seen_urls.add(norm_url)
+                score, muted = _score_entry(entry, boost, mute, pref_boost, pref_mute)
+                if muted:
+                    continue
+                item = {**entry, "score": score, "topic": radar_key, "card_type": card_type}
+                group_cands.append(item)
+                if (min_score - 1.5) <= score < min_score:
+                    borderline_rejects.append(item)
+
+        group_cands.sort(key=lambda x: x["score"], reverse=True)
+        pool_candidates.extend(group_cands[:20])
+
+    pool_candidates.sort(key=lambda x: x["score"], reverse=True)
+    pool_selected = pool_candidates[:36]
+
+    # Sceglie un unico motore LLM: mimo (se Ollama acceso) -> Qwen4 (se deep_ok)
+    llm_profile: str | None = None
+    max_new_llm_per_run = 0
+    if not ctx.dry_run:
+        f_url = ctx.cfg["models"]["fast"].get("base_url", "http://127.0.0.1:11434").rstrip("/")
+        if morning_llm._is_url_alive(f"{f_url}/api/tags", timeout=1.5):
+            llm_profile = "fast"
+            max_new_llm_per_run = 36
+        else:
+            ok_deep, _, _ = mc.can_run_model(ctx.cfg, "deep")
+            if ok_deep:
+                llm_profile = "deep"
+                max_new_llm_per_run = 12
+
+    llm_calls_done = 0
+    topic_card_counts: dict[str, int] = {}
+
+    for c in pool_selected:
+        nid = mc.stable_item_id("news", c["url"])
+        existing = ctx.conn.execute(
+            """
+            SELECT title, summary_it, summary_pro, summary_con,
+                   feasibility_label, feasibility_note, summary_status, status
+            FROM news_items WHERE id=?
+            """,
+            (nid,),
+        ).fetchone()
+
+        # Riusa subito se già riassunta col nuovo formato strutturato (pro/contro/feasibility)
+        if existing and existing["summary_status"] == "ready" and existing["summary_pro"] and existing["summary_it"]:
+            enriched = {
+                "summary_status": "ready",
+                "title_it": existing["title"],
+                "riassunto": existing["summary_it"],
+                "pro": existing["summary_pro"],
+                "contro": existing["summary_con"],
+                "feasibility_label": existing["feasibility_label"],
+                "feasibility_note": existing["feasibility_note"],
+                "full_source_text": trim_sentence_boundary(c.get("summary", ""), 4500),
+            }
+        else:
+            use_prof = llm_profile if llm_calls_done < max_new_llm_per_run else None
+            enriched = _summarize_news_llm(ctx, c, llm_profile=use_prof)
+            if use_prof and enriched["summary_status"] == "ready":
+                llm_calls_done += 1
+
+        sum_status = enriched["summary_status"]
+        item_status = "unread" if sum_status in {"ready", "insufficient"} else "pending_summary"
+
+        ctx.conn.execute(
+            """
+            INSERT INTO news_items(
+                id, week_id, url, title, summary_it, source, group_tag,
+                score, status, today_slot, esempio_pratico, dove_applicarlo,
+                summary_pro, summary_con, feasibility_label, feasibility_note, summary_status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'none', '', '', ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                title=excluded.title,
+                summary_it=CASE WHEN excluded.summary_it != '' THEN excluded.summary_it ELSE news_items.summary_it END,
+                summary_pro=CASE WHEN excluded.summary_pro != '' THEN excluded.summary_pro ELSE news_items.summary_pro END,
+                summary_con=CASE WHEN excluded.summary_con != '' THEN excluded.summary_con ELSE news_items.summary_con END,
+                feasibility_label=CASE WHEN excluded.feasibility_label != '' THEN excluded.feasibility_label ELSE news_items.feasibility_label END,
+                feasibility_note=CASE WHEN excluded.feasibility_note != '' THEN excluded.feasibility_note ELSE news_items.feasibility_note END,
+                summary_status=excluded.summary_status,
+                status=CASE
+                    WHEN news_items.status IN ('saved', 'discarded', 'seen') THEN news_items.status
+                    ELSE excluded.status
+                END,
+                score=excluded.score
+            """,
+            (
+                nid,
+                week_id,
+                c["url"],
+                enriched["title_it"],
+                enriched["riassunto"],
+                c["source"],
+                c["topic"],
+                c["score"],
+                item_status,
+                enriched["pro"],
+                enriched["contro"],
+                enriched["feasibility_label"],
+                enriched["feasibility_note"],
+                sum_status,
+                mc.utc_now_iso(),
+            ),
+        )
+        ctx.conn.commit()
+
+        cnt = topic_card_counts.get(c["topic"], 0)
+        if sum_status == "ready" and c["score"] >= min_score and cnt < max_cards_per_topic:
+            topic_card_counts[c["topic"]] = cnt + 1
+            card = mc.make_card(
+                card_id=nid,
+                card_type=c["card_type"],
+                title=enriched["title_it"],
+                hook=enriched["riassunto"],
+                source=c["source"],
+                url=c["url"],
+                body_md="",
+                score=c["score"],
+                topic=c["topic"],
+                tags=[c["topic"], c["source"].lower().replace(" ", "-")],
+                priority=40,
+                intent_bucket="utile",
+                meta={
+                    "original_title": c["title"],
+                    "pro": enriched["pro"],
+                    "contro": enriched["contro"],
+                    "feasibility_label": enriched["feasibility_label"],
+                    "feasibility_note": enriched["feasibility_note"],
+                    "full_source_text": enriched["full_source_text"],
+                },
+            )
+            mc.upsert_card(ctx.conn, card)
+            cards.append(card)
+
+    if borderline_rejects:
+        ctx.exports["borderline_rejects"] = borderline_rejects[:4]
+
+    ready_cnt = ctx.conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=? AND summary_status='ready'", (week_id,)).fetchone()["c"]
+    pend_cnt = ctx.conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=? AND summary_status='pending'", (week_id,)).fetchone()["c"]
+    ctx.exports["news_pool_count"] = int(ready_cnt)
+    ctx.exports["news_pending_count"] = int(pend_cnt)
+    ctx.exports["news_week_id"] = week_id
+    ctx.exports["news_llm_profile_used"] = llm_profile or "none"
+
+    ctx.conn.commit()
+    return cards

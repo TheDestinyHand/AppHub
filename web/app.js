@@ -1050,21 +1050,30 @@
             return `<button type="button" class="btn sm ${cur === val ? "primary" : ""}" data-gs-cmode="${val}">${lbl}</button>`;
           }).join("")}
         </div>
-      <div class="panel">
-        <h3>Motore AI — PC Locale &amp; Android / Termux</h3>
+      </div>
+      <div class="panel" id="gsMotoreAiPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;">Motore AI</h3>
+          <span id="aiDerivedBadge" class="badge" style="font-size:10.5px;">PC Locale</span>
+        </div>
+        <div id="gsAiEnv" class="muted" style="font-size:12px;margin-bottom:8px;font-variant-numeric:tabular-nums;">Caricamento configurazione…</div>
         <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:10px;">
           <div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg-elevated);" id="aiCardPc">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <strong>PC Locale</strong>
+              <strong>PC Locale / Server Esterno</strong>
               <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="aiPcEnabled" checked /> Attivo</label>
             </div>
             <select id="aiPcProvider" style="width:100%;margin-bottom:6px;">
-              <option value="llama_cpp">llama.cpp (:8080 / :8082)</option>
-              <option value="ollama">Ollama (:11434)</option>
-              <option value="lm_studio">LM Studio (:1234)</option>
-              <option value="openai_compat">OpenAI-compat</option>
+              <option value="llama_cpp">llama.cpp</option>
+              <option value="ollama">Ollama</option>
+              <option value="lm_studio">LM Studio</option>
+              <option value="openai_compat">OpenAI-compatibile</option>
             </select>
-            <input id="aiPcUrl" type="text" placeholder="127.0.0.1:8082" style="width:100%;margin-bottom:6px;" data-no-voice="true" />
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <input id="aiPcHost" type="text" placeholder="127.0.0.1" style="flex:1;min-width:120px;" data-no-voice="true" />
+              <input id="aiPcPort" type="number" min="1" max="65535" value="8082" placeholder="Porta" style="width:82px;font-variant-numeric:tabular-nums;" data-no-voice="true" />
+            </div>
+            <input id="aiPcApiKey" type="password" placeholder="API Key (opzionale, solo OpenAI-compat)" autocomplete="off" style="width:100%;margin-bottom:6px;display:none;" data-no-voice="true" />
             <div id="aiPcModelWrap" style="margin-bottom:6px;"><input id="aiPcModel" type="text" placeholder="Modello (auto-rilevato)" style="width:100%;" data-no-voice="true" /></div>
             <button type="button" id="aiPcDetectBtn" class="btn sm primary" style="width:100%;">Rileva automaticamente</button>
             <div id="aiPcDetectMsg" class="muted" style="font-size:11px;margin-top:4px;"></div>
@@ -1075,86 +1084,48 @@
               <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="aiTmEnabled" /> Attivo</label>
             </div>
             <select id="aiTmProvider" style="width:100%;margin-bottom:6px;">
-              <option value="llama_cpp">llama.cpp (:8082 / :8080)</option>
-              <option value="ollama">Ollama (:11434)</option>
-              <option value="openai_compat">OpenAI-compat</option>
+              <option value="llama_cpp">llama.cpp</option>
+              <option value="ollama">Ollama</option>
+              <option value="openai_compat">OpenAI-compatibile</option>
             </select>
-            <input id="aiTmUrl" type="text" placeholder="127.0.0.1:8082" style="width:100%;margin-bottom:6px;" data-no-voice="true" />
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <input id="aiTmHost" type="text" placeholder="127.0.0.1" style="flex:1;min-width:120px;" data-no-voice="true" />
+              <input id="aiTmPort" type="number" min="1" max="65535" value="8082" placeholder="Porta" style="width:82px;font-variant-numeric:tabular-nums;" data-no-voice="true" />
+            </div>
             <div id="aiTmModelWrap" style="margin-bottom:6px;"><input id="aiTmModel" type="text" placeholder="Modello (auto-rilevato)" style="width:100%;" data-no-voice="true" /></div>
             <button type="button" id="aiTmDetectBtn" class="btn sm primary" style="width:100%;">Rileva automaticamente</button>
             <div id="aiTmDetectMsg" class="muted" style="font-size:11px;margin-top:4px;"></div>
+            <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;">
+              <div class="muted" style="font-size:10.5px;margin-bottom:4px;text-transform:uppercase;">Taglia modello RAM Android</div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <select id="gsMobRam" style="flex:1;">
+                  <option value="6">4–6 GB RAM</option>
+                  <option value="8" selected>8 GB RAM</option>
+                  <option value="12">12 GB RAM</option>
+                  <option value="16">16+ GB RAM</option>
+                </select>
+                <button type="button" id="gsMobAdvBtn" class="btn sm">Suggerisci</button>
+              </div>
+              <div id="gsMobAdvOut" class="muted" style="font-size:11px;margin-top:4px;"></div>
+            </div>
           </div>
         </div>
-        <div class="muted" style="font-size:11.5px;margin:8px 0 6px;text-transform:uppercase;letter-spacing:.04em;">Configurazione guidata</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn sm" data-ai-wizard="zero_ai">Deterministico (Zero-IA)</button>
-          <button type="button" class="btn sm" data-ai-wizard="external_pc">Wizard PC / Server</button>
-          <button type="button" class="btn sm" data-ai-wizard="android_phone">Wizard Termux</button>
-        </div>
-      </div>
-      <div class="panel">
-        <h3>Motore AI &amp; Dispositivo Android</h3>
-        <div id="gsAiEnv" class="muted" style="font-size:12px;margin-bottom:8px;font-variant-numeric:tabular-nums;">Caricamento configurazione…</div>
-        <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
-          <label class="field" style="font-size:12px;">
-            <span class="muted">Modalità</span>
-            <select id="gsAiMode">
-              <option value="zero_ai">Zero AI (deterministico)</option>
-              <option value="local_pc">PC locale (llama.cpp / Ollama / LM Studio)</option>
-              <option value="openai_compat">API compatibile OpenAI</option>
-              <option value="android_phone">Telefono Android (Termux / locale)</option>
-            </select>
-          </label>
-          <label class="field" style="font-size:12px;">
-            <span class="muted">Provider</span>
-            <select id="gsAiProvider">
-              <option value="none">Nessuno</option>
-              <option value="llama_cpp">llama.cpp</option>
-              <option value="ollama">Ollama</option>
-              <option value="lm_studio">LM Studio</option>
-              <option value="openai_compat">OpenAI-compatibile</option>
-            </select>
-          </label>
-          <label class="field" style="font-size:12px;">
-            <span class="muted">Base URL</span>
-            <input id="gsAiUrl" type="text" placeholder="http://127.0.0.1:8080" data-no-voice="true" />
-          </label>
-          <label class="field" style="font-size:12px;">
-            <span class="muted">Modello</span>
-            <input id="gsAiModel" type="text" placeholder="es. Qwen2.5-3B-Instruct" data-no-voice="true" />
-          </label>
-          <label class="field" style="font-size:12px;">
-            <span class="muted">API Key (solo locale, write-only)</span>
-            <input id="gsAiKey" type="password" placeholder="Lascia vuoto per mantenere" autocomplete="off" data-no-voice="true" />
-          </label>
-          <label class="field" style="font-size:12px;">
-            <span class="muted">Whisper vocale</span>
-            <select id="gsAiWhisper">
-              <option value="auto">Auto</option>
-              <option value="true">Attivo</option>
-              <option value="false">Disattivo</option>
-            </select>
-          </label>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;">
-          <button id="gsAiSaveBtn" class="btn sm primary">Salva motore AI</button>
-          <button id="gsAiTestBtn" class="btn sm">Test connessione</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <button id="gsAiSaveBtn" type="button" class="btn sm primary">Salva motore AI</button>
+          <button id="gsAiTestBtn" type="button" class="btn sm">Test connessione</button>
+          <button type="button" class="btn sm ghost" data-ai-wizard="external_pc">Wizard PC</button>
+          <button type="button" class="btn sm ghost" data-ai-wizard="android_phone">Wizard Termux</button>
           <span id="gsAiTestOut" class="muted" style="font-size:12px;font-variant-numeric:tabular-nums;"></span>
         </div>
-        <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px;">
-          <div class="muted" style="font-size:11.5px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;">Consigliere modello mobile (Android / Termux)</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <select id="gsMobRam" style="width:auto;min-width:110px;">
-              <option value="6">4–6 GB RAM</option>
-              <option value="8" selected>8 GB RAM</option>
-              <option value="12">12 GB RAM</option>
-              <option value="16">16+ GB RAM</option>
-            </select>
-            <button id="gsMobAdvBtn" class="btn sm">Suggerisci modello</button>
-          </div>
-          <div id="gsMobAdvOut" class="muted" style="font-size:12px;margin-top:6px;"></div>
+        <div style="border-top:1px solid var(--line);padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+          <span class="muted"><strong>Voce / Whisper locale</strong></span>
+          <select id="gsAiWhisper" style="width:auto;min-width:150px;">
+            <option value="auto">Auto</option>
+            <option value="true">Attivo</option>
+            <option value="false">Disattivo</option>
+          </select>
         </div>
-        <div id="gsVisionBox" class="muted" style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:12.5px;font-variant-numeric:tabular-nums;">Verifica Vision…</div>
+        <div id="gsVisionBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Verifica Vision…</div>
       </div>
       <div class="panel">
         <h3>Cataloghi &amp; Novità</h3>
@@ -1253,22 +1224,66 @@
       btn.onclick = () => openAiWizardModal(btn.dataset.aiWizard);
     });
 
+    const PROV_DEFAULT_PORT = { llama_cpp: 8082, ollama: 11434, lm_studio: 1234, openai_compat: 8080 };
+    const buildHostPortUrl = (hostVal, portVal, prov) => {
+      let h = String(hostVal || "127.0.0.1").trim().replace(/\/+$/, "");
+      if (!h) h = "127.0.0.1";
+      if (!/^https?:\/\//i.test(h)) h = "http://" + h;
+      try {
+        const u = new URL(h);
+        const p = String(portVal || "").trim();
+        if (p) u.port = p;
+        else if (!u.port) u.port = String(PROV_DEFAULT_PORT[prov] || 8082);
+        return u.toString().replace(/\/+$/, "");
+      } catch (_) {
+        return `${h}:${portVal || PROV_DEFAULT_PORT[prov] || 8082}`;
+      }
+    };
+    const updateDerivedBadge = () => {
+      const pcOn = !!($("aiPcEnabled") && $("aiPcEnabled").checked);
+      const tmOn = !!($("aiTmEnabled") && $("aiTmEnabled").checked);
+      const badge = $("aiDerivedBadge");
+      if (!badge) return;
+      if (!pcOn && !tmOn) badge.textContent = "Zero-IA (Solo regole)";
+      else if (pcOn && tmOn) badge.textContent = "Ibrido (PC → Android)";
+      else if (pcOn) badge.textContent = "PC Locale";
+      else badge.textContent = "Android / Termux";
+    };
+    const syncProvPort = (provId, portId, keyId) => {
+      const provEl = $(provId);
+      const portEl = $(portId);
+      if (!provEl || !portEl) return;
+      provEl.onchange = () => {
+        portEl.value = String(PROV_DEFAULT_PORT[provEl.value] || 8082);
+        if (keyId && $(keyId)) $(keyId).style.display = provEl.value === "openai_compat" ? "block" : "none";
+      };
+    };
+    syncProvPort("aiPcProvider", "aiPcPort", "aiPcApiKey");
+    syncProvPort("aiTmProvider", "aiTmPort", null);
+    if ($("aiPcEnabled")) $("aiPcEnabled").onchange = updateDerivedBadge;
+    if ($("aiTmEnabled")) $("aiTmEnabled").onchange = updateDerivedBadge;
+
     const wireAutoDetect = (prefix) => {
       const btn = $(`${prefix}DetectBtn`);
       const provEl = $(`${prefix}Provider`);
-      const urlEl = $(`${prefix}Url`);
+      const hostEl = $(`${prefix}Host`);
+      const portEl = $(`${prefix}Port`);
       const wrap = $(`${prefix}ModelWrap`);
       const msg = $(`${prefix}DetectMsg`);
-      if (!btn || !provEl || !urlEl || !wrap || !msg) return;
+      if (!btn || !provEl || !hostEl || !portEl || !wrap || !msg) return;
       btn.onclick = async () => {
         btn.disabled = true;
-        msg.textContent = "Scansione in corso…";
         const prov = provEl.value;
-        const normUrl = _normalizeUserServerUrl(urlEl.value, prov);
+        const fullUrl = buildHostPortUrl(hostEl.value, portEl.value, prov);
+        msg.textContent = `Scansione ${fullUrl}…`;
         try {
-          const res = await api("/api/v1/ai/probe", { method: "POST", body: JSON.stringify({ url: normUrl, provider: prov }) });
+          const res = await api("/api/v1/ai/probe", { method: "POST", body: JSON.stringify({ url: fullUrl, provider: prov }) });
           if (res.found) {
-            urlEl.value = res.found.base_url || normUrl;
+            try {
+              const fu = new URL(res.found.base_url);
+              hostEl.value = fu.hostname;
+              if (fu.port) portEl.value = fu.port;
+            } catch (_) {}
             const models = Array.isArray(res.found.models) && res.found.models.length
               ? res.found.models
               : (res.found.model ? [res.found.model] : []);
@@ -1282,7 +1297,7 @@
             msg.style.color = "var(--ok, #22C55E)";
           } else {
             msg.style.color = "var(--accent-text)";
-            msg.textContent = "Nessun server rilevato sulle porte standard.";
+            msg.textContent = `Nessun server rilevato su ${fullUrl}`;
           }
         } catch (err) {
           msg.style.color = "var(--accent-text)";
@@ -1294,6 +1309,7 @@
     };
     wireAutoDetect("aiPc");
     wireAutoDetect("aiTm");
+    updateDerivedBadge();
     $("gsOpenSystemReset").onclick = () => { location.hash = "#/app/morning_ai/sistema"; };
     $("gsExportDataRoomBtn").onclick = async () => {
       try {
@@ -1366,31 +1382,52 @@
     };
     try {
       const aic = await api("/api/v1/ai/config");
-      $("gsAiMode").value = aic.mode || "zero_ai";
-      $("gsAiProvider").value = aic.provider || "none";
-      $("gsAiUrl").value = aic.base_url || "";
-      $("gsAiModel").value = aic.model || "";
-      $("gsAiWhisper").value = aic.whisper_enabled === true ? "true" : (aic.whisper_enabled === false ? "false" : "auto");
+      const mode = aic.mode || "local_pc";
+      if ($("aiPcEnabled")) $("aiPcEnabled").checked = mode === "local_pc" || mode === "openai_compat";
+      if ($("aiTmEnabled")) $("aiTmEnabled").checked = mode === "android_phone";
+      if ($("aiPcProvider") && aic.provider && aic.provider !== "none") $("aiPcProvider").value = aic.provider;
+      if ($("aiPcApiKey")) $("aiPcApiKey").style.display = $("aiPcProvider").value === "openai_compat" ? "block" : "none";
+      if (aic.base_url) {
+        try {
+          const u = new URL(aic.base_url);
+          if ($("aiPcHost")) $("aiPcHost").value = u.hostname;
+          if ($("aiPcPort") && u.port) $("aiPcPort").value = u.port;
+        } catch (_) {}
+      }
+      if ($("aiPcModel")) $("aiPcModel").value = aic.model || "";
+      if ($("gsAiWhisper")) $("gsAiWhisper").value = aic.whisper_enabled === true ? "true" : (aic.whisper_enabled === false ? "false" : "auto");
+      updateDerivedBadge();
       $("gsAiEnv").textContent = `Ambiente: ${aic.env || "—"} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
     } catch (_) {
       $("gsAiEnv").textContent = "Configurazione AI non raggiungibile.";
     }
     $("gsAiSaveBtn").onclick = async () => {
+      const pcOn = !!($("aiPcEnabled") && $("aiPcEnabled").checked);
+      const tmOn = !!($("aiTmEnabled") && $("aiTmEnabled").checked);
+      const prov = pcOn ? $("aiPcProvider").value : (tmOn ? $("aiTmProvider").value : "none");
+      const derivedMode = (!pcOn && !tmOn) ? "zero_ai" : (pcOn ? (prov === "openai_compat" ? "openai_compat" : "local_pc") : "android_phone");
+      const fullUrl = pcOn
+        ? buildHostPortUrl($("aiPcHost").value, $("aiPcPort").value, prov)
+        : (tmOn ? buildHostPortUrl($("aiTmHost").value, $("aiTmPort").value, prov) : "");
+      const modelVal = pcOn ? ($("aiPcModel").value || "").trim() : (tmOn ? ($("aiTmModel").value || "").trim() : "");
       const wVal = $("gsAiWhisper").value;
       const body = {
-        mode: $("gsAiMode").value,
-        provider: $("gsAiProvider").value,
-        base_url: $("gsAiUrl").value.trim(),
-        model: $("gsAiModel").value.trim(),
+        mode: derivedMode,
+        provider: prov,
+        base_url: fullUrl,
+        model: modelVal,
         whisper_enabled: wVal === "true" ? true : (wVal === "false" ? false : "auto"),
       };
-      const k = $("gsAiKey").value.trim();
+      const k = ($("aiPcApiKey") && $("aiPcApiKey").value || "").trim();
       if (k) body.api_key = k;
       $("gsAiTestOut").textContent = "Salvataggio…";
       try {
         const res = await api("/api/v1/ai/config", { method: "PATCH", body: JSON.stringify(body) });
         const aic = res.ai || {};
-        $("gsAiKey").value = "";
+        if ($("aiPcApiKey")) $("aiPcApiKey").value = "";
+        updateDerivedBadge();
+        localStorage.setItem("apphub_ai_macro", derivedMode === "android_phone" ? "android_phone" : (derivedMode === "zero_ai" ? "zero_ai" : "external_pc"));
+        _updateInstanceBadge();
         $("gsAiEnv").textContent = `Ambiente: ${aic.env || "—"} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
         $("gsAiTestOut").style.color = "var(--ok)";
         $("gsAiTestOut").textContent = "Salvato.";

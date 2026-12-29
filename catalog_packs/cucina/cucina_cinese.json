@@ -1,0 +1,38 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "cucina_cinese",
+  "domain": "cucina",
+  "name": "Cinese",
+  "description": "Wok rapidi, riso saltato e condimenti bilanciati.",
+  "version": "1.0.0",
+  "tags": [
+    "cucina"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "title": "Riso saltato alla cantonese",
+      "prep_min": 25
+    },
+    {
+      "title": "Spaghetti di soia alle verdure",
+      "prep_min": 25
+    },
+    {
+      "title": "Pollo alle mandorle",
+      "prep_min": 25
+    },
+    {
+      "title": "Uova strapazzate e pomodoro",
+      "prep_min": 25
+    },
+    {
+      "title": "Verdure saltate aglio e zenzero",
+      "prep_min": 25
+    },
+    {
+      "title": "Gnocchi di riso saltati",
+      "prep_min": 25
+    }
+  ]
+}

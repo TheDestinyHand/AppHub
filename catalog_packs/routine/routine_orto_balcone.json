@@ -1,0 +1,26 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "routine_orto_balcone",
+  "domain": "routine",
+  "name": "Orto Balcone / Stagione",
+  "description": "Colture semplici in vaso per tutta la stagione.",
+  "version": "1.0.0",
+  "tags": [
+    "routine"
+  ],
+  "polling_tier": "weekly",
+  "items": [
+    {
+      "name": "Basilico",
+      "min_liters": 5
+    },
+    {
+      "name": "Pomodorino ciliegino",
+      "min_liters": 20
+    },
+    {
+      "name": "Rosmarino",
+      "min_liters": 12
+    }
+  ]
+}

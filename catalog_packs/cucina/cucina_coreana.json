@@ -1,0 +1,38 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "cucina_coreana",
+  "domain": "cucina",
+  "name": "Coreana",
+  "description": "Sapori decisi con kimchi, gochujang e sesamo.",
+  "version": "1.0.0",
+  "tags": [
+    "cucina"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "title": "Riso saltato al kimchi",
+      "prep_min": 25
+    },
+    {
+      "title": "Bibimbap veloce in ciotola",
+      "prep_min": 25
+    },
+    {
+      "title": "Pollo piccante al gochujang",
+      "prep_min": 25
+    },
+    {
+      "title": "Pancake di verdure pajeon",
+      "prep_min": 25
+    },
+    {
+      "title": "Uova marinate alla soia",
+      "prep_min": 25
+    },
+    {
+      "title": "Noodles piccanti al sesamo",
+      "prep_min": 25
+    }
+  ]
+}

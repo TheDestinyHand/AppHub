@@ -1,0 +1,27 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "proj_python_cli",
+  "domain": "progetti",
+  "name": "Utility & Script Python",
+  "description": "Automazioni locali, CLI e script dati.",
+  "version": "1.0.0",
+  "tags": [
+    "python",
+    "cli"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "scope_hints": "Automazioni locali, CLI e script dati.",
+      "hardware_keywords": [
+        "python",
+        "cli"
+      ],
+      "typical_mvp_hours": 3,
+      "common_risks": [
+        "scope troppo ampio",
+        "mancanza test"
+      ]
+    }
+  ]
+}

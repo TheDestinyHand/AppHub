@@ -1,0 +1,11 @@
+{
+  "id": "meteo_outfit",
+  "name": "Meteo & Outfit",
+  "description": "Meteo giornaliero e 7 giorni, consigli outfit adattivi a fasce orarie, feedback termico e check allo specchio IA.",
+  "icon": "☼",
+  "version": "1.0.0",
+  "enabled": true,
+  "season_status": "active",
+  "home_summary_endpoint": "/api/p/meteo_outfit/summary",
+  "db_name": "meteo_outfit.db"
+}

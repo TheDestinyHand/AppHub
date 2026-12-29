@@ -1,0 +1,38 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "cucina_thai_viet",
+  "domain": "cucina",
+  "name": "Thai & Vietnamita",
+  "description": "Piatti freschi e profumati con lime, erbe e latte di cocco.",
+  "version": "1.0.0",
+  "tags": [
+    "cucina"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "title": "Pad Thai semplificato",
+      "prep_min": 25
+    },
+    {
+      "title": "Curry verde rapido con latte di cocco",
+      "prep_min": 25
+    },
+    {
+      "title": "Insalata vietnamita di riso e pollo",
+      "prep_min": 25
+    },
+    {
+      "title": "Zuppa pho veloce",
+      "prep_min": 25
+    },
+    {
+      "title": "Riso saltato ananas e anacardi",
+      "prep_min": 25
+    },
+    {
+      "title": "Involtini estivi freschi",
+      "prep_min": 25
+    }
+  ]
+}

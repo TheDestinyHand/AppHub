@@ -1,0 +1,18 @@
+{
+  "neutral_tech": [
+    {"name": "Hacker News (Front Page)", "url": "https://hnrss.org/frontpage", "category": "tech"},
+    {"name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/index", "category": "tech"},
+    {"name": "Python Insider", "url": "https://blog.python.org/feeds/posts/default?alt=rss", "category": "python"}
+  ],
+  "general_curiosity": [
+    {"name": "Il Post", "url": "https://www.ilpost.it/feed/", "category": "notizie"},
+    {"name": "Aeon Essays", "url": "https://aeon.co/feed.rss", "category": "cultura"},
+    {"name": "Quanta Magazine", "url": "https://api.quantamagazine.org/feed/", "category": "scienza"}
+  ],
+  "data_ai": [
+    {"name": "Simon Willison", "url": "https://simonwillison.net/atom/everything/", "category": "ai"},
+    {"name": "Hugging Face Blog", "url": "https://huggingface.co/blog/feed.xml", "category": "ai"},
+    {"name": "DuckDB Blog", "url": "https://duckdb.org/feed.xml", "category": "data"}
+  ],
+  "empty": []
+}

@@ -1,0 +1,32 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "news_dev_oss",
+  "domain": "news_feeds",
+  "name": "Dev & Open Source",
+  "description": "Linguaggi, database locali, CLI e engineering pragmatico.",
+  "version": "1.0.0",
+  "tags": [
+    "dev",
+    "oss",
+    "python"
+  ],
+  "polling_tier": "daily",
+  "items": [
+    {
+      "name": "Hacker News Best",
+      "url": "https://hnrss.org/best?points=100"
+    },
+    {
+      "name": "Lobsters",
+      "url": "https://lobste.rs/rss"
+    },
+    {
+      "name": "Julia Evans",
+      "url": "https://jvns.ca/atom.xml"
+    },
+    {
+      "name": "Python Insider",
+      "url": "https://blog.python.org/feeds/posts/default?alt=rss"
+    }
+  ]
+}

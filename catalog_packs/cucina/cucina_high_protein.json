@@ -1,0 +1,38 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "cucina_high_protein",
+  "domain": "cucina",
+  "name": "High-Protein / Palestra",
+  "description": "Pasti bilanciati ad alto apporto proteico.",
+  "version": "1.0.0",
+  "tags": [
+    "cucina"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "title": "Pollo grigliato, riso basmati e broccoli",
+      "prep_min": 25
+    },
+    {
+      "title": "Albumi e avena proteica dolce",
+      "prep_min": 25
+    },
+    {
+      "title": "Tonno, ceci e avocado bowl",
+      "prep_min": 25
+    },
+    {
+      "title": "Salmone al forno con patate",
+      "prep_min": 25
+    },
+    {
+      "title": "Yogurt greco, frutta secca e miele",
+      "prep_min": 25
+    },
+    {
+      "title": "Fiocchi di latte con pomodorini e pane integrale",
+      "prep_min": 25
+    }
+  ]
+}

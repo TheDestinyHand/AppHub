@@ -1,0 +1,27 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "proj_diy_domotica",
+  "domain": "progetti",
+  "name": "Elettronica & Domotica",
+  "description": "Sensori, ESP32, Home Assistant, automazioni casa.",
+  "version": "1.0.0",
+  "tags": [
+    "esp32",
+    "sensori"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "scope_hints": "Sensori, ESP32, Home Assistant, automazioni casa.",
+      "hardware_keywords": [
+        "esp32",
+        "sensori"
+      ],
+      "typical_mvp_hours": 5,
+      "common_risks": [
+        "hardware mancante",
+        "cablaggi"
+      ]
+    }
+  ]
+}

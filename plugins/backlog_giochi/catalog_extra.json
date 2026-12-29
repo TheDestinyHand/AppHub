@@ -1,0 +1,1837 @@
+[
+  {
+    "title": "Hades",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "azione"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 22.0,
+    "is_coop": 0,
+    "notes_mechanics": "Combattimento isometrico fluido con boon combinabili e progressione narrativa ad ogni morte.",
+    "synopsis_it": "Nei panni di Zagreus, principe degli Inferi, tenti ripetutamente di fuggire dal regno di tuo padre Ade affrontando stanze procedurali, potenziando armi diverse e scoprendo nuove conversazioni con gli dei olimpici.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Slay the Spire",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "strategia"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 15.0,
+    "is_coop": 0,
+    "notes_mechanics": "Deckbuilding puro con intenzioni nemiche dichiarate che trasformano ogni turno in un puzzle tattico.",
+    "synopsis_it": "Scali una misteriosa torre scegliendo carte, reliquie e sentieri rischiosi per costruire un mazzo sinergico capace di battere boss sempre più spietati turno dopo turno.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Balatro",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "strategia"
+    ],
+    "release_year": 2024,
+    "hltb_main_hours": 12.0,
+    "is_coop": 0,
+    "notes_mechanics": "Moltiplicatori esponenziali basati sulle mani del poker con jolly che rompono le regole.",
+    "synopsis_it": "Costruisci combo vertiginose combinando mani di poker modificate, carte tarocchi e jolly bizzarri per superare punteggi sempre più alti in partite rapide e assuefacenti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Dead Cells",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "platform",
+      "azione"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 16.0,
+    "is_coop": 0,
+    "notes_mechanics": "Feedback visivo e hitstop impeccabili su piattaforme e schivate fulminee.",
+    "synopsis_it": "Esplori un'isola mutante in continuo cambiamento alternando armi veloci, scudi per parry e mutazioni mentre sblocchi scorciatoie permanenti tra un tentativo e l'altro.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Hollow Knight",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "avventura"
+    ],
+    "release_year": 2017,
+    "hltb_main_hours": 27.0,
+    "is_coop": 0,
+    "notes_mechanics": "Level design metroidvania interconnesso con storytelling ambientale e combattimento preciso.",
+    "synopsis_it": "Scendi nelle profondità del regno insettoide di Nidosacro esplorando grotte intricate, acquisendo abilità di movimento e sconfiggendo guardiani impegnativi per scoprire i segreti della città.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Celeste",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "narrativo"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 8.0,
+    "is_coop": 0,
+    "notes_mechanics": "Fisica di salto e dash calibrata al millimetro con coyote time e respawn istantaneo.",
+    "synopsis_it": "Accompagni Madeline nella scalata impegnativa del Monte Celeste attraverso schermate di platforming breve e intenso che trasformano ogni errore in apprendimento immediato.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Stardew Valley",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "simulazione",
+      "rilassante",
+      "co-op"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 52.0,
+    "is_coop": 1,
+    "notes_mechanics": "Loop giornaliero gratificante tra energia limitata, stagioni e micro-obiettivi sempre chiari.",
+    "synopsis_it": "Lasci la vita d'ufficio per ereditare una fattoria abbandonata: coltivi stagioni diverse, allevi animali, esplori miniere e stringi amicizie nel piccolo villaggio di Pelican Town.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Outer Wilds",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "puzzle",
+      "narrativo"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 17.0,
+    "is_coop": 0,
+    "notes_mechanics": "Progressione basata esclusivamente sulla conoscenza del giocatore senza upgrade numerici.",
+    "synopsis_it": "Intrappolato in un ciclo temporale di 22 minuti in un sistema solare miniatura, piloti una piccola astronave per decifrare le rovine di un'antica civiltà aliena prima che il sole esploda.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Disco Elysium",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "rpg",
+      "narrativo"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 25.0,
+    "is_coop": 0,
+    "notes_mechanics": "Abilità interiori trasformate in voci dialoganti che influenzano tiri e interpretazioni.",
+    "synopsis_it": "Un detective smemorato si risveglia in una stanza d'hotel distrutta e deve risolvere un omicidio politico nella città decadente di Revachol dialogando tanto coi sospettati quanto con la propria mente.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Subnautica",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "simulazione"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 30.0,
+    "is_coop": 0,
+    "notes_mechanics": "Verticalità subacquea e tensione naturale guidata da ossigeno e luce.",
+    "synopsis_it": "Naufragato su un pianeta oceanico quasi del tutto sommerso, raccogli risorse, costruisci basi sottomarine e scendi in biomi sempre più profondi e inquietanti per capire come fuggire.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Return of the Obra Dinn",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "narrativo"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 9.0,
+    "is_coop": 0,
+    "notes_mechanics": "Deduzione pura in bianco e nero dithering che obbliga a osservare dettagli minimi.",
+    "synopsis_it": "Come ispettore assicurativo dell'Ottocento, usi un orologio magico per rivivere l'istante della morte di sessanta passeggeri e dedurre identità e destino di ciascuno.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Baba Is You",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 12.0,
+    "is_coop": 0,
+    "notes_mechanics": "Regole del gioco rappresentate fisicamente come blocchi spingibili nel livello.",
+    "synopsis_it": "Risolvi rompicapi brillanti spingendo parole sul pavimento per riscrivere letteralmente le leggi fisiche di ogni stanza e cambiare cosa puoi toccare o controllare.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Tunic",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "puzzle"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 13.0,
+    "is_coop": 0,
+    "notes_mechanics": "Manuale di istruzioni in-game illustrato da raccogliere pagina per pagina.",
+    "synopsis_it": "Nei panni di una piccola volpe esploratrice, scopri isole misteriose, dungeon segreti e meccaniche nascoste decifrando un manuale illustrato scritto in una lingua sconosciuta.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Vampire Survivors",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "azione"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 10.0,
+    "is_coop": 1,
+    "notes_mechanics": "Auto-attacco minimale che sposta tutta l'attenzione su posizionamento e sinergie.",
+    "synopsis_it": "Sopravvivi a ondate crescenti di mostri gotici muovendoti per schivare e raccogliere gemme esperienza che trasformano armi semplici in combinazioni devastanti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Factorio",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "strategia",
+      "simulazione",
+      "co-op"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 45.0,
+    "is_coop": 1,
+    "notes_mechanics": "Automazione scalabile con colli di bottiglia visibili e soddisfazione ingegneristica continua.",
+    "synopsis_it": "Atterrato su un pianeta alieno, estrai risorse a mano e costruisci catene di montaggio, nastri trasportatori, treni e difese automatizzate fino a lanciare il razzo finale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "RimWorld",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "strategia",
+      "simulazione"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 60.0,
+    "is_coop": 0,
+    "notes_mechanics": "Generatore di storie emergenti guidato da bisogni psicologici e narratore IA.",
+    "synopsis_it": "Gestisci una piccola colonia di sopravvissuti su un mondo di frontiera assegnando compiti, difese, coltivazioni e cure mentre relazioni e disastri improvvisi creano storie uniche.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Terraria",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "simulazione",
+      "co-op"
+    ],
+    "release_year": 2011,
+    "hltb_main_hours": 50.0,
+    "is_coop": 1,
+    "notes_mechanics": "Progressione sandbox 2D che fonde scavo libero, crafting e boss fight in arena.",
+    "synopsis_it": "Esplori un mondo generato proceduralmente scavando caverne profonde, costruendo ripari, forgiando armature e affrontando una lunga scala di boss sempre più impegnativi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Minecraft",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "simulazione",
+      "avventura",
+      "co-op"
+    ],
+    "release_year": 2011,
+    "hltb_main_hours": 40.0,
+    "is_coop": 1,
+    "notes_mechanics": "Libertà creativa totale a voxel e redstone per circuiti logici.",
+    "synopsis_it": "Raccogli materiali, costruisci strutture di qualsiasi scala e sopravvivi alle notti esplorative in un mondo infinito generato a blocchi, da solo o in multiplayer.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Undertale",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "rpg",
+      "narrativo",
+      "comico"
+    ],
+    "release_year": 2015,
+    "hltb_main_hours": 7.0,
+    "is_coop": 0,
+    "notes_mechanics": "Sistema di combattimento bullet-hell che permette di risparmiare ogni nemico.",
+    "synopsis_it": "Caduto nel mondo sotterraneo abitato da mostri eccentrici, scegli se combattere o risolvere ogni scontro tramite dialoghi ironici e decisioni che alterano la storia.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Cuphead",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "azione",
+      "co-op"
+    ],
+    "release_year": 2017,
+    "hltb_main_hours": 11.0,
+    "is_coop": 1,
+    "notes_mechanics": "Animazione anni trenta disegnata a mano abbinata a boss fight pattern-based.",
+    "synopsis_it": "Per saldare un debito con il diavolo, affronti una sequenza spettacolare di boss colorati e spietati memorizzando pattern rapidi e schivate al millimetro.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Ori and the Blind Forest",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "avventura"
+    ],
+    "release_year": 2015,
+    "hltb_main_hours": 9.0,
+    "is_coop": 0,
+    "notes_mechanics": "Movimento acrobatico fluido grazie alla meccanica di rimbalzo Bash sui proiettili.",
+    "synopsis_it": "Guida un piccolo spirito guardiano attraverso una foresta illustrata e malinconica sbloccando poteri di salto e planata per risvegliare la luce degli elementi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Dave the Diver",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "simulazione",
+      "rilassante"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 24.0,
+    "is_coop": 0,
+    "notes_mechanics": "Due loop complementari perfettamente alternati: esplorazione diurna e gestionale serale.",
+    "synopsis_it": "Di giorno ti immergi in un abisso marino che cambia ogni volta per pescare specie rare; di sera gestisci il menu e il servizio di un affollato ristorante di sushi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "A Short Hike",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "rilassante"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 2.0,
+    "is_coop": 0,
+    "notes_mechanics": "Esplorazione compatta e zero stress con micro-premi dietro ogni collina.",
+    "synopsis_it": "Nei panni di un uccellino in vacanza, esplori un piccolo parco insulare chiacchierando con escursionisti simpatici e cercando piume dorate per raggiungere la cima.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Unpacking",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "rilassante"
+    ],
+    "release_year": 2021,
+    "hltb_main_hours": 4.0,
+    "is_coop": 0,
+    "notes_mechanics": "Narrazione completamente silenziosa affidata agli oggetti quotidiani.",
+    "synopsis_it": "Apri scatoloni di otto diversi traslochi sistemando libri, stoviglie e ricordi nelle nuove stanze mentre scopri la storia di chi li abita.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Dorf Romantik",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "strategia",
+      "rilassante"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 8.0,
+    "is_coop": 0,
+    "notes_mechanics": "Posizionamento esagonale adiacente che premia armonia visiva e combo silenziose.",
+    "synopsis_it": "Costruisci paesaggi idilliaci di boschi, fiumi, campi e villaggi ruotando tessere esagonali per soddisfare brevi incarichi e ampliare la mappa senza fretta.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Mini Metro",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "strategia"
+    ],
+    "release_year": 2015,
+    "hltb_main_hours": 6.0,
+    "is_coop": 0,
+    "notes_mechanics": "Design grafico svizzero-funzionale applicato ai flussi di passeggeri in tempo reale.",
+    "synopsis_it": "Traccia linee della metropolitana minimaliste collegando stazioni in crescita in città reali, riposizionando treni e gallerie prima che il sovraffollamento fermi la rete.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Into the Breach",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "strategia",
+      "roguelike"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 9.0,
+    "is_coop": 0,
+    "notes_mechanics": "Strategia scacchistica deterministica senza RNG frustrante grazie alle mosse nemiche visibili.",
+    "synopsis_it": "Piloti una squadra di mech su griglie piccole spingendo insetti giganti in acqua o fuori traiettoria per difendere gli edifici civili turno dopo turno.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "FTL: Faster Than Light",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "strategia"
+    ],
+    "release_year": 2012,
+    "hltb_main_hours": 12.0,
+    "is_coop": 0,
+    "notes_mechanics": "Gestione crisi con pausa tattica tra energia, incendi e ossigeno di bordo.",
+    "synopsis_it": "Comandi una nave spaziale inseguita da una flotta ribelle distribuendo energia tra scudi, armi e motori mentre scegli la rotta attraverso settori ostili.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Katana ZERO",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "azione",
+      "narrativo"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 5.0,
+    "is_coop": 0,
+    "notes_mechanics": "One-hit-kill fulmineo con rallentamento temporale e rewind elegante.",
+    "synopsis_it": "Un assassino con la katana capace di prevedere il futuro affronta brevi stanze coreografate a colpo singolo sullo sfondo di una storia noir frammentata.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Hotline Miami",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "azione"
+    ],
+    "release_year": 2012,
+    "hltb_main_hours": 5.0,
+    "is_coop": 0,
+    "notes_mechanics": "Ritmo arcade frenetico top-down con restart istantaneo su tasto R.",
+    "synopsis_it": "Ricevi misteriose chiamate sulla segreteria e irrompi in appartamenti psichedelici anni ottanta usando agilità, improvvisazione e maschere dai bonus unici.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Papers, Please",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "simulazione",
+      "narrativo"
+    ],
+    "release_year": 2013,
+    "hltb_main_hours": 6.0,
+    "is_coop": 0,
+    "notes_mechanics": "Burocrazia trasformata in tensione morale e gioco di osservazione dei documenti.",
+    "synopsis_it": "Controlli i passaporti al confine di uno Stato immaginario incrociando regolamenti sempre più severi, timbri scaduti e scelte umane difficili per mantenere la famiglia.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "The Binding of Isaac: Rebirth",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "azione"
+    ],
+    "release_year": 2014,
+    "hltb_main_hours": 40.0,
+    "is_coop": 1,
+    "notes_mechanics": "Centinaia di sinergie emergenti tra oggetti passivi che trasformano i colpi.",
+    "synopsis_it": "Esplori sotterranei procedurali schivando proiettili e accumulando potenziamenti bizzarri che combinandosi creano build imprevedibili ad ogni discesa.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Noita",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "azione"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 20.0,
+    "is_coop": 0,
+    "notes_mechanics": "Ogni singolo pixel è simulato fisicamente tra fuoco, liquidi, gas ed elettricità.",
+    "synopsis_it": "Avanzi in caverne sotterranee combinando bacchette e incantesimi personalizzati dove reazioni chimiche e fisiche imprevedibili possono salvarti o farti saltare in aria.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Spelunky 2",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "platform"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 25.0,
+    "is_coop": 1,
+    "notes_mechanics": "Catene di reazioni sistemiche rigorose dove trappole e nemici obbediscono alle stesse regole.",
+    "synopsis_it": "Esplori caverne lunari piene di tesori e trappole letali utilizzando frusta, corde e bombe dove ogni errore si trasforma in una lezione immediata.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Risk of Rain 2",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "azione",
+      "co-op"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 20.0,
+    "is_coop": 1,
+    "notes_mechanics": "Difficoltà che scala sul tempo trascorso spingendo decisioni rapide tra loot e teletrasporto.",
+    "synopsis_it": "Esplori biomi 3D su un pianeta ostile accumulando pile di oggetti che si moltiplicano tra loro fino a scatenare scontri frenetici contro boss colossali.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Brotato",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "azione"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 12.0,
+    "is_coop": 1,
+    "notes_mechanics": "Arene brevi da 30-90 secondi con negozio strategico tra ogni ondata.",
+    "synopsis_it": "Affronti brevi ondate aliene equipaggiando fino a sei armi simultanee su personaggi stravaganti con statistiche e limiti completamente diversi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Dredge",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "rilassante",
+      "horror"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 10.0,
+    "is_coop": 0,
+    "notes_mechanics": "Gestione inventario a tetris nella stiva abbinata al ciclo giorno/notte inquietante.",
+    "synopsis_it": "Navighi tra arcipelaghi nebbiosi pescando creature diurne e abissali, potenziando il peschereccio e rientrando in porto prima che il buio alteri la realtà.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Cocoon",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "avventura"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 5.0,
+    "is_coop": 0,
+    "notes_mechanics": "Mondi contenuti dentro sfere trasportabili e innestabili l'uno nell'altro.",
+    "synopsis_it": "Risolvi rompicapi brillanti saltando dentro e fuori sfere magiche che porti sulla schiena, sfruttando le proprietà di ciascun mondo come chiave di accesso.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Animal Well",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "platform"
+    ],
+    "release_year": 2024,
+    "hltb_main_hours": 9.0,
+    "is_coop": 0,
+    "notes_mechanics": "Zero testo e strati multipli di segreti nascosti in pixel art atmosferica.",
+    "synopsis_it": "Esplori un labirinto sotterraneo silenzioso pieno di creature curiose utilizzando oggetti non letali come bolle, frisbee e fionde per aprire passaggi nascosti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Lorelei and the Laser Eyes",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "mistero"
+    ],
+    "release_year": 2024,
+    "hltb_main_hours": 16.0,
+    "is_coop": 0,
+    "notes_mechanics": "Hotel labirintico pieno di enigmi logici non lineari e appunti memorabili.",
+    "synopsis_it": "Raggiungi un elegante e inquietante albergo barocco in Europa centrale per risolvere decine di rompicapi matematici, visivi e testuali in totale libertà.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Inscryption",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "horror",
+      "puzzle"
+    ],
+    "release_year": 2021,
+    "hltb_main_hours": 11.0,
+    "is_coop": 0,
+    "notes_mechanics": "Deckbuilder horror metanarrativo che sovverte le regole davanti al giocatore.",
+    "synopsis_it": "Seduto in una baita buia contro un avversario misterioso, giochi partite di carte basate su sacrifici e scopri rapidamente che la stanza stessa nasconde segreti da esplorare.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "The Witness",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 20.0,
+    "is_coop": 0,
+    "notes_mechanics": "Tutorial completamente non verbale costruito solo tramite la progressione dei pannelli.",
+    "synopsis_it": "Esplori un'isola solare e silenziosa ricoperta da centinaia di labirinti geometrici che insegnano nuove regole visive esclusivamente attraverso l'osservazione.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Portal",
+    "platform": "PC",
+    "genres": [
+      "puzzle",
+      "azione",
+      "narrativo"
+    ],
+    "release_year": 2007,
+    "hltb_main_hours": 3.0,
+    "is_coop": 0,
+    "notes_mechanics": "Due soli portali conservano la quantità di moto creando rompicapi spatiali leggendari.",
+    "synopsis_it": "Armata della sola pistola a portali, attraversi camere di test guidate dall'ironica e inquietante intelligenza artificiale GLaDOS.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Portal 2",
+    "platform": "PC",
+    "genres": [
+      "puzzle",
+      "avventura",
+      "co-op",
+      "narrativo"
+    ],
+    "release_year": 2011,
+    "hltb_main_hours": 9.0,
+    "is_coop": 1,
+    "notes_mechanics": "Gel di rimbalzo e accelerazione espandono brillantemente i portali originali.",
+    "synopsis_it": "Esplori i laboratori in rovina di Aperture Science risolvendo enigmi brillanti tra battute memorabili, gel fisici e una campagna co-op dedicata.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "It Takes Two",
+    "platform": "PC",
+    "genres": [
+      "co-op",
+      "avventura",
+      "platform"
+    ],
+    "release_year": 2021,
+    "hltb_main_hours": 14.0,
+    "is_coop": 1,
+    "notes_mechanics": "Ogni capitolo introduce una meccanica co-op asimmetrica completamente inedita.",
+    "synopsis_it": "Due genitori trasformati in bambole collaborano forzatamente in una divertente avventura domestica in split-screen dove solo la coordinazione permette di avanzare.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Overcooked! 2",
+    "platform": "PC",
+    "genres": [
+      "co-op",
+      "simulazione",
+      "indie"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 9.0,
+    "is_coop": 1,
+    "notes_mechanics": "Chaos management in cucine mobili che premia comunicazione sintetica e ruoli.",
+    "synopsis_it": "Insieme agli amici prepari ordini in cucine sempre più assurde tra tavoli mobili, incendi e ingredienti da lanciare al volo prima dello scadere del tempo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Lethal Company",
+    "platform": "PC",
+    "genres": [
+      "co-op",
+      "horror",
+      "indie"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 15.0,
+    "is_coop": 1,
+    "notes_mechanics": "Audio spaziale e quota crescente trasformano l'horror in commedia emergente.",
+    "synopsis_it": "Esplori lune industriali abbandonate insieme alla squadra recuperando rottami da vendere per raggiungere la quota della Compagnia prima di finire nei guai.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Elden Ring",
+    "platform": "PC",
+    "genres": [
+      "rpg",
+      "azione",
+      "avventura"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 58.0,
+    "is_coop": 1,
+    "notes_mechanics": "Open world senza indicatori invasivi che premia la curiosità visiva.",
+    "synopsis_it": "Attraversi l'Interregno scegliendo liberamente quali castelli, catacombe e boss affrontare mentre modelli la tua build tra armi, magie e spiriti evocabili.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Dark Souls Remastered",
+    "platform": "PC",
+    "genres": [
+      "rpg",
+      "azione",
+      "avventura"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 30.0,
+    "is_coop": 1,
+    "notes_mechanics": "Mappa verticale interconnessa e rischio/ricompensa guidato dai falò.",
+    "synopsis_it": "Avanzi nel regno decadente di Lordran apprendendo pattern nemici, scoprendo scorciatoie geniali che collegano zone lontane e gestendo la stamina ad ogni colpo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Sekiro: Shadows Die Twice",
+    "platform": "PC",
+    "genres": [
+      "azione",
+      "avventura"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 30.0,
+    "is_coop": 0,
+    "notes_mechanics": "Sistema di deviazione postura che trasforma ogni duello in un dialogo ritmico.",
+    "synopsis_it": "Nel Giappone Sengoku affronti samurai e creature mitologiche con la sola katana, spezzando la postura avversaria grazie a parate tempistiche e attacchi mirati.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Baldur's Gate 3",
+    "platform": "PC",
+    "genres": [
+      "rpg",
+      "strategia",
+      "narrativo",
+      "co-op"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 75.0,
+    "is_coop": 1,
+    "notes_mechanics": "Libertà reattiva altissima basata su D&D 5e dove ogni incantesimo cambia lo scontro.",
+    "synopsis_it": "Guidi una compagnia improbabile attraverso i Forgotten Realms risolvendo conflitti con dialoghi, furtività, interazioni ambientali o tattici combattimenti a turni.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "The Witcher 3: Wild Hunt",
+    "platform": "PC",
+    "genres": [
+      "rpg",
+      "avventura",
+      "narrativo"
+    ],
+    "release_year": 2015,
+    "hltb_main_hours": 55.0,
+    "is_coop": 0,
+    "notes_mechanics": "Quest secondarie scritte con dilemmi morali autentici anziché semplici incarichi.",
+    "synopsis_it": "Come cacciatore di mostri Geralt di Rivia, attraversi territori dilaniati dalla guerra accettando contratti ambigui mentre cerchi la tua figlioccia adottiva Ciri.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Cyberpunk 2077",
+    "platform": "PC",
+    "genres": [
+      "rpg",
+      "azione",
+      "narrativo"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 32.0,
+    "is_coop": 0,
+    "notes_mechanics": "Build modulari tra netrunning, stealth e gunplay nella densa metropoli di Night City.",
+    "synopsis_it": "Mercenario in cerca di un impianto biochip instabile, esplori i quartieri verticali di Night City intrecciando alleanze rischiose e colpi ad alto impatto.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Red Dead Redemption 2",
+    "platform": "PC",
+    "genres": [
+      "avventura",
+      "azione",
+      "narrativo"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 52.0,
+    "is_coop": 0,
+    "notes_mechanics": "Simulazione ambientale e ritmo contemplativo in un West al tramonto.",
+    "synopsis_it": "Accompagni Arthur Morgan e la banda di Dutch tra rapine, caccia e scelte morali difficili mentre l'era dei fuorilegge lascia lentamente spazio alla modernità.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Persona 5 Royal",
+    "platform": "PC",
+    "genres": [
+      "rpg",
+      "narrativo",
+      "simulazione"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 100.0,
+    "is_coop": 0,
+    "notes_mechanics": "UI iper-stilizzata e gestione del calendario che lega vita scolastica e dungeon.",
+    "synopsis_it": "Di giorno frequenti il liceo e coltivi amicizie a Tokyo; di notte esplori palazzi surreali nati dal subconscio altrui con combattimenti a turni fulminei.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Mass Effect Legendary Edition",
+    "platform": "PC",
+    "genres": [
+      "rpg",
+      "azione",
+      "narrativo"
+    ],
+    "release_year": 2021,
+    "hltb_main_hours": 60.0,
+    "is_coop": 0,
+    "notes_mechanics": "Scelte persistenti lungo un'intera trilogia sci-fi che plasmano alleati e finali.",
+    "synopsis_it": "Come comandante della Normandy esplori sistemi stellari, recluti una squadra indimenticabile e affronti una minaccia galattica che richiede decisioni difficili.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Chrono Trigger",
+    "platform": "Retro",
+    "genres": [
+      "rpg",
+      "avventura",
+      "narrativo"
+    ],
+    "release_year": 1995,
+    "hltb_main_hours": 23.0,
+    "is_coop": 0,
+    "notes_mechanics": "Zero battaglie casuali, viaggi nel tempo leggibili e combo di squadra.",
+    "synopsis_it": "Salti tra diverse epoche storiche e preistoriche per fermare una catastrofe planetaria stringendo alleanze tra personaggi memorabili in combattimenti dinamici.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Final Fantasy VII",
+    "platform": "Retro",
+    "genres": [
+      "rpg",
+      "narrativo"
+    ],
+    "release_year": 1997,
+    "hltb_main_hours": 36.0,
+    "is_coop": 0,
+    "notes_mechanics": "Sistema Materia altamente combinabile e ritmo narrativo iconico.",
+    "synopsis_it": "Un ex soldato mercenario si unisce a un gruppo eco-ribelle contro la megacorporazione Shinra in un viaggio tra metropoli industriali e antichi misteri.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "The Legend of Zelda: Breath of the Wild",
+    "platform": "Switch",
+    "genres": [
+      "avventura",
+      "azione",
+      "puzzle"
+    ],
+    "release_year": 2017,
+    "hltb_main_hours": 50.0,
+    "is_coop": 0,
+    "notes_mechanics": "Chimica sistemica tra fuoco, vento, metallo e fisica aperta in ogni puzzle.",
+    "synopsis_it": "Ti risvegli in una Hyrule in rovina con totale libertà di arrampicarti ovunque, improvvisare soluzioni fisiche agli enigmi e decidere quando affrontare il castello finale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Super Mario Odyssey",
+    "platform": "Switch",
+    "genres": [
+      "platform",
+      "avventura",
+      "rilassante"
+    ],
+    "release_year": 2017,
+    "hltb_main_hours": 13.0,
+    "is_coop": 0,
+    "notes_mechanics": "Cappello Cappy che moltiplica le possibilità di salto e trasforma ogni nemico.",
+    "synopsis_it": "Attraversi regni coloratissimi raccogliendo Lune nascoste e sfruttando il cappello animato per assumere le abilità di decine di creature e oggetti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Metroid Dread",
+    "platform": "Switch",
+    "genres": [
+      "platform",
+      "azione",
+      "avventura"
+    ],
+    "release_year": 2021,
+    "hltb_main_hours": 9.0,
+    "is_coop": 0,
+    "notes_mechanics": "Inseguimenti tesi con robot E.M.M.I. e navigazione metroidvania guidata dal ritmo.",
+    "synopsis_it": "La cacciatrice di taglie Samus Aran esplora un pianeta ostile sbloccando potenziamenti rapidi mentre sfugge a letali robot sentinella.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Blasphemous",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "azione"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 14.0,
+    "is_coop": 0,
+    "notes_mechanics": "Pixel art gotica curatissima e combattimento pesante con parry deciso.",
+    "synopsis_it": "Attraversi terre desolate ispirate all'iconografia spagnola affrontando penitenti, boss monumentali e antiche reliquie in un metroidvania cupo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Nine Sols",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "azione"
+    ],
+    "release_year": 2024,
+    "hltb_main_hours": 22.0,
+    "is_coop": 0,
+    "notes_mechanics": "Parry preciso alla Sekiro fuso con estetica tao-punk 2D disegnata a mano.",
+    "synopsis_it": "Un guerriero risvegliato esplora un regno fantascientifico orientale affrontando nove sovrani immortali in duelli basati su deviazioni perfette.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Control",
+    "platform": "PC",
+    "genres": [
+      "azione",
+      "avventura",
+      "mistero"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 12.0,
+    "is_coop": 0,
+    "notes_mechanics": "Telecinesi distruttiva e architettura brutalista mutevole.",
+    "synopsis_it": "Esplori la sede labirintica di un'agenzia governativa dedicata a fenomeni paranormali utilizzando poteri cinetici e un'arma mutaforma.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Alan Wake 2",
+    "platform": "PC",
+    "genres": [
+      "horror",
+      "narrativo",
+      "azione"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 19.0,
+    "is_coop": 0,
+    "notes_mechanics": "Alternanza tra investigazione concreta e riscrittura surreale degli ambienti.",
+    "synopsis_it": "Segui due campagne intrecciate tra una piccola cittadina boschiva e una dimensione onirica usando luce e indizi sulla lavagna mentale per spezzare l'incubo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Signalis",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "horror",
+      "puzzle",
+      "narrativo"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 10.0,
+    "is_coop": 0,
+    "notes_mechanics": "Survival horror classico in estetica PS1 con inventario stretto e atmosfera densa.",
+    "synopsis_it": "Una replika tecnica si risveglia in una stazione mineraria aliena invasa da anomalie e cerca una persona scomparsa risolvendo enigmi radio e gestendo poche munizioni.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "SOMA",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "horror",
+      "narrativo"
+    ],
+    "release_year": 2015,
+    "hltb_main_hours": 9.0,
+    "is_coop": 0,
+    "notes_mechanics": "Horror filosofico che privilegia domande sulla coscienza rispetto ai jumpscare.",
+    "synopsis_it": "Ti ritrovi in una base sottomarina isolata abitata da macchine che si credono umane dovendo affrontare dilemmi inquietanti su identità e sopravvivenza.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Firewatch",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "narrativo",
+      "rilassante"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 4.0,
+    "is_coop": 0,
+    "notes_mechanics": "Dialogo radio continuo e naturale come unico filo emotivo della storia.",
+    "synopsis_it": "Nell'estate del 1989 accetti un lavoro come guardaboschi in una torre antincendio del Wyoming comunicando via walkie-talkie con la supervisora Delilah mentre accadono strane anomalie.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "What Remains of Edith Finch",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "narrativo"
+    ],
+    "release_year": 2017,
+    "hltb_main_hours": 2.0,
+    "is_coop": 0,
+    "notes_mechanics": "Ogni stanza usa una micro-meccanica metaforica diversa per raccontare un ricordo.",
+    "synopsis_it": "Torni nella bizzarra casa di famiglia nello Stato di Washington esplorando le stanze rimaste sigillate per rivivere gli ultimi momenti degli antenati.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Pentiment",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "narrativo",
+      "giallo"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 15.0,
+    "is_coop": 0,
+    "notes_mechanics": "Stile da manoscritto miniato con font che riflettono il ceto di chi parla.",
+    "synopsis_it": "Nell'Alta Baviera del Cinquecento, un giovane artista illustratore si ritrova coinvolto in un'indagine pluridecennale su un omicidio nell'abbazia locale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Citizen Sleeper",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "rpg",
+      "narrativo",
+      "rilassante"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 7.0,
+    "is_coop": 0,
+    "notes_mechanics": "Dadi assegnati ogni ciclo trasformano la sopravvivenza in gestione rilassata del rischio.",
+    "synopsis_it": "Un androide fuggitivo cerca di costruirsi una nuova vita su una stazione spaziale fatiscente usando pochi dadi giornalieri per lavorare, STRINGERE alleanze e riparare il corpo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Returnal",
+    "platform": "PS5",
+    "genres": [
+      "roguelike",
+      "azione"
+    ],
+    "release_year": 2021,
+    "hltb_main_hours": 19.0,
+    "is_coop": 0,
+    "notes_mechanics": "Sparatutto bullet-hell 3D fluidissimo con audio aptico e loop alieno.",
+    "synopsis_it": "Naufragata su un pianeta mutante, un'astronauta rivive ogni volta la propria morte affrontando biomi alieni sempre diversi ad alta velocità.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Ghost of Tsushima",
+    "platform": "PC",
+    "genres": [
+      "azione",
+      "avventura"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 26.0,
+    "is_coop": 0,
+    "notes_mechanics": "Vento guida come interfaccia naturale al posto di frecce intrusive sull'HUD.",
+    "synopsis_it": "Un samurai affronta l'invasione mongola dell'isola di Tsushima scegliendo tra duelli d'onore con la katana e tattiche furtive tra boschi e templi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Half-Life 2",
+    "platform": "PC",
+    "genres": [
+      "azione",
+      "avventura"
+    ],
+    "release_year": 2004,
+    "hltb_main_hours": 13.0,
+    "is_coop": 0,
+    "notes_mechanics": "Gravity Gun e ritmo cinematografico senza cut-scene che tolgono il controllo.",
+    "synopsis_it": "Guidi Gordon Freeman nella distopica City 17 usando la fisica ambientale, veicoli e armi ingegnose per guidare la resistenza umana.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "DOOM Eternal",
+    "platform": "PC",
+    "genres": [
+      "azione"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 14.0,
+    "is_coop": 0,
+    "notes_mechanics": "Push-forward combat: uccidi per salute, brucia per armatura, sega per munizioni.",
+    "synopsis_it": "Sparatutto ad altissima velocità in cui la gestione aggressiva di armi e cooldown ti spinge continuamente dentro l'arena contro demoni spietati.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Ultrakill",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "azione"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 8.0,
+    "is_coop": 0,
+    "notes_mechanics": "FPS stilistico che premia la creatività come lanciare monete da sparare al volo.",
+    "synopsis_it": "Scesi nell'Inferno in una corsa fulminea retrò, concateni trick assurdi e scambi arma continui per mantenere alto lo stile e rigenerare energia.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Hades II",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "azione"
+    ],
+    "release_year": 2024,
+    "hltb_main_hours": 24.0,
+    "is_coop": 0,
+    "notes_mechanics": "Doppio percorso di run con incantesimi e risorse stagionali.",
+    "synopsis_it": "Nei panni di Melinoë affronti il Titano del Tempo alternando spedizioni in superficie e discese negli Inferi con magie e armi nuove.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Lies of P",
+    "platform": "PC",
+    "genres": [
+      "azione",
+      "rpg"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 29.0,
+    "is_coop": 0,
+    "notes_mechanics": "Combinazione modulare di lama e impugnatura su boss fight eleganti.",
+    "synopsis_it": "Una cupa rilettura belle époque di Pinocchio in cui attraversi una città invasa da burattini impazziti combinando armi e parate precise.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Civilization VI",
+    "platform": "PC",
+    "genres": [
+      "strategia",
+      "co-op"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 40.0,
+    "is_coop": 1,
+    "notes_mechanics": "District planning sulla mappa esagonale che rende ogni terreno strategico.",
+    "synopsis_it": "Guidi una civiltà dall'antichità alla conquista spaziale bilanciando scienza, cultura, diplomazia, religione ed eserciti turno dopo turno.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Cities: Skylines",
+    "platform": "PC",
+    "genres": [
+      "simulazione",
+      "strategia",
+      "rilassante"
+    ],
+    "release_year": 2015,
+    "hltb_main_hours": 35.0,
+    "is_coop": 0,
+    "notes_mechanics": "Simulazione di traffico e reti stradali gerarchiche molto leggibile.",
+    "synopsis_it": "Progetti una metropoli partendo da un'autostrada vuota gestendo zone residenziali, trasporti pubblici, bilancio e ingorghi stradali.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Slime Rancher",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "simulazione",
+      "rilassante"
+    ],
+    "release_year": 2017,
+    "hltb_main_hours": 15.0,
+    "is_coop": 0,
+    "notes_mechanics": "Raccolta fisica allegra e colorata in prima persona con zero ansia.",
+    "synopsis_it": "Esplori un pianeta luminoso aspirando slime adorabili, incrociandoli nel tuo ranch e vendendo cristalli per sbloccare nuove zone.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Kerbal Space Program",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "simulazione",
+      "strategia"
+    ],
+    "release_year": 2015,
+    "hltb_main_hours": 50.0,
+    "is_coop": 0,
+    "notes_mechanics": "Meccanica orbitale reale resa intuitiva da manovre grafiche e tentativi buffi.",
+    "synopsis_it": "Progetti razzi a stadi, li lanci verso orbite e lune e impari davvero il delta-v e le orbite di trasferimento tramite errori spettacolari.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "XCOM 2",
+    "platform": "PC",
+    "genres": [
+      "strategia",
+      "rpg"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 33.0,
+    "is_coop": 0,
+    "notes_mechanics": "Copertura, probabilità e permadeath che creano forte attaccamento alla squadra.",
+    "synopsis_it": "Comandi la resistenza globale contro un'occupazione aliena alternando missioni tattiche a turni ad alto rischio e potenziamenti della base mobile.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Crusader Kings III",
+    "platform": "PC",
+    "genres": [
+      "strategia",
+      "rpg",
+      "narrativo"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 60.0,
+    "is_coop": 1,
+    "notes_mechanics": "Grande strategia focalizzata sulle persone, intrighi dinastici e tratti di personalità.",
+    "synopsis_it": "Guidi una nobile dinastia medievale attraverso matrimoni, alleanze, tradimenti e guerre dinastiche mentre cerchi di preservare il casato.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Frostpunk",
+    "platform": "PC",
+    "genres": [
+      "strategia",
+      "simulazione",
+      "narrativo"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 12.0,
+    "is_coop": 0,
+    "notes_mechanics": "City builder circolare attorno al calore con scelte etiche dure.",
+    "synopsis_it": "Amministri l'ultima città sopravvissuta a un'era glaciale costruendo attorno a un generatore centrale e decidendo leggi emergenziali per tenere calda la popolazione.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Two Point Hospital",
+    "platform": "PC",
+    "genres": [
+      "simulazione",
+      "strategia",
+      "rilassante"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 25.0,
+    "is_coop": 0,
+    "notes_mechanics": "Gestionale leggero e ironico basato su flussi di pazienti e malattie assurde.",
+    "synopsis_it": "Progetti ospedali eccentrici assumendo medici stravaganti e curando disturbi comici mentre mantieni alti morale e finanze.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Euro Truck Simulator 2",
+    "platform": "PC",
+    "genres": [
+      "simulazione",
+      "rilassante"
+    ],
+    "release_year": 2012,
+    "hltb_main_hours": 30.0,
+    "is_coop": 1,
+    "notes_mechanics": "Guida tranquilla notturna e diurna sulle autostrade europee con radio reale.",
+    "synopsis_it": "Consegni carichi attraversando l'Europa, gestisci stanchezza e carburante e fai crescere poco a poco la tua piccola impresa di autotrasporti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "PowerWash Simulator",
+    "platform": "PC",
+    "genres": [
+      "simulazione",
+      "rilassante",
+      "co-op"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 16.0,
+    "is_coop": 1,
+    "notes_mechanics": "Feedback audiovisivo immediato di pulizia progressiva privo di timer.",
+    "synopsis_it": "Rimuovi sporco ostinato da furgoni, case, giardini e parchi giochi usando diversi ugelli fino a far brillare ogni angolo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Against the Storm",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "strategia",
+      "roguelike"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 25.0,
+    "is_coop": 0,
+    "notes_mechanics": "City builder roguelite compatto: solo la fase iniziale divertente di ogni colonia.",
+    "synopsis_it": "Costruisci brevi insediamenti in una foresta piovosa senza fine gestendo specie diverse e ordini reali prima che arrivi la tempesta di ciclo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Shapez 2",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "strategia",
+      "rilassante"
+    ],
+    "release_year": 2024,
+    "hltb_main_hours": 18.0,
+    "is_coop": 0,
+    "notes_mechanics": "Pura automazione geometrica multilivello senza nemici né pressione.",
+    "synopsis_it": "Progetti grandi fabbriche spaziali sospese che tagliano, ruotano, colorano e combinano forme geometriche astratte in flussi continui.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Opus Magnum",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "strategia"
+    ],
+    "release_year": 2017,
+    "hltb_main_hours": 15.0,
+    "is_coop": 0,
+    "notes_mechanics": "Ottimizzazione aperta su tre metriche: costo, cicli e spazio occupato.",
+    "synopsis_it": "Programmi bracci meccanici alchemici per assemblare molecole fantastiche confrontando poi la tua soluzione con i diagrammi di efficienza globale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Turing Complete",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "strategia"
+    ],
+    "release_year": 2021,
+    "hltb_main_hours": 20.0,
+    "is_coop": 0,
+    "notes_mechanics": "Dalle porte NAND fino a un processore programmabile completo.",
+    "synopsis_it": "Costruisci gradualmente registri, ALU, memoria e architettura assembly partendo dai mattoni logici più essenziali dell'informatica.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Super Meat Boy",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform"
+    ],
+    "release_year": 2010,
+    "hltb_main_hours": 8.0,
+    "is_coop": 0,
+    "notes_mechanics": "Livelli fulminei con respawn zero-attesa e scia visiva degli errori.",
+    "synopsis_it": "Guida un cubetto determinato attraverso centinaia di brevi stanze piene di seghe circolari e salti precisissimi alla ricerca della fidanzata.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Spelunky",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "platform"
+    ],
+    "release_year": 2013,
+    "hltb_main_hours": 20.0,
+    "is_coop": 1,
+    "notes_mechanics": "Interazioni sistemiche tra trappole, bottegai e fisica 2D.",
+    "synopsis_it": "Scendi in grotte generate casualmente armato di frusta e corde cercando tesori antichi senza cadere in trappole improvvise.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Shovel Knight",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "azione"
+    ],
+    "release_year": 2014,
+    "hltb_main_hours": 7.0,
+    "is_coop": 1,
+    "notes_mechanics": "Pogo attack sulla pala ispirato ai classici 8-bit ma rifinito in chiave moderna.",
+    "synopsis_it": "Affronta i cavalieri dell'Ordine Senza Quartiere rimbalzando sui nemici e raccogliendo gemme tra castelli e mappe curate.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Messenger - The Messenger",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "azione"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 12.0,
+    "is_coop": 0,
+    "notes_mechanics": "Passaggio dinamico tra estetica 8-bit e 16-bit con salti aerea-reset.",
+    "synopsis_it": "Un giovane ninja incaricato di consegnare una pergamena attraversa foreste e cime scatenando salti acrobatici fluidissimi tra due epoche grafiche.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Fez",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "platform"
+    ],
+    "release_year": 2012,
+    "hltb_main_hours": 8.0,
+    "is_coop": 0,
+    "notes_mechanics": "Rotazione 3D di un mondo apparentemente 2D che cambia le collisioni.",
+    "synopsis_it": "Ruoti l'intera prospettiva del livello di novanta gradi per allineare piattaforme impossibili e decifrare glifi segreti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "LIMBO",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "platform",
+      "horror"
+    ],
+    "release_year": 2010,
+    "hltb_main_hours": 4.0,
+    "is_coop": 0,
+    "notes_mechanics": "Bianco e nero minimale con lettura immediata dei pericoli tramite silhouette.",
+    "synopsis_it": "Attraversi un bosco silenzioso e pericoloso guidando un bambino alla ricerca della sorella tra trappole fisiche e creature ombrose.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "INSIDE",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "platform",
+      "narrativo"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 4.0,
+    "is_coop": 0,
+    "notes_mechanics": "Animazione procedurale pesante e tensione ambientale continua senza dialoghi.",
+    "synopsis_it": "Infiltrato in un complesso industriale inquietante e sorvegliato, risolvi enigmi ambientali fluidi scoprendo un esperimento disturbante.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "GRIS",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "rilassante"
+    ],
+    "release_year": 2018,
+    "hltb_main_hours": 4.0,
+    "is_coop": 0,
+    "notes_mechanics": "Ritorno progressivo del colore come indicatore emotivo e di progressione.",
+    "synopsis_it": "Accompagni una giovane in un mondo acquerellato privo di sconfitte che ritrova lentamente colore, suoni e abilità di movimento.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Journey",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "rilassante"
+    ],
+    "release_year": 2012,
+    "hltb_main_hours": 2.0,
+    "is_coop": 1,
+    "notes_mechanics": "Multiplayer anonimo privo di testo che comunica solo con brevi note musicali.",
+    "synopsis_it": "Attraversi un vasto deserto dorato scivolando tra dune e rovine antiche verso la montagna illuminata all'orizzonte.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Abzu",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "rilassante"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 3.0,
+    "is_coop": 0,
+    "notes_mechanics": "Nuoto fluido e banchi di pesci simulati in scenari sottomarini luminosi.",
+    "synopsis_it": "Ti immergi in barriere coralline colorate e rovine marine dimenticate scoprendo specie diverse in un viaggio contemplativo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Spiritfarer",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "simulazione",
+      "rilassante",
+      "narrativo",
+      "co-op"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 26.0,
+    "is_coop": 1,
+    "notes_mechanics": "Gestionale su barca costruibile con ritmo caldo ed emotivo.",
+    "synopsis_it": "Guida un traghetto accogliente per anime in viaggio costruendo cabine, cucinando piatti preferiti e ascoltando storie prima del saluto finale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Coffee Talk",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "narrativo",
+      "rilassante"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 5.0,
+    "is_coop": 0,
+    "notes_mechanics": "Visual novel ambientata in un bar notturno dove le bevande sbloccano dialoghi.",
+    "synopsis_it": "Preparando caffè, tè e bevande calde a Seattle in una notte piovosa, ascolti e intrecci le storie di clienti fantastici e umani.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Chants of Sennaar",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle",
+      "avventura"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 9.0,
+    "is_coop": 0,
+    "notes_mechanics": "Traduzione deduttiva di lingue inventate annotando glifi nel taccuino.",
+    "synopsis_it": "Sali lungo una torre ispirata al mito di Babele decifrando cinque linguaggi visivi diversi osservando gesti, cartelli e affreschi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "The Talos Principle",
+    "platform": "PC",
+    "genres": [
+      "puzzle",
+      "narrativo"
+    ],
+    "release_year": 2014,
+    "hltb_main_hours": 16.0,
+    "is_coop": 0,
+    "notes_mechanics": "Raggi laser, jammer e registrazioni temporali con riflessioni filosofiche.",
+    "synopsis_it": "Nei panni di un androide in giardini di rovine classiche, risolvi rompicapi geometrici progressivi dialogando con un terminale enigmatico.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Superliminal",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "puzzle"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 3.0,
+    "is_coop": 0,
+    "notes_mechanics": "Prospettiva forzata che scala realmente le dimensioni fisiche degli oggetti.",
+    "synopsis_it": "Intrappolato in una clinica del sogno, risolvi stanze surreali afferrando oggetti e ingrandendoli o rimpicciolendoli cambiando punto di vista.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "The Stanley Parable: Ultra Deluxe",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "narrativo",
+      "comico"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 4.0,
+    "is_coop": 0,
+    "notes_mechanics": "Metanarrazione ramificata basata sul disobbedire al narratore vocale.",
+    "synopsis_it": "Esplori un ufficio vuoto e surreale decidendo se seguire o ignorare le istruzioni di un narratore ironico attraverso decine di finali assurdi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Loop Hero",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "strategia"
+    ],
+    "release_year": 2021,
+    "hltb_main_hours": 18.0,
+    "is_coop": 0,
+    "notes_mechanics": "Il personaggio cammina da solo mentre tu posizioni carte terreno attorno al percorso.",
+    "synopsis_it": "Ricostruisci un mondo svanito posizionando boschi, montagne e rovine intorno a un anello infinito bilanciando bottino e difficoltà.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Darkest Dungeon",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "rpg",
+      "strategia"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 55.0,
+    "is_coop": 0,
+    "notes_mechanics": "Barra dello stress psicologico parallela agli HP in dungeon claustrofobici.",
+    "synopsis_it": "Gestisci una compagnia di avventurieri imperfetti esplorando sotterranei gotici dove fame, buio e panico sono pericolosi quanto i mostri.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Wildfrost",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "strategia"
+    ],
+    "release_year": 2023,
+    "hltb_main_hours": 14.0,
+    "is_coop": 0,
+    "notes_mechanics": "Deckbuilder tattico basato su contatori turno ben visibili e compagni schierabili.",
+    "synopsis_it": "Affronti un inverno eterno assemblando squadre simpatiche ma tatticamente spietate in scontri colorati pieni di combo rapide.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Monster Train",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "strategia"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 15.0,
+    "is_coop": 0,
+    "notes_mechanics": "Difesa verticale su tre piani di treno contemporaneamente.",
+    "synopsis_it": "Proteggi la fiamma dell'Inferno lungo un treno in corsa schierando creature su tre piani e combinando due clan complementari.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Dicey Dungeons",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "strategia"
+    ],
+    "release_year": 2019,
+    "hltb_main_hours": 10.0,
+    "is_coop": 0,
+    "notes_mechanics": "Dadi come risorsa da allocare in abilità equipaggiabili stile puzzle.",
+    "synopsis_it": "Nei panni di un dado gigante, scendi in un game show assurdo usando combinazioni sempre diverse di equipaggiamento.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Nuclear Throne",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "azione"
+    ],
+    "release_year": 2015,
+    "hltb_main_hours": 14.0,
+    "is_coop": 1,
+    "notes_mechanics": "Gunfeel esplosivo, screen shake calibrato e munizioni scarse.",
+    "synopsis_it": "Attraversi lande mutate con personaggi bizzarri in scontri top-down brevi e feroci a caccia del Trono Nucleare.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Enter the Gungeon",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "azione"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 25.0,
+    "is_coop": 1,
+    "notes_mechanics": "Schivata roll con invulnerabilità e tavoli ribaltabili come copertura.",
+    "synopsis_it": "Esplori una fortezza piena di armi assurde schivando fitte cortine di proiettili alla ricerca della pistola che uccide il passato.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Rogue Legacy 2",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "roguelike",
+      "platform"
+    ],
+    "release_year": 2022,
+    "hltb_main_hours": 20.0,
+    "is_coop": 0,
+    "notes_mechanics": "Ogni erede porta un tratto genetico comico o rischioso che cambia la run.",
+    "synopsis_it": "Dopo ogni sconfitta scegli uno dei figli dell'eroe precedente potenziando il castello di famiglia e scoprendo nuove classi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Luftrausers",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "azione"
+    ],
+    "release_year": 2014,
+    "hltb_main_hours": 4.0,
+    "is_coop": 0,
+    "notes_mechanics": "Zero gravità quando smetti di sparare per rigenerare salute.",
+    "synopsis_it": "Partite arcade fulminee in un cielo seppia a bordo di un aereo modulare personalizzabile tra onde di caccia e corazzate.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Don't Starve Together",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "simulazione",
+      "co-op"
+    ],
+    "release_year": 2016,
+    "hltb_main_hours": 40.0,
+    "is_coop": 1,
+    "notes_mechanics": "Gestione triangolare di fame, salute e sanità mentale in stile cartoon gotico.",
+    "synopsis_it": "Sopravvivi insieme agli amici in una natura ostile alternando stagioni estreme, crafting essenziale e basi temporanee.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Project Zomboid",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "simulazione",
+      "horror",
+      "co-op"
+    ],
+    "release_year": 2013,
+    "hltb_main_hours": 50.0,
+    "is_coop": 1,
+    "notes_mechanics": "Simulazione di sopravvivenza realistica con bisogni, ferite e vista cono.",
+    "synopsis_it": "Esplori con cautela una cittadina infestata gestendo cibo, acqua, rumore, rifugi e abilità quotidiane sapendo che ogni errore è fatale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Satisfactory",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "simulazione",
+      "strategia",
+      "co-op"
+    ],
+    "release_year": 2024,
+    "hltb_main_hours": 60.0,
+    "is_coop": 1,
+    "notes_mechanics": "Automazione in prima persona 3D con verticalità e logistica a treni.",
+    "synopsis_it": "Atterri su un pianeta alieno ricchissimo per progettare enormi fabbriche tridimensionali perfettamente ordinate e automatizzate.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Subnautica: Below Zero",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "avventura",
+      "simulazione"
+    ],
+    "release_year": 2021,
+    "hltb_main_hours": 20.0,
+    "is_coop": 0,
+    "notes_mechanics": "Gestione temperatura corporea in superficie oltre all'ossigeno in profondità.",
+    "synopsis_it": "Torni sul pianeta glaciale 4546B indagando sulla scomparsa della sorella tra iceberg, basi scientifiche e fondali luminosi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Ori and the Will of the Wisps",
+    "platform": "PC",
+    "genres": [
+      "indie",
+      "platform",
+      "avventura"
+    ],
+    "release_year": 2020,
+    "hltb_main_hours": 12.0,
+    "is_coop": 0,
+    "notes_mechanics": "Combattimento e movimento ampliati mantenendo fluidità acrobatica eccezionale.",
+    "synopsis_it": "Riprendi il viaggio di Ori in una nuova terra in rovina combinando armi spirituali, gare di corsa e scontri con boss spettacolari.",
+    "synopsis_lang": "it"
+  }
+]

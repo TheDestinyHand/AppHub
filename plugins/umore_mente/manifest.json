@@ -1,0 +1,11 @@
+{
+  "id": "umore_mente",
+  "name": "Umore & Mente",
+  "description": "Diario umore, energia, pensieri a caldo, correlazioni e consigli pratici.",
+  "icon": "◉",
+  "version": "1.0.0",
+  "enabled": true,
+  "season_status": "active",
+  "home_summary_endpoint": "/api/p/umore_mente/summary",
+  "db_name": "umore_mente.db"
+}

@@ -1,0 +1,2130 @@
+[
+  {
+    "title": "Il nome della rosa",
+    "author": "Umberto Eco",
+    "year": 1980,
+    "pages": 512,
+    "genres": [
+      "giallo",
+      "storico",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Nel 1327 un frate francescano dall'acume investigativo e il suo giovane novizio arrivano in un'abbazia benedettina dell'Italia settentrionale dove una serie di morti misteriose ruota attorno a una biblioteca labirintica.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il Gattopardo",
+    "author": "Giuseppe Tomasi di Lampedusa",
+    "year": 1958,
+    "pages": 320,
+    "genres": [
+      "narrativa",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Nella Sicilia attraversata dallo sbarco dei Mille, il principe di Salina osserva con lucidità aristocratica e malinconia il declino del proprio mondo e l'ascesa opportunistica della nuova borghesia.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Se questo è un uomo",
+    "author": "Primo Levi",
+    "year": 1947,
+    "pages": 224,
+    "genres": [
+      "biografia",
+      "storico",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Testimonianza lucida e misurata dell'anno trascorso ad Auschwitz: Primo Levi osserva senza retorica la disumanizzazione del lager e il fragile tentativo dei prigionieri di preservare dignità e memoria.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La coscienza di Zeno",
+    "author": "Italo Svevo",
+    "year": 1923,
+    "pages": 480,
+    "genres": [
+      "narrativa",
+      "comico",
+      "psicologia"
+    ],
+    "language": "it",
+    "synopsis_it": "Attraverso un diario scritto su invito dello psicoanalista, il borghese triestino Zeno Cosini racconta con ironia e autoinganno il vizio del fumo, il matrimonio, il lavoro e le proprie nevrosi quotidiane.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Le città invisibili",
+    "author": "Italo Calvino",
+    "year": 1972,
+    "pages": 176,
+    "genres": [
+      "narrativa",
+      "fantasy",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "In un dialogo poetico con l'imperatore Kublai Khan, il viaggiatore Marco Polo descrive cinquantacinque città immaginarie che riflettono memoria, desiderio, segni e contraddizioni di ogni metropoli reale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il barone rampante",
+    "author": "Italo Calvino",
+    "year": 1957,
+    "pages": 288,
+    "genres": [
+      "narrativa",
+      "comico",
+      "fantasy"
+    ],
+    "language": "it",
+    "synopsis_it": "Nel Settecento ligure il dodicenne Cosimo di Rondò sale sugli alberi dopo un litigio a tavola e giura di non scendere più, costruendo una vita intera tra rami, letture, avventure e amori.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Se una notte d'inverno un viaggiatore",
+    "author": "Italo Calvino",
+    "year": 1979,
+    "pages": 272,
+    "genres": [
+      "narrativa",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Un lettore scopre che il romanzo appena comprato è difettoso e inizia una caccia libraria che lo trascina attraverso dieci incipit di generi diversi, trasformando la lettura stessa in un avventuroso enigma.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Uno, nessuno e centomila",
+    "author": "Luigi Pirandello",
+    "year": 1926,
+    "pages": 208,
+    "genres": [
+      "narrativa",
+      "filosofia",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Quando la moglie gli fa notare un lieve difetto al naso, Vitangelo Moscarda si accorge di non essere affatto la persona che credeva e intraprende una paradossale ribellione contro le maschere sociali.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il fu Mattia Pascal",
+    "author": "Luigi Pirandello",
+    "year": 1904,
+    "pages": 288,
+    "genres": [
+      "narrativa",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Dichiarato erroneamente morto dopo una vincita al casinò, il bibliotecario Mattia Pascal approfitta della libertà inattesa per inventarsi una nuova identità a Roma, scoprendo presto i limiti di vivere senza documenti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "I promessi sposi",
+    "author": "Alessandro Manzoni",
+    "year": 1827,
+    "pages": 720,
+    "genres": [
+      "narrativa",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Nella Lombardia del Seicento dominata dalla peste e dagli abusi nobiliari, due giovani filatori separati da un signorotto prepotente attraversano prove e incontri memorabili pur di ricongiungersi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La solitudine dei numeri primi",
+    "author": "Paolo Giordano",
+    "year": 2008,
+    "pages": 304,
+    "genres": [
+      "narrativa",
+      "drammatico"
+    ],
+    "language": "it",
+    "synopsis_it": "Segnati da traumi infantili diversi, Alice e Mattia crescono avvicinandosi e respingendosi come numeri primi gemelli, incapaci di toccarsi davvero ma costantemente attratti l'uno dall'altra.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "L'amica geniale",
+    "author": "Elena Ferrante",
+    "year": 2011,
+    "pages": 336,
+    "genres": [
+      "narrativa",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "In un rione popolare della Napoli degli anni cinquanta, due ragazze brillanti e profondamente diverse stringono un'amicizia fatta di ammirazione, competizione e voglia ostinata di riscatto sociale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Cent'anni di solitudine",
+    "author": "Gabriel García Márquez",
+    "year": 1967,
+    "pages": 448,
+    "genres": [
+      "narrativa",
+      "fantasy",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "La saga familiare di sette generazioni dei Buendía nella città immaginaria di Macondo intreccia realismo magico, passioni travolgenti, guerre civili e un destino ciclico di isolamento.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il maestro e Margherita",
+    "author": "Michail Bulgakov",
+    "year": 1967,
+    "pages": 448,
+    "genres": [
+      "narrativa",
+      "comico",
+      "fantasy"
+    ],
+    "language": "it",
+    "synopsis_it": "Il diavolo in persona arriva nella Mosca sovietica accompagnato da un seguito bizzarro tra cui un enorme gatto parlante, scatenando il caos tra burocrati e letterati mentre si svolge la storia del Maestro.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Delitto e castigo",
+    "author": "Fëdor Dostoevskij",
+    "year": 1866,
+    "pages": 624,
+    "genres": [
+      "narrativa",
+      "giallo",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "A San Pietroburgo uno studente povero e orgoglioso si convince di avere il diritto di commettere un delitto per un fine superiore, ma il peso psicologico della colpa e un astuto giudice lo logorano progressivamente.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "I fratelli Karamazov",
+    "author": "Fëdor Dostoevskij",
+    "year": 1880,
+    "pages": 864,
+    "genres": [
+      "narrativa",
+      "filosofia",
+      "giallo"
+    ],
+    "language": "it",
+    "synopsis_it": "Attorno alla figura cinica e dissipata di un padre provinciale ruotano tre fratelli agli antipodi, tra fede, razionalismo e passioni accese che culminano in un drammatico caso giudiziario.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il processo",
+    "author": "Franz Kafka",
+    "year": 1925,
+    "pages": 256,
+    "genres": [
+      "narrativa",
+      "filosofia",
+      "thriller"
+    ],
+    "language": "it",
+    "synopsis_it": "Una mattina il bancario Josef K. viene arrestato senza aver commesso alcun reato noto e trascinato in un tribunale labirintico e assurdo che lo schiaccia con procedure incomprensibili.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La metamorfosi",
+    "author": "Franz Kafka",
+    "year": 1915,
+    "pages": 112,
+    "genres": [
+      "narrativa",
+      "filosofia",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Risvegliatosi improvvisamente trasformato in un gigantesco insetto, il commesso viaggiatore Gregor Samsa scopre con dolore crescente quanto il proprio valore in famiglia dipendesse soltanto dal reddito.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il grande Gatsby",
+    "author": "F. Scott Fitzgerald",
+    "year": 1925,
+    "pages": 208,
+    "genres": [
+      "narrativa",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Nello splendore eccessivo dei ruggenti anni venti a Long Island, un misterioso milionario organizza feste sontuose nella speranza di riconquistare l'amore idealizzato di un'estate lontana.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il giovane Holden",
+    "author": "J.D. Salinger",
+    "year": 1951,
+    "pages": 256,
+    "genres": [
+      "narrativa",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Espulso dall'ennesimo collegio, l'adolescente Holden Caulfield vaga per tre giorni a New York tra ironia tagliente, disincanto verso il mondo adulto e un sincero bisogno di autenticità.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il vecchio e il mare",
+    "author": "Ernest Hemingway",
+    "year": 1952,
+    "pages": 128,
+    "genres": [
+      "narrativa",
+      "avventura"
+    ],
+    "language": "it",
+    "synopsis_it": "Dopo ottantaquattro giorni senza catture, un anziano pescatore cubano prende il largo da solo e affronta una lunga e silenziosa prova di resistenza contro un gigantesco marlin nel Golfo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il conte di Montecristo",
+    "author": "Alexandre Dumas",
+    "year": 1844,
+    "pages": 1248,
+    "genres": [
+      "narrativa",
+      "storico",
+      "avventura"
+    ],
+    "language": "it",
+    "synopsis_it": "Tradito e rinchiuso ingiustamente per quattordici anni nel castello d'If, il giovane marinaio Edmond Dantès riesce a fuggire, recupera un immenso tesoro e orchestra una meticolosa resa dei conti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Lo straniero",
+    "author": "Albert Camus",
+    "year": 1942,
+    "pages": 144,
+    "genres": [
+      "narrativa",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Ad Algeri un impiegato apatico e ostinatamente sincero vive distaccato dalle convenzioni emotive degli altri fino a un assurdo gesto su una spiaggia assolata che lo porta davanti alla giustizia.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La strada",
+    "author": "Cormac McCarthy",
+    "year": 2006,
+    "pages": 224,
+    "genres": [
+      "narrativa",
+      "sci-fi"
+    ],
+    "language": "it",
+    "synopsis_it": "Attraverso un'America ridotta in cenere e silenzio, un padre e un figlio piccolo spingono un carrello verso la costa cercando cibo, riparo e il modo di custodire la propria umanità.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Stoner",
+    "author": "John Williams",
+    "year": 1965,
+    "pages": 320,
+    "genres": [
+      "narrativa",
+      "drammatico"
+    ],
+    "language": "it",
+    "synopsis_it": "La vita apparentemente ordinaria e riservata di un docente universitario di letteratura figlio di contadini, raccontata con precisione limpida tra amori sbagliati, doveri accademici e integrità silenziosa.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Norvegian Wood - Tokyo Blues",
+    "author": "Haruki Murakami",
+    "year": 1987,
+    "pages": 384,
+    "genres": [
+      "narrativa",
+      "drammatico"
+    ],
+    "language": "it",
+    "synopsis_it": "Nella Tokyo agitata di fine anni sessanta, una canzone dei Beatles riporta lo studente Toru Watanabe a un intenso periodo di amicizia, lutto e prime scelte sentimentali.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Kafka sulla spiaggia",
+    "author": "Haruki Murakami",
+    "year": 2002,
+    "pages": 512,
+    "genres": [
+      "narrativa",
+      "fantasy",
+      "mistero"
+    ],
+    "language": "it",
+    "synopsis_it": "Le strade di un quindicenne fuggito di casa verso il sud del Giappone e di un anziano eccentrico capace di parlare con i gatti si avvicinano lentamente tra enigmi metafisici e biblioteche solitarie.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il buio oltre la siepe",
+    "author": "Harper Lee",
+    "year": 1960,
+    "pages": 352,
+    "genres": [
+      "narrativa",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Raccontato dalla voce ironica della piccola Scout, il romanzo segue il padre avvocato Atticus Finch mentre difende un uomo innocente in una cittadina dell'Alabama segnata da profondi pregiudizi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Furore",
+    "author": "John Steinbeck",
+    "year": 1939,
+    "pages": 512,
+    "genres": [
+      "narrativa",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Durante la Grande Depressione, la famiglia Joad lascia le terre inaridite dell'Oklahoma su un vecchio camion scassato verso la California sognando lavoro e dignità.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Orgoglio e pregiudizio",
+    "author": "Jane Austen",
+    "year": 1813,
+    "pages": 400,
+    "genres": [
+      "narrativa",
+      "comico",
+      "romantico"
+    ],
+    "language": "it",
+    "synopsis_it": "Con ironia brillante, Jane Austen ritrae le convenzioni matrimoniali della campagna inglese attraverso lo scontro verbale e la lenta comprensione tra Elizabeth Bennet e l'orgoglioso signor Darcy.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Moby Dick",
+    "author": "Herman Melville",
+    "year": 1851,
+    "pages": 640,
+    "genres": [
+      "narrativa",
+      "avventura",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Imbarcatosi sulla baleniera Pequod, il marinaio Ismaele osserva la caccia ossessiva e titanica che il capitano Achab conduce attraverso gli oceani contro la grande balena bianca.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La fattoria degli animali",
+    "author": "George Orwell",
+    "year": 1945,
+    "pages": 144,
+    "genres": [
+      "comico",
+      "satira",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Gli animali di una fattoria inglese cacciano il padrone umano sognando una società egualitaria, ma la rivoluzione scivola gradualmente verso nuovi privilegi e propaganda sottile.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Comma 22",
+    "author": "Joseph Heller",
+    "year": 1961,
+    "pages": 560,
+    "genres": [
+      "comico",
+      "satira",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Durante la Seconda guerra mondiale il bombardiere Yossarian cerca disperatamente di farsi dichiarare pazzo per smettere di volare, scontrandosi con l'assurda regola burocratica del Comma 22.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Un uomo chiamato Ove",
+    "author": "Fredrik Backman",
+    "year": 2012,
+    "pages": 352,
+    "genres": [
+      "comico",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Un pensionato scontroso e ossessionato dalle regole del quartiere vede sconvolta la propria routine metodica dall'arrivo di nuovi vicini caotici e sorprendentemente calorosi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "1984",
+    "author": "George Orwell",
+    "year": 1949,
+    "pages": 328,
+    "genres": [
+      "sci-fi",
+      "distopia",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "In una Londra sorvegliata ininterrottamente dal Grande Fratello, il funzionario Winston Smith rischia tutto pur di conservare la libertà di pensiero e un frammento di verità storica.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il mondo nuovo",
+    "author": "Aldous Huxley",
+    "year": 1932,
+    "pages": 288,
+    "genres": [
+      "sci-fi",
+      "distopia"
+    ],
+    "language": "it",
+    "synopsis_it": "Una società futura apparentemente perfetta elimina dolore e conflitti grazie al condizionamento biologico, alle caste programmate e al consumo costante di una sostanza euforizzante chiamata soma.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Fahrenheit 451",
+    "author": "Ray Bradbury",
+    "year": 1953,
+    "pages": 208,
+    "genres": [
+      "sci-fi",
+      "distopia"
+    ],
+    "language": "it",
+    "synopsis_it": "In un futuro in cui i pompieri non spengono incendi ma bruciano i libri proibiti, il milite Guy Montag incontra una vicina curiosa che incrina la sua obbedienza cieca.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Dune",
+    "author": "Frank Herbert",
+    "year": 1965,
+    "pages": 656,
+    "genres": [
+      "sci-fi",
+      "fantasy",
+      "avventura"
+    ],
+    "language": "it",
+    "synopsis_it": "Su Arrakis, pianeta desertico privo d'acqua ma unica fonte della spezia indispensabile ai viaggi spaziali, il giovane Paul Atreides si trova al centro di intrighi politici, ecologia e sopravvivenza.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Fondazione",
+    "author": "Isaac Asimov",
+    "year": 1951,
+    "pages": 288,
+    "genres": [
+      "sci-fi"
+    ],
+    "language": "it",
+    "synopsis_it": "Prevedendo con la psicostoria l'inevitabile caduta dell'Impero Galattico, il matematico Hari Seldon fonda una colonia remota incaricata di preservare il sapere e ridurre i secoli di barbarie.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Io, Robot",
+    "author": "Isaac Asimov",
+    "year": 1950,
+    "pages": 272,
+    "genres": [
+      "sci-fi",
+      "giallo"
+    ],
+    "language": "it",
+    "synopsis_it": "Raccolta di racconti interconnessi in cui tecnici e psicologi esplorano le falle logiche e i dilemmi etici generati dalle celebri Tre Leggi della Robotica.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Neuromante",
+    "author": "William Gibson",
+    "year": 1984,
+    "pages": 304,
+    "genres": [
+      "sci-fi",
+      "cyberpunk",
+      "thriller"
+    ],
+    "language": "it",
+    "synopsis_it": "Un ex cowboy del cyberspazio ormai bruciato viene rimesso in sesto da un misterioso committente per infiltrarsi in un'intelligenza artificiale protetta tra reti virtuali e megalopoli neon.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Solaris",
+    "author": "Stanisław Lem",
+    "year": 1961,
+    "pages": 240,
+    "genres": [
+      "sci-fi",
+      "mistero",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Su una stazione orbitante attorno a un pianeta ricoperto da un oceano forse cosciente, uno psicologo si trova davanti a enigmatiche manifestazioni nate direttamente dalla memoria dell'equipaggio.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Guida galattica per gli autostoppisti",
+    "author": "Douglas Adams",
+    "year": 1979,
+    "pages": 224,
+    "genres": [
+      "comico",
+      "sci-fi",
+      "satira"
+    ],
+    "language": "it",
+    "synopsis_it": "Salvato pochi istanti prima che la Terra venga demolita per costruire un'autostrada iperspaziale, il normale inglese Arthur Dent viaggia nello spazio con un amico alieno e un libro ironico.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il problema dei tre corpi",
+    "author": "Cixin Liu",
+    "year": 2008,
+    "pages": 416,
+    "genres": [
+      "sci-fi",
+      "mistero",
+      "thriller"
+    ],
+    "language": "it",
+    "synopsis_it": "Un'iniziativa militare segreta durante la Rivoluzione culturale cinese invia un segnale nello spazio che decenni dopo si riflette in un misterioso videogioco e in anomalie scientifiche globali.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "L'uomo di Marte",
+    "author": "Andy Weir",
+    "year": 2011,
+    "pages": 384,
+    "genres": [
+      "sci-fi",
+      "avventura",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Rimasto accidentalmente isolato su Marte dopo una tempesta, l'astronauta botanico Mark Watney usa calcoli precisi, esperimenti improvisati e ironia secca per sopravvivere in attesa dei soccorsi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Project Hail Mary",
+    "author": "Andy Weir",
+    "year": 2021,
+    "pages": 496,
+    "genres": [
+      "sci-fi",
+      "avventura",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Un insegnante di scienze si risveglia da solo su una nave spaziale senza ricordare come ci sia arrivato, scoprendo di dover risolvere una minaccia solare che mette a rischio l'intera Terra.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Hyperion",
+    "author": "Dan Simmons",
+    "year": 1989,
+    "pages": 512,
+    "genres": [
+      "sci-fi",
+      "avventura",
+      "mistero"
+    ],
+    "language": "it",
+    "synopsis_it": "Sette pellegrini si mettono in viaggio verso le Tombe del Tempo sul pianeta Hyperion condividendo ciascuno la propria storia mentre una guerra galattica si avvicina.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La mano sinistra delle tenebre",
+    "author": "Ursula K. Le Guin",
+    "year": 1969,
+    "pages": 320,
+    "genres": [
+      "sci-fi",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Un inviato umano arriva sul gelido pianeta Gethen per convincere una società ambisessuale priva di guerre globali a unirsi a una confederazione interstellare.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "I reietti dell'altro pianeta",
+    "author": "Ursula K. Le Guin",
+    "year": 1974,
+    "pages": 384,
+    "genres": [
+      "sci-fi",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Il fisico Shevek lascia la luna anarchica e austera su cui è nato per visitare il pianeta ricco e gerarchico vicino, cercando un ponte scientifico e umano tra due modelli opposti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il cacciatore di androidi",
+    "author": "Philip K. Dick",
+    "year": 1968,
+    "pages": 256,
+    "genres": [
+      "sci-fi",
+      "thriller",
+      "giallo"
+    ],
+    "language": "it",
+    "synopsis_it": "In una Terra devastata dalle polveri radioattive, un cacciatore di taglie sogna di possedere un animale vero mentre dà la caccia a sei androidi ribelli indistinguibili dagli esseri umani.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Ubik",
+    "author": "Philip K. Dick",
+    "year": 1969,
+    "pages": 256,
+    "genres": [
+      "sci-fi",
+      "comico",
+      "mistero"
+    ],
+    "language": "it",
+    "synopsis_it": "In un futuro dominato da poteri telepatici e stasi criogenica, una squadra di consulenti viene colpita da un'esplosione che inizia a far retrocedere oggetti e realtà nel tempo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Exhalation - Respiro",
+    "author": "Ted Chiang",
+    "year": 2019,
+    "pages": 368,
+    "genres": [
+      "sci-fi",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Nove racconti brillanti e rigorosi esplorano libero arbitrio, memoria digitale, viaggi nel tempo e macchine intelligenti mantenendo sempre un forte sguardo umano.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Flatlandia",
+    "author": "Edwin A. Abbott",
+    "year": 1884,
+    "pages": 144,
+    "genres": [
+      "sci-fi",
+      "comico",
+      "matemat"
+    ],
+    "language": "it",
+    "synopsis_it": "Un Quadrato che abita un mondo rigorosamente bidimensionale incontra una misteriosa Sfera capace di mostrargli una terza dimensione impensabile per i suoi concittadini.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Lo Hobbit",
+    "author": "J.R.R. Tolkien",
+    "year": 1937,
+    "pages": 352,
+    "genres": [
+      "fantasy",
+      "avventura"
+    ],
+    "language": "it",
+    "synopsis_it": "L'amabile e sedentario hobbit Bilbo Baggins viene persuaso dallo stregone Gandalf a partire con tredici nani per riconquistare il tesoro custodito dal drago Smaug.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il Signore degli Anelli",
+    "author": "J.R.R. Tolkien",
+    "year": 1954,
+    "pages": 1216,
+    "genres": [
+      "fantasy",
+      "avventura"
+    ],
+    "language": "it",
+    "synopsis_it": "Un'epica traversata della Terra di Mezzo per distruggere l'Unico Anello prima che il Signore Oscuro torni a dominare popoli liberi, elfi, nani e uomini.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il nome del vento",
+    "author": "Patrick Rothfuss",
+    "year": 2007,
+    "pages": 720,
+    "genres": [
+      "fantasy",
+      "avventura"
+    ],
+    "language": "it",
+    "synopsis_it": "Un locandiere riservato decide finalmente di dettare la vera storia della propria giovinezza leggendaria da orfano talentuoso e studente ribelle dell'Università della magia.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Mistborn - L'Ultimo Impero",
+    "author": "Brandon Sanderson",
+    "year": 2006,
+    "pages": 624,
+    "genres": [
+      "fantasy",
+      "azione"
+    ],
+    "language": "it",
+    "synopsis_it": "In un impero coperto dalla cenere governato da un tiranno immortale, un gruppo di ladri dotati di poteri metallici organizza un audace colpo per rovesciare l'ordine stabilito.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La via dei re",
+    "author": "Brandon Sanderson",
+    "year": 2010,
+    "pages": 1184,
+    "genres": [
+      "fantasy",
+      "avventura"
+    ],
+    "language": "it",
+    "synopsis_it": "Su un mondo spazzato da tempeste devastanti, un ex soldato ridotto in schiavitù, un nobile visionario e una giovane studiosa affrontano il ritorno di un'antica guerra.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il mago di Earthsea",
+    "author": "Ursula K. Le Guin",
+    "year": 1968,
+    "pages": 224,
+    "genres": [
+      "fantasy",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Un giovane apprendista mago dotato ma impaziente pronuncia un incantesimo proibito che libera un'ombra nel mondo, costringendolo a un lungo viaggio di responsabilità e conoscenza.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Good Omens - Buona Apocalisse",
+    "author": "Terry Pratchett e Neil Gaiman",
+    "year": 1990,
+    "pages": 384,
+    "genres": [
+      "comico",
+      "fantasy",
+      "satira"
+    ],
+    "language": "it",
+    "synopsis_it": "Un angelo raffinato e un demone buongustaio che si sono abituati alla comoda vita in Inghilterra collaborano in segreto per sabotare l'arrivo ormai imminente dell'Apocalisse.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "A me le guardie!",
+    "author": "Terry Pratchett",
+    "year": 1989,
+    "pages": 368,
+    "genres": [
+      "comico",
+      "fantasy",
+      "satira"
+    ],
+    "language": "it",
+    "synopsis_it": "Nella caotica metropoli fantastica di Ankh-Morpork la disastrata Guardia Cittadina notturna riceve una recluta idealista e troppo onesta proprio quando in città compare un drago.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "American Gods",
+    "author": "Neil Gaiman",
+    "year": 2001,
+    "pages": 560,
+    "genres": [
+      "fantasy",
+      "mistero"
+    ],
+    "language": "it",
+    "synopsis_it": "Appena uscito di prigione, Shadow accetta di lavorare come guardia del corpo di un enigmatico viaggiatore che raccoglie gli antichi dei dimenticati per fronteggiare le nuove divinità moderne.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Piranesi",
+    "author": "Susanna Clarke",
+    "year": 2020,
+    "pages": 272,
+    "genres": [
+      "fantasy",
+      "mistero"
+    ],
+    "language": "it",
+    "synopsis_it": "In una casa infinita piena di statue marmoree e maree che salgono tra i corridoi, Piranesi annota pazientemente ogni dettaglio finché alcuni indizi mettono in dubbio l'unica persona che incontra.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il castello errante di Howl",
+    "author": "Diana Wynne Jones",
+    "year": 1986,
+    "pages": 304,
+    "genres": [
+      "fantasy",
+      "comico",
+      "avventura"
+    ],
+    "language": "it",
+    "synopsis_it": "Convinta di essere destinata a una vita banale, Sophie subisce un incantesimo che la invecchia e diventa governante nel disordinato castello semovente del vanitoso mago Howl.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Dieci piccoli indiani",
+    "author": "Agatha Christie",
+    "year": 1939,
+    "pages": 256,
+    "genres": [
+      "giallo",
+      "thriller"
+    ],
+    "language": "it",
+    "synopsis_it": "Dieci sconosciuti invitati su una piccola isola isolata dalla tempesta scoprono di essere accomunati da un'accusa nascosta e cominciano a morire secondo il ritmo di una vecchia filastrocca.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Assassinio sull'Orient Express",
+    "author": "Agatha Christie",
+    "year": 1934,
+    "pages": 240,
+    "genres": [
+      "giallo"
+    ],
+    "language": "it",
+    "synopsis_it": "Bloccato da una tempesta di neve nei Balcani, il celebre treno diventa la scena di un omicidio enigmatico che il metodico Hercule Poirot deve risolvere interrogando ogni passeggero.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il lungo addio",
+    "author": "Raymond Chandler",
+    "year": 1953,
+    "pages": 352,
+    "genres": [
+      "giallo",
+      "crime",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Il cinico e leale investigatore privato Philip Marlowe aiuta un amico caduto in disgrazia in una Los Angeles di lusso e corruzione, rimanendo invischiato in un caso più torbido del previsto.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Uomini che odiano le donne",
+    "author": "Stieg Larsson",
+    "year": 2005,
+    "pages": 656,
+    "genres": [
+      "giallo",
+      "thriller"
+    ],
+    "language": "it",
+    "synopsis_it": "Un giornalista economico caduto in disgrazia e una giovane hacker geniale e spigolosa collaborano per chiarire la scomparsa irrisolta da quarant'anni della nipote di un industriale svedese.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il silenzio degli innocenti",
+    "author": "Thomas Harris",
+    "year": 1988,
+    "pages": 368,
+    "genres": [
+      "thriller",
+      "horror"
+    ],
+    "language": "it",
+    "synopsis_it": "L'allieva dell'FBI Clarice Starling interroga lo psichiatra recluso Hannibal Lecter per decifrare la firma psicologica di un serial killer ancora attivo negli Stati Uniti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Shutter Island",
+    "author": "Dennis Lehane",
+    "year": 2003,
+    "pages": 368,
+    "genres": [
+      "thriller",
+      "mistero"
+    ],
+    "language": "it",
+    "synopsis_it": "Due agenti federali raggiungono un ospedale psichiatrico fortificato su un'isola del Massachusetts per cercare una paziente sparita da una cella chiusa durante l'arrivo di un uragano.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Gone Girl - L'amore bugiardo",
+    "author": "Gillian Flynn",
+    "year": 2012,
+    "pages": 464,
+    "genres": [
+      "thriller",
+      "giallo"
+    ],
+    "language": "it",
+    "synopsis_it": "Nel giorno del quinto anniversario, la moglie scomparsa lascia indizi ambigui che trasformano il marito nel principale sospettato sotto lo sguardo feroce dell'opinione pubblica.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il falco maltese",
+    "author": "Dashiell Hammett",
+    "year": 1930,
+    "pages": 240,
+    "genres": [
+      "giallo",
+      "crime"
+    ],
+    "language": "it",
+    "synopsis_it": "A San Francisco il detective Sam Spade viene assunto da una donna ambigua e si ritrova conteso da avventurieri senza scrupoli sulle tracce di una preziosa statuetta nera.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La forma dell'acqua (Montalbano)",
+    "author": "Andrea Camilleri",
+    "year": 1994,
+    "pages": 192,
+    "genres": [
+      "giallo",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Nell'immaginaria Vigàta siciliana, il commissario Salvo Montalbano indaga sulla morte di un influente politico ritrovato in una zona malfamata fiutando subito una verità scomoda.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La verità sul caso Harry Quebert",
+    "author": "Joël Dicker",
+    "year": 2012,
+    "pages": 784,
+    "genres": [
+      "giallo",
+      "thriller"
+    ],
+    "language": "it",
+    "synopsis_it": "Uno scrittore di successo torna nel New Hampshire per difendere il proprio vecchio maestro universitario accusato di un omicidio risalente a oltre trent'anni prima.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "L'uomo di neve",
+    "author": "Jo Nesbø",
+    "year": 2007,
+    "pages": 464,
+    "genres": [
+      "giallo",
+      "thriller"
+    ],
+    "language": "it",
+    "synopsis_it": "Quando cade la prima neve a Oslo, l'ispettore Harry Hole nota una serie di donne scomparse e un inquietante pupazzo di neve lasciato nel giardino delle vittime.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il codice da Vinci",
+    "author": "Dan Brown",
+    "year": 2003,
+    "pages": 512,
+    "genres": [
+      "thriller",
+      "mistero"
+    ],
+    "language": "it",
+    "synopsis_it": "Un omicidio notturno al Louvre trascina un docente di simbologia e una crittografa francese in una corsa frenetica tra enigmi artistici, società segrete e indizi storici.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Sherlock Holmes - Uno studio in rosso",
+    "author": "Arthur Conan Doyle",
+    "year": 1887,
+    "pages": 176,
+    "genres": [
+      "giallo"
+    ],
+    "language": "it",
+    "synopsis_it": "Il medico reduce dall'Afghanistan John Watson incontra l'eccentrico e acutissimo Sherlock Holmes, assistendo al loro primo caso di omicidio in una casa disabitata di Londra.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Pensieri lenti e veloci",
+    "author": "Daniel Kahneman",
+    "year": 2011,
+    "pages": 560,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Il premio Nobel spiega in modo chiaro i due sistemi che governano la nostra mente: quello intuitivo e rapido e quello analitico e faticoso, mostrando come bias cognitivi guidino spesso le scelte.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Atomic Habits",
+    "author": "James Clear",
+    "year": 2018,
+    "pages": 320,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Un manuale pratico e concreto che mostra come piccolissime abitudini quotidiane, rese ovvie, attraenti, facili e soddisfacenti, generino cambiamenti enormi grazie all'interesse composto.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Deep Work - Concentrazione profonda",
+    "author": "Cal Newport",
+    "year": 2016,
+    "pages": 288,
+    "genres": [
+      "saggistica",
+      "tech"
+    ],
+    "language": "it",
+    "synopsis_it": "Sostiene il valore sempre più raro del lavoro focalizzato senza distrazioni digitali e propone routine pratiche per proteggere blocchi di attenzione reale nella vita quotidiana.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Quattro mila settimane",
+    "author": "Oliver Burkeman",
+    "year": 2021,
+    "pages": 272,
+    "genres": [
+      "filosofia",
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Rovescia l'illusione di poter spuntare ogni task: accettare la finitezza della vita (circa 4000 settimane) permette di scegliere davvero cosa conta e smettere di rincorrere l'efficienza sterile.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Essenzialismo",
+    "author": "Greg McKeown",
+    "year": 2014,
+    "pages": 272,
+    "genres": [
+      "saggistica",
+      "psicologia"
+    ],
+    "language": "it",
+    "synopsis_it": "Un invito diretto a dire molti più no, tagliare il rumore secondario e concentrare energia e tempo sulle poche cose davvero rilevanti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Make It Stick - Imparare efficacemente",
+    "author": "Peter C. Brown",
+    "year": 2014,
+    "pages": 336,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Raccoglie le prove cognitive che smontano la rilettura passiva, dimostrando l'efficacia di richiamo attivo, ripetizione spaziata e pratica intervallata.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "L'arte di pensare chiaramente",
+    "author": "Rolf Dobelli",
+    "year": 2013,
+    "pages": 352,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Novantanove brevi capitoli agili passano in rassegna i più comuni errori di giudizio — dall'effetto gregge alla fallacia dei costi sommersi — con esempi memorabili.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il cigno nero",
+    "author": "Nassim Nicholas Taleb",
+    "year": 2007,
+    "pages": 464,
+    "genres": [
+      "saggistica",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Esplora l'impatto sproporzionato degli eventi rari e imprevedibili nella storia, nella finanza e nella vita privata, spiegando perché sottostimiamo l'incertezza.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Antifragile",
+    "author": "Nassim Nicholas Taleb",
+    "year": 2012,
+    "pages": 576,
+    "genres": [
+      "saggistica",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Distingue ciò che è fragile e robusto da ciò che è antifragile, cioè sistemi e abitudini che traggono forza dagli urti, dal disordine moderato e dagli errori piccoli.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La psicologia dei soldi",
+    "author": "Morgan Housel",
+    "year": 2020,
+    "pages": 272,
+    "genres": [
+      "saggistica",
+      "psicologia"
+    ],
+    "language": "it",
+    "synopsis_it": "Attraverso diciannove brevi storie chiare mostra come il successo finanziario personale dipenda molto più dal comportamento, dalla pazienza e dall'ego che da formule matematiche.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Nudge - La spinta gentile",
+    "author": "Richard Thaler e Cass Sunstein",
+    "year": 2008,
+    "pages": 352,
+    "genres": [
+      "saggistica",
+      "psicologia"
+    ],
+    "language": "it",
+    "synopsis_it": "Spiega come l'architettura delle scelte e piccoli accorgimenti di default orientino le decisioni quotidiane delle persone senza imporre divieti rigidi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Predictably Irrational",
+    "author": "Dan Ariely",
+    "year": 2008,
+    "pages": 320,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Descrive esperimenti brillanti di economia comportamentale che rivelano quanto siamo sistematicamente prevedibili nei nostri piccoli errori di valutazione su prezzi, ancoraggio e promesse.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "L'uomo alla ricerca di senso",
+    "author": "Viktor E. Frankl",
+    "year": 1946,
+    "pages": 176,
+    "genres": [
+      "psicologia",
+      "filosofia",
+      "biografia"
+    ],
+    "language": "it",
+    "synopsis_it": "Psichiatra sopravvissuto ai campi nazisti, Frankl intreccia esperienza personale e logoterapia spiegando perché trovare uno scopo sostenga la resilienza anche nelle condizioni più estreme.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Flow - Psicologia dell'esperienza ottimale",
+    "author": "Mihaly Csikszentmihalyi",
+    "year": 1990,
+    "pages": 320,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Analizza lo stato mentale in cui abilità e difficoltà si bilanciano perfettamente facendo sparire il senso del tempo e trasformando attività complesse in soddisfazione profonda.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Colloqui con sé stesso",
+    "author": "Marco Aurelio",
+    "year": 180,
+    "pages": 224,
+    "genres": [
+      "filosofia",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Appunti intimi di un imperatore romano scritti di sera per ricordarsi ogni giorno equilibrio, sobrietà, accettazione dell'imprevisto e gentilezza verso gli altri.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Lettere a Lucilio",
+    "author": "Seneca",
+    "year": 65,
+    "pages": 480,
+    "genres": [
+      "filosofia",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Epistole dirette e pratiche sul valore del tempo, sulla gestione della rabbia, sulla semplicità volontaria e sulla serenità di fronte alle incertezze.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Manuale",
+    "author": "Epitteto",
+    "year": 125,
+    "pages": 96,
+    "genres": [
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Breve e tagliente prontuario stoico incentrato sulla distinzione netta tra ciò che dipende dalla nostra volontà e ciò che è fuori dal nostro controllo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il mito di Sisifo",
+    "author": "Albert Camus",
+    "year": 1942,
+    "pages": 176,
+    "genres": [
+      "filosofia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Saggio lucido sull'assurdo dell'esistenza che rifiuta la rassegnazione e invita a vivere con consapevolezza, intensità e ribellione creativa.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "L'arte della guerra",
+    "author": "Sun Tzu",
+    "year": -500,
+    "pages": 112,
+    "genres": [
+      "filosofia",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Antico trattato cinese di strategia applicabile tanto ai conflitti quanto al problem solving quotidiano: vincere senza logorarsi conoscendo sé stessi e il terreno.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Come trattare gli altri e farseli amici",
+    "author": "Dale Carnegie",
+    "year": 1936,
+    "pages": 288,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Classico senza tempo basato su ascolto sincero, curiosità genuina e rispetto pratico per costruire rapporti lavorativi e personali più fluidi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Drive - La sorprendente verità su ciò che ci motiva",
+    "author": "Daniel H. Pink",
+    "year": 2009,
+    "pages": 256,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Mostra perché nelle attività creative e complesse autonomia, padronanza e scopo funzionino molto meglio dei soli premi o punizioni esterne.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il potere dell'adesso",
+    "author": "Eckhart Tolle",
+    "year": 1997,
+    "pages": 256,
+    "genres": [
+      "filosofia",
+      "psicologia"
+    ],
+    "language": "it",
+    "synopsis_it": "Invita a osservare il flusso continuo dei pensieri ansiosi su passato e futuro per tornare con attenzione pratica alla concretezza del momento presente.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Rubare come un artista",
+    "author": "Austin Kleon",
+    "year": 2012,
+    "pages": 160,
+    "genres": [
+      "saggistica",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Libretto agile e illustrato su creatività pragmatica: remixare influenze buone, iniziare prima di sentirsi pronti e condividere i propri esperimenti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Show Your Work!",
+    "author": "Austin Kleon",
+    "year": 2014,
+    "pages": 224,
+    "genres": [
+      "saggistica",
+      "tech"
+    ],
+    "language": "it",
+    "synopsis_it": "Consiglia di documentare il proprio percorso passo dopo passo anziché aspettare il capolavoro perfetto, attirando persone e opportunità con trasparenza.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Designing Data-Intensive Applications",
+    "author": "Martin Kleppmann",
+    "year": 2017,
+    "pages": 616,
+    "genres": [
+      "tech",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Guida chiara e profonda ai fondamenti dei sistemi dati moderni: database, indici, replicazione, partizionamento, consistenza e architetture affidabili su larga scala.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "The Pragmatic Programmer",
+    "author": "Andrew Hunt e David Thomas",
+    "year": 1999,
+    "pages": 352,
+    "genres": [
+      "tech",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Raccolta di principi concreti e mentalità artigianale per scrivere codice mantenibile, automatizzare compiti ripetitivi e continuare a imparare nel tempo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Clean Code",
+    "author": "Robert C. Martin",
+    "year": 2008,
+    "pages": 464,
+    "genres": [
+      "tech",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Principi pratici ed esempi concreti su nomi leggibili, funzioni piccole, responsabilità chiare e refactoring per rendere un codebase comprensibile anche mesi dopo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Code - Il linguaggio nascosto del computer",
+    "author": "Charles Petzold",
+    "year": 1999,
+    "pages": 480,
+    "genres": [
+      "tech",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Parte da torce elettriche e codice Morse per spiegare con limpidezza straordinaria come porte logiche, transistor e bit diano vita a un computer moderno.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Gödel, Escher, Bach",
+    "author": "Douglas Hofstadter",
+    "year": 1979,
+    "pages": 832,
+    "genres": [
+      "saggistica",
+      "tech",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Intreccia logica matematica, arte grafica e fughe musicali per indagare autoreferenzialità, paradossi formali e il mistero dell'intelligenza e della coscienza.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Algorithms to Live By",
+    "author": "Brian Christian e Tom Griffiths",
+    "year": 2016,
+    "pages": 368,
+    "genres": [
+      "tech",
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Applicare caching, scheduling, teoria della fermata ottimale e compromesso esplorazione/sfruttamento alle decisioni reali di ogni giorno.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Python Crash Course",
+    "author": "Eric Matthes",
+    "year": 2015,
+    "pages": 544,
+    "genres": [
+      "tech",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Percorso pratico e diretto per padroneggiare Python costruendo fin da subito progetti completi tra script, visualizzazione dati e applicazioni web.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Storytelling with Data",
+    "author": "Cole Nussbaumer Knaflic",
+    "year": 2015,
+    "pages": 288,
+    "genres": [
+      "tech",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Insegna a eliminare il rumore visivo da grafici e dashboard scegliendo il tipo di visualizzazione giusto e guidando l'occhio sul messaggio centrale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "AI Engineering",
+    "author": "Chip Huyen",
+    "year": 2025,
+    "pages": 520,
+    "genres": [
+      "tech",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Guida moderna e pragmatica per costruire applicazioni reali sopra modelli linguistici tra valutazione, RAG, prompt engineering, latenza e costi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Brevi risposte alle grandi domande",
+    "author": "Stephen Hawking",
+    "year": 2018,
+    "pages": 256,
+    "genres": [
+      "saggistica",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Raccolta sintetica e accessibile in cui il fisico affronta buchi neri, origine dell'universo, viaggi nel tempo e futuro dell'intelligenza artificiale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Sette brevi lezioni di fisica",
+    "author": "Carlo Rovelli",
+    "year": 2014,
+    "pages": 96,
+    "genres": [
+      "saggistica",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Un libretto limpido ed elegante che condensa relatività generale, meccanica quantistica, cosmologia e tempo in pochi capitoli immediati.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "L'ordine del tempo",
+    "author": "Carlo Rovelli",
+    "year": 2017,
+    "pages": 224,
+    "genres": [
+      "saggistica",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Spiega con tono narrativo come la fisica contemporanea smonti l'idea intuitiva di un tempo unico e universale uguale per tutti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il gene egoista",
+    "author": "Richard Dawkins",
+    "year": 1976,
+    "pages": 384,
+    "genres": [
+      "saggistica",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Rivoluziona lo sguardo sull'evoluzione ponendo al centro la sopravvivenza dei geni anziché dell'individuo, chiarendo cooperazione e altruismo biologico.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Homo Deus",
+    "author": "Yuval Noah Harari",
+    "year": 2016,
+    "pages": 512,
+    "genres": [
+      "saggistica",
+      "storico",
+      "tech"
+    ],
+    "language": "it",
+    "synopsis_it": "Dopo aver raccontato il passato della specie umana, Harari esamina come biotecnologie e algoritmi potrebbero ridisegnare lavoro, scelte e potere nei prossimi decenni.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Armi, acciaio e malattie",
+    "author": "Jared Diamond",
+    "year": 1997,
+    "pages": 480,
+    "genres": [
+      "storico",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Indaga perché lo sviluppo tecnologico e politico si sia distribuito in modo diseguale tra continenti partendo da geografia, clima, coltivazioni e animali domesticabili.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Factfulness",
+    "author": "Hans Rosling",
+    "year": 2018,
+    "pages": 352,
+    "genres": [
+      "saggistica",
+      "psicologia"
+    ],
+    "language": "it",
+    "synopsis_it": "Smonta dieci istinti che distorcono la nostra percezione del mondo mostrando con dati chiari come leggere statistiche globali con maggiore realismo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Steve Jobs",
+    "author": "Walter Isaacson",
+    "year": 2011,
+    "pages": 656,
+    "genres": [
+      "biografia",
+      "tech"
+    ],
+    "language": "it",
+    "synopsis_it": "Biografia dettagliata e priva di sconti sul fondatore di Apple, raccontato tra ossessione maniacale per il design, carattere difficile e svolta del personal computing.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Shoe Dog - L'arte della vittoria",
+    "author": "Phil Knight",
+    "year": 2016,
+    "pages": 400,
+    "genres": [
+      "biografia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Il racconto sincero, pieno di imprevisti e rischi finanziari, degli inizi disordinati con cui il fondatore ha trasformato la vendita di scarpe dal bagagliaio in Nike.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Leonardo da Vinci",
+    "author": "Walter Isaacson",
+    "year": 2017,
+    "pages": 624,
+    "genres": [
+      "biografia",
+      "storico"
+    ],
+    "language": "it",
+    "synopsis_it": "Ricostruisce la curiosità inesauribile dei taccuini di Leonardo mostrando come l'intreccio continuo tra arte, anatomia, ingegneria e osservazione alimentasse il suo genio.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Zero to One",
+    "author": "Peter Thiel",
+    "year": 2014,
+    "pages": 224,
+    "genres": [
+      "saggistica",
+      "tech"
+    ],
+    "language": "it",
+    "synopsis_it": "Saggio provocatorio sulle startup tecnologiche: invece di copiare ciò che esiste, l'innovazione autentica cerca idee nuove e vantaggi duraturi difficili da replicare.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Tre uomini in barca",
+    "author": "Jerome K. Jerome",
+    "year": 1889,
+    "pages": 224,
+    "genres": [
+      "comico",
+      "avventura"
+    ],
+    "language": "it",
+    "synopsis_it": "Tre amici londinesi e il cane Montmorency risalgono il Tamigi per una vacanza rilassante che si trasforma in una irresistibile serie di contrattempi ironici.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La zia Mame",
+    "author": "Patrick Dennis",
+    "year": 1955,
+    "pages": 368,
+    "genres": [
+      "comico",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Un orfano di dieci anni va a vivere con la zia eccentrica e anticonformista nella New York tra gli anni venti e quaranta tra feste folli e viaggi assurdi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Le cosmicomiche",
+    "author": "Italo Calvino",
+    "year": 1965,
+    "pages": 192,
+    "genres": [
+      "comico",
+      "sci-fi",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Il narratore Qfwfq racconta con umorismo poetico e assurdo l'origine della Luna, dei colori e dei dinosauri come se fossero piccoli episodi di vita di provincia.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Zio Petros e la congettura di Goldbach",
+    "author": "Apostolos Doxiadis",
+    "year": 1992,
+    "pages": 192,
+    "genres": [
+      "narrativa",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Un giovane nipote scopre che l'eccentrico zio isolato ha dedicato l'intera vita al tentativo solitario di dimostrare uno dei più celebri enigmi matematici.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Flatlandia e Sferlandia",
+    "author": "Ian Stewart",
+    "year": 2001,
+    "pages": 288,
+    "genres": [
+      "sci-fi",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Un viaggio moderno tra geometria, dimensioni superiori e cosmologia raccontato con spirito ironico e chiaro come seguito ideale della celebre Flatlandia.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Ender's Game - Il gioco di Ender",
+    "author": "Orson Scott Card",
+    "year": 1985,
+    "pages": 352,
+    "genres": [
+      "sci-fi",
+      "strategia"
+    ],
+    "language": "it",
+    "synopsis_it": "Un bambino dotato di eccezionale acume tattico viene addestrato in una scuola orbitale tramite simulazioni sempre più dure per preparare la difesa della Terra.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Snow Crash",
+    "author": "Neal Stephenson",
+    "year": 1992,
+    "pages": 480,
+    "genres": [
+      "sci-fi",
+      "cyberpunk",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Un fattorino di pizza e hacker freelance indaga su un misterioso virus informatico che colpisce sia gli utenti nel Metaverso sia la mente umana.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Stazione Undici",
+    "author": "Emily St. John Mandel",
+    "year": 2014,
+    "pages": 352,
+    "genres": [
+      "sci-fi",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Dopo una pandemia che azzera l'elettricità globale, una compagnia itinerante di musicisti e attori viaggia tra piccoli insediamenti custodendo arte e memoria.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il ritratto di Dorian Gray",
+    "author": "Oscar Wilde",
+    "year": 1890,
+    "pages": 256,
+    "genres": [
+      "narrativa",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Un giovane affascinante esprime il desiderio che il proprio dipinto invecchi al suo posto, scivolando lentamente nell'edonismo cinico mentre la tela rivela la sua corruzione.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Dracula",
+    "author": "Bram Stoker",
+    "year": 1897,
+    "pages": 464,
+    "genres": [
+      "horror",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Attraverso diari, lettere e ritagli di giornale, un gruppo di amici scopre l'arrivo silenzioso a Londra del conte vampiro proveniente dalla Transilvania.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Frankenstein",
+    "author": "Mary Shelley",
+    "year": 1818,
+    "pages": 256,
+    "genres": [
+      "horror",
+      "sci-fi",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Uno scienziato ambizioso riesce a infondere la vita nella materia inanimata, rifiutando però subito la propria creatura intelligente e condannandola alla solitudine.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il conte Zero",
+    "author": "William Gibson",
+    "year": 1986,
+    "pages": 320,
+    "genres": [
+      "sci-fi",
+      "cyberpunk"
+    ],
+    "language": "it",
+    "synopsis_it": "Nel futuro dominato dalle megacorporazioni, tre storie parallele tra mercenari, mercanti d'arte e hacker si incrociano attorno a un'intelligenza artificiale risvegliata.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Sapiens. Da animali a dèi",
+    "author": "Yuval Noah Harari",
+    "year": 2011,
+    "pages": 544,
+    "genres": [
+      "storico",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Sintesi divulgativa della storia dell'umanità dalle prime bande di cacciatori-raccoglitori fino alla rivoluzione agricola, scientifica e digitale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Le armi della persuasione",
+    "author": "Robert B. Cialdini",
+    "year": 1984,
+    "pages": 336,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Analizza i sei principi psicologici chiave — reciprocità, coerenza, riprova sociale, simpatia, autorità e scarsità — che guidano il nostro dire sì.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Range - Perché i generalisti trionfano",
+    "author": "David Epstein",
+    "year": 2019,
+    "pages": 368,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Dimostra con casi nello sport, nella scienza e nell'arte perché esplorare campi diversi prima di specializzarsi aiuti a risolvere problemi complessi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Grit - Grinta",
+    "author": "Angela Duckworth",
+    "year": 2016,
+    "pages": 352,
+    "genres": [
+      "psicologia",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Spiega come la combinazione di passione durevole e perseveranza conti spesso più del talento grezzo nel raggiungere traguardi impegnativi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Ultralearning",
+    "author": "Scott Young",
+    "year": 2019,
+    "pages": 304,
+    "genres": [
+      "saggistica",
+      "psicologia"
+    ],
+    "language": "it",
+    "synopsis_it": "Un metodo concreto per progettare percorsi di apprendimento intensivo e autonomo basato su pratica diretta, feedback rapido e verifica reale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "The Mom Test",
+    "author": "Rob Fitzpatrick",
+    "year": 2013,
+    "pages": 144,
+    "genres": [
+      "saggistica",
+      "tech"
+    ],
+    "language": "it",
+    "synopsis_it": "Guida rapida e divertente su come intervistare utenti e clienti senza ricevere falsi complimenti, facendo domande sul comportamento passato reale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Clean Architecture",
+    "author": "Robert C. Martin",
+    "year": 2017,
+    "pages": 432,
+    "genres": [
+      "tech",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Approfondisce come separare regole di business, interfacce e database affinché un software resti modificabile e testabile nel lungo periodo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Database Internals",
+    "author": "Alex Petrov",
+    "year": 2019,
+    "pages": 376,
+    "genres": [
+      "tech",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Descrive in modo concreto come funzionano B-tree, LSM-tree, pagine disco e consenso distribuito sotto la scocca dei database moderni.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il piccolo principe",
+    "author": "Antoine de Saint-Exupéry",
+    "year": 1943,
+    "pages": 112,
+    "genres": [
+      "narrativa",
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Un pilota precipitato nel deserto incontra un bambino venuto da un minuscolo asteroide che con domande semplici mette a nudo le stranezze degli adulti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Lo zen e l'arte della manutenzione della motocicletta",
+    "author": "Robert M. Pirsig",
+    "year": 1974,
+    "pages": 464,
+    "genres": [
+      "filosofia",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Durante un viaggio in moto attraverso gli Stati Uniti con il figlio, il narratore indaga il concetto di qualità intrecciando pensiero razionale e cura artigianale.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La brevità della vita",
+    "author": "Seneca",
+    "year": 49,
+    "pages": 96,
+    "genres": [
+      "filosofia"
+    ],
+    "language": "it",
+    "synopsis_it": "Breve e incisivo testo stoico che ricorda come la vita sia abbastanza lunga se smettiamo di sprecarla tra distrazioni e rinvii infiniti.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La sottile arte di fare quello che c***o ti pare",
+    "author": "Mark Manson",
+    "year": 2016,
+    "pages": 224,
+    "genres": [
+      "psicologia",
+      "comico",
+      "saggistica"
+    ],
+    "language": "it",
+    "synopsis_it": "Saggio ironico e diretto che smonta l'ossessione per la positività forzata e invita a scegliere consapevolmente poche battaglie che valgano davvero.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il club delle 5 del mattino",
+    "author": "Robin Sharma",
+    "year": 2018,
+    "pages": 368,
+    "genres": [
+      "saggistica",
+      "psicologia"
+    ],
+    "language": "it",
+    "synopsis_it": "Racconto pratico sull'importanza di proteggere la prima ora della giornata tra movimento, riflessione silenziosa e studio mirato prima delle notifiche.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Ristorante al termine dell'Universo",
+    "author": "Douglas Adams",
+    "year": 1980,
+    "pages": 240,
+    "genres": [
+      "umoristico",
+      "comico",
+      "sci-fi"
+    ],
+    "language": "it",
+    "synopsis_it": "Arthur Dent e la scalcinata ciurma dell'astronave Cuore d'Oro fuggono da burocrati galattici e navi esplosive fino al locale più assurdo mai costruito, dove si cena osservando la fine dell'universo.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La vita, l'universo e tutto quanto",
+    "author": "Douglas Adams",
+    "year": 1982,
+    "pages": 224,
+    "genres": [
+      "umoristico",
+      "comico",
+      "sci-fi"
+    ],
+    "language": "it",
+    "synopsis_it": "Catapultati fuori dalla preistoria attraverso un varco temporale, Arthur e Ford devono sventare una guerra intergalattica decisamente ridicola legata al gioco del cricket.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il colore della magia",
+    "author": "Terry Pratchett",
+    "year": 1983,
+    "pages": 256,
+    "genres": [
+      "umoristico",
+      "comico",
+      "fantasy"
+    ],
+    "language": "it",
+    "synopsis_it": "Sul piatto Mondo Disco sorretto da quattro elefanti e una tartaruga, il mago incapace Scuotivento fa da guida al primo turista della storia tra dragoni, locande e guai assurdi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Morty l'apprendista",
+    "author": "Terry Pratchett",
+    "year": 1987,
+    "pages": 288,
+    "genres": [
+      "umoristico",
+      "comico",
+      "fantasy"
+    ],
+    "language": "it",
+    "synopsis_it": "Un ragazzo distratto e troppo alto viene assunto come apprendista dalla Morte in persona, ma manda in tilt il destino di un intero regno quando decide di risparmiare una principessa.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La compagnia dei celestini",
+    "author": "Stefano Benni",
+    "year": 1992,
+    "pages": 288,
+    "genres": [
+      "umoristico",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Tre orfanelli scatenati scappano dall'orfanotrofio per partecipare al campionato mondiale di pallastrada tra suore tifose, allenatori strampalati e cronache irresistibili.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Bar Sport",
+    "author": "Stefano Benni",
+    "year": 1976,
+    "pages": 160,
+    "genres": [
+      "umoristico",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Una galleria irresistibile di personaggi di provincia italiani — il tecnico del totocalcio, la Luisona, il playboy del flipper — raccontata con un'ironia fulminante.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Grazie, Jeeves!",
+    "author": "P.G. Wodehouse",
+    "year": 1934,
+    "pages": 288,
+    "genres": [
+      "umoristico",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "L'aristocratico pasticcione Bertie Wooster si ficca in una sequela di equivoci matrimoniali e musi lunghi salvandosi ogni volta grazie al geniale e imperturbabile maggiordomo Jeeves.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "La mia famiglia e altri animali",
+    "author": "Gerald Durrell",
+    "year": 1956,
+    "pages": 336,
+    "genres": [
+      "umoristico",
+      "comico",
+      "biografia"
+    ],
+    "language": "it",
+    "synopsis_it": "Il racconto esilarante dell'infanzia dell'autore sull'isola di Corfù tra scorpioni in scatola, cani invadenti, fratelli eccentrici e una madre perennemente paziente.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Notizie da un'isoletta",
+    "author": "Bill Bryson",
+    "year": 1995,
+    "pages": 352,
+    "genres": [
+      "umoristico",
+      "comico",
+      "biografia"
+    ],
+    "language": "it",
+    "synopsis_it": "Lo scrittore americano percorre in treno tutta la Gran Bretagna annotando con affetto e humour secco manie locali, pub piovosi e segnaletica impossibile.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Nudo e crudo",
+    "author": "David Sedaris",
+    "year": 2004,
+    "pages": 272,
+    "genres": [
+      "umoristico",
+      "comico",
+      "biografia"
+    ],
+    "language": "it",
+    "synopsis_it": "Raccolta di saggi autobiografici tagliati col sorriso sull'imparare il francese a Parigi, sopravvivere alla famiglia e affrontare piccole figuracce quotidiane.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "In un paese bruciato dal sole",
+    "author": "Bill Bryson",
+    "year": 2000,
+    "pages": 384,
+    "genres": [
+      "umoristico",
+      "comico",
+      "biografia"
+    ],
+    "language": "it",
+    "synopsis_it": "Diario ironico di un lungo viaggio in Australia tra deserti infiniti, fauna improbabile e l'entusiasmo travolgente di un autore sempre pronto a perdersi.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Favole al telefono",
+    "author": "Gianni Rodari",
+    "year": 1962,
+    "pages": 192,
+    "genres": [
+      "umoristico",
+      "comico",
+      "narrativa"
+    ],
+    "language": "it",
+    "synopsis_it": "Un padre rappresentante di commercio racconta ogni sera al telefono una breve storia buffa, inventiva e giocosa alla figlia prima della buonanotte.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Il diario di Bridget Jones",
+    "author": "Helen Fielding",
+    "year": 1996,
+    "pages": 336,
+    "genres": [
+      "umoristico",
+      "comico",
+      "romantico"
+    ],
+    "language": "it",
+    "synopsis_it": "Tra buoni propositi falliti il 2 gennaio, calorie contate male e imbarazzanti cene tra amici, Bridget affronta con autoironia la vita da trentenne londinese.",
+    "synopsis_lang": "it"
+  },
+  {
+    "title": "Ma è vero? Manuale di buonsenso",
+    "author": "Achille Campanile",
+    "year": 1957,
+    "pages": 224,
+    "genres": [
+      "umoristico",
+      "comico"
+    ],
+    "language": "it",
+    "synopsis_it": "Storie surreali, paradossi linguistici e sketch brevi che rovesciano con eleganza e comicità leggera i luoghi comuni della vita quotidiana.",
+    "synopsis_lang": "it"
+  }
+]

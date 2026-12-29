@@ -1,0 +1,38 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "cucina_mediterranea",
+  "domain": "cucina",
+  "name": "Mediorientale / Mediterranea",
+  "description": "Hummus, yogurt greco, verdure arrosto e spezie.",
+  "version": "1.0.0",
+  "tags": [
+    "cucina"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "title": "Hummus di ceci classico",
+      "prep_min": 25
+    },
+    {
+      "title": "Bowl greca con feta e olive",
+      "prep_min": 25
+    },
+    {
+      "title": "Couscous verdure e ceci",
+      "prep_min": 25
+    },
+    {
+      "title": "Shakshuka di uova e pomodoro",
+      "prep_min": 25
+    },
+    {
+      "title": "Polpette speziate al forno",
+      "prep_min": 25
+    },
+    {
+      "title": "Pita farcita con tzatziki",
+      "prep_min": 25
+    }
+  ]
+}

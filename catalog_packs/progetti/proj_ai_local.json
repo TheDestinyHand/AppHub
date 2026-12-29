@@ -1,0 +1,29 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "proj_ai_local",
+  "domain": "progetti",
+  "name": "AI Locale & Workflow",
+  "description": "Pipeline llama.cpp, RAG leggero, prompt strutturati.",
+  "version": "1.0.0",
+  "tags": [
+    "llama.cpp",
+    "gguf",
+    "vram"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "scope_hints": "Pipeline llama.cpp, RAG leggero, prompt strutturati.",
+      "hardware_keywords": [
+        "llama.cpp",
+        "gguf",
+        "vram"
+      ],
+      "typical_mvp_hours": 6,
+      "common_risks": [
+        "VRAM insufficiente",
+        "latenza cold-start"
+      ]
+    }
+  ]
+}

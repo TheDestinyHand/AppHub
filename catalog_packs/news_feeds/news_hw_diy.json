@@ -1,0 +1,23 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "news_hw_diy",
+  "domain": "news_feeds",
+  "name": "Hardware & Fai-da-te",
+  "description": "Elettronica, Raspberry Pi, stampa 3D, riparazione e self-hosting.",
+  "version": "1.0.0",
+  "tags": [
+    "diy",
+    "elettronica"
+  ],
+  "polling_tier": "weekly",
+  "items": [
+    {
+      "name": "Hackaday",
+      "url": "https://hackaday.com/blog/feed/"
+    },
+    {
+      "name": "CNX Software",
+      "url": "https://www.cnx-software.com/feed/"
+    }
+  ]
+}

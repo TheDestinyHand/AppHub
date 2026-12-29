@@ -1,0 +1,27 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "news_cyber",
+  "domain": "news_feeds",
+  "name": "Cybersecurity",
+  "description": "Sicurezza informatica, vulnerabilità, privacy e crittografia.",
+  "version": "1.0.0",
+  "tags": [
+    "security",
+    "privacy"
+  ],
+  "polling_tier": "daily",
+  "items": [
+    {
+      "name": "Krebs on Security",
+      "url": "https://krebsonsecurity.com/feed/"
+    },
+    {
+      "name": "Schneier on Security",
+      "url": "https://www.schneier.com/feed/atom/"
+    },
+    {
+      "name": "The Hacker News",
+      "url": "https://feeds.feedburner.com/TheHackersNews"
+    }
+  ]
+}

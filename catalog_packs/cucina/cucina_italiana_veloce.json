@@ -1,0 +1,38 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "cucina_italiana_veloce",
+  "domain": "cucina",
+  "name": "Italiana veloce",
+  "description": "Primi e secondi quotidiani sotto i 25 minuti.",
+  "version": "1.0.0",
+  "tags": [
+    "cucina"
+  ],
+  "polling_tier": "manual",
+  "items": [
+    {
+      "title": "Pasta aglio, olio e peperoncino",
+      "prep_min": 25
+    },
+    {
+      "title": "Pasta ricotta e pepe nero",
+      "prep_min": 25
+    },
+    {
+      "title": "Frittata alle erbe in padella",
+      "prep_min": 25
+    },
+    {
+      "title": "Bruschette pomodoro e basilico",
+      "prep_min": 25
+    },
+    {
+      "title": "Petto di pollo al limone",
+      "prep_min": 25
+    },
+    {
+      "title": "Riso olio e parmigiano",
+      "prep_min": 25
+    }
+  ]
+}

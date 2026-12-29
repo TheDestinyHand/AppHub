@@ -1,0 +1,11 @@
+{
+  "id": "benchmark_ai",
+  "name": "Benchmark AI",
+  "description": "Analisi prestazioni LLM locali (prefill/decode t/s), tag driver e dataset CSV.",
+  "icon": "▲",
+  "version": "1.0.0",
+  "enabled": true,
+  "season_status": "active",
+  "home_summary_endpoint": "/api/p/benchmark_ai/summary",
+  "db_name": "benchmark_ai.db"
+}

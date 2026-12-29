@@ -1,0 +1,32 @@
+{
+  "format": "apphub_blueprint_gallery_v1",
+  "blueprints": [
+    {
+      "format": "apphub_blueprint_v1",
+      "name": "Sviluppatore essenziale",
+      "description": "Dashboard modulare compatta, focus su progetti, benchmark LLM e feed Dev/AI.",
+      "appearance": { "style": "modular", "theme": "dark", "accent": "signal_blue", "font_family": "sans", "density": "compact", "ai_tone": "asciutto" },
+      "plugins": { "morning_ai": "active", "github_portfolio": "active", "benchmark_ai": "active", "data_lab": "active" },
+      "pack_ids": ["news_ai_hw", "news_dev_oss", "proj_python_cli"],
+      "rules": [{ "id": "solo_lettura_llm", "enabled": true }]
+    },
+    {
+      "format": "apphub_blueprint_v1",
+      "name": "Casa, cucina e spesa",
+      "description": "Stile caldo chiaro, gestione ricettario, spese mensili, meteo e manutenzione.",
+      "appearance": { "style": "paper", "theme": "light", "accent": "terracotta", "font_family": "serif", "density": "balanced", "ai_tone": "calmo" },
+      "plugins": { "cucina_dispensa": "active", "spese_budget": "active", "meteo_outfit": "active", "manutenzione_casa_auto": "active" },
+      "pack_ids": ["cucina_italiana_veloce", "cucina_svuotafrigo"],
+      "rules": [{ "id": "budget_alto", "enabled": true }, { "id": "meteo_pioggia", "enabled": true }]
+    },
+    {
+      "format": "apphub_blueprint_v1",
+      "name": "Minimal offline Zero-IA",
+      "description": "Pensato per smartphone e batteria scarica: zero modelli, massima rapidità.",
+      "appearance": { "style": "graphite", "theme": "dark", "accent": "mono", "font_family": "sans", "density": "compact", "ai_tone": "asciutto" },
+      "plugins": { "morning_ai": "active", "calendario_agenda": "active", "libri": "active" },
+      "pack_ids": ["news_italia_tech"],
+      "rules": [{ "id": "solo_lettura_llm", "enabled": true }]
+    }
+  ]
+}

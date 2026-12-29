@@ -1,0 +1,11 @@
+{
+  "id": "libri",
+  "name": "Libri & Lettura",
+  "description": "Libreria virtuale, progresso pagine, citazioni, obiettivo annuale e suggeritore su voglia del momento.",
+  "icon": "▤",
+  "version": "1.0.0",
+  "enabled": true,
+  "season_status": "active",
+  "home_summary_endpoint": "/api/p/libri/summary",
+  "db_name": "libri.db"
+}

@@ -1,0 +1,24 @@
+{
+  "format": "apphub_pack_v1",
+  "pack_id": "news_gaming_indie",
+  "domain": "news_feeds",
+  "name": "Gaming & Indie Dev",
+  "description": "Motori open source, game design 2D/3D e sviluppo indie.",
+  "version": "1.0.0",
+  "tags": [
+    "gaming",
+    "godot",
+    "indie"
+  ],
+  "polling_tier": "weekly",
+  "items": [
+    {
+      "name": "Godot Engine Blog",
+      "url": "https://godotengine.org/rss.xml"
+    },
+    {
+      "name": "Game Developer",
+      "url": "https://www.gamedeveloper.com/rss.xml"
+    }
+  ]
+}

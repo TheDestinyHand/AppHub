@@ -25,7 +25,20 @@ import morning_core as mc
 import morning_llm
 
 WIN_NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-CONFIG_PATH = mc.BASE_DIR / "config.json"
+
+
+def _active_config_path() -> Path:
+    """Risolve sempre config.json dalla data-dir attiva (con fallback compatibile PC)."""
+    cand = mc.CONFIG_PATH
+    if cand.is_file():
+        return cand
+    data_cfg = mc.DATA_DIR / "config.json"
+    if data_cfg.is_file() or mc.DATA_DIR != (mc.BASE_DIR / "data"):
+        return data_cfg
+    base_cfg = mc.BASE_DIR / "config.json"
+    if base_cfg.is_file():
+        return base_cfg
+    return data_cfg
 
 WEIGHT_LABELS = {
     1: "Leggerissimo",
@@ -215,7 +228,15 @@ def _wmo_info(code: int | None) -> tuple[str, str]:
 
 
 def _save_location_to_config(name: str, lat: float, lon: float, tz: str = "auto") -> dict[str, Any]:
-    cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    cfg_path = _active_config_path()
+    cfg_path.parent.mkdir(parents=True, exist_ok=True)
+    if cfg_path.is_file():
+        raw_prev = cfg_path.read_text(encoding="utf-8")
+        cfg = json.loads(raw_prev) if raw_prev.strip() else {}
+        bak = cfg_path.with_suffix(".json.bak")
+        bak.write_text(raw_prev, encoding="utf-8")
+    else:
+        cfg = {}
     old = dict(cfg.get("meteo") or {})
     old["location_name"] = name
     old["lat"] = round(float(lat), 5)
@@ -223,11 +244,9 @@ def _save_location_to_config(name: str, lat: float, lon: float, tz: str = "auto"
     old["timezone"] = tz or "auto"
     old.setdefault("cache_ttl_min", 30)
     cfg["meteo"] = old
-    bak = CONFIG_PATH.with_suffix(".json.bak")
-    bak.write_text(CONFIG_PATH.read_text(encoding="utf-8"), encoding="utf-8")
-    tmp = CONFIG_PATH.with_suffix(".json.tmp")
+    tmp = cfg_path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(CONFIG_PATH)
+    tmp.replace(cfg_path)
     return old
 
 

@@ -44,6 +44,10 @@ def set_runtime_paths(data_dir: str | Path | None = None, config_path: str | Pat
             (DATA_DIR / sub).mkdir(parents=True, exist_ok=True)
     if config_path:
         CONFIG_PATH = Path(config_path).resolve()
+    elif data_dir:
+        cand = DATA_DIR / "config.json"
+        if cand.is_file() or DATA_DIR != (BASE_DIR / "data"):
+            CONFIG_PATH = cand.resolve()
 
 # ---------------------------------------------------------------------------
 # Costanti schema scheda unificato

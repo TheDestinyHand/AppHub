@@ -246,6 +246,9 @@ def run(ctx) -> list[dict[str, Any]]:
         {"id": "m4", "label": "M4 — Checkpoint finale e briciola per domani", "time": "30 min"},
     ]
 
+    p_no_title, p_no_azione, p_no_url = _pick_piatto_project(ctx.conn, seed + 1)
+    p_ca_title, p_ca_azione, p_ca_url = _pick_piatto_project(ctx.conn, seed + 2)
+
     variants = {
         "scarico": {
             "budget_total": b_sc["total"],
@@ -255,17 +258,17 @@ def run(ctx) -> list[dict[str, Any]]:
         },
         "normale": {
             "budget_total": b_no["total"],
-            "piatto": _slot(lead_project, lead_azione, b_no["piatto"], milestones=base_milestones[:3], checkpoint="Verifica il test principale prima di chiudere.", url=lead_url),
-            "contorno": _pick_contorno(ctx.conn, b_no["contorno"], seed),
-            "dessert": _pick_dessert(ctx.conn, b_no["dessert"], seed),
+            "piatto": _slot(p_no_title, p_no_azione, b_no["piatto"], milestones=base_milestones[:3], checkpoint="Verifica il test principale prima di chiudere.", url=p_no_url),
+            "contorno": _pick_contorno(ctx.conn, b_no["contorno"], seed + 1),
+            "dessert": _pick_dessert(ctx.conn, b_no["dessert"], seed + 1),
             "bonus": _pick_bonus(ctx.conn, b_no.get("bonus", "20–30 min"), seed),
         },
         "carico": {
             "budget_total": b_ca["total"],
-            "piatto": _slot(lead_project, lead_azione, b_ca["piatto"], milestones=base_milestones, checkpoint=f"Lascia {lead_project[:40]} in stato eseguibile con backup/briciola.", url=lead_url),
-            "contorno": _pick_contorno(ctx.conn, b_ca["contorno"], seed),
-            "dessert": _pick_dessert(ctx.conn, b_ca["dessert"], seed),
-            "bonus": _pick_bonus(ctx.conn, b_ca.get("bonus", "30–45 min"), seed),
+            "piatto": _slot(p_ca_title, p_ca_azione, b_ca["piatto"], milestones=base_milestones, checkpoint=f"Lascia {p_ca_title[:40]} in stato eseguibile con backup/briciola.", url=p_ca_url),
+            "contorno": _pick_contorno(ctx.conn, b_ca["contorno"], seed + 2),
+            "dessert": _pick_dessert(ctx.conn, b_ca["dessert"], seed + 2),
+            "bonus": _pick_bonus(ctx.conn, b_ca.get("bonus", "30–45 min"), seed + 1),
         },
     }
 

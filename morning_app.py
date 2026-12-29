@@ -2005,6 +2005,46 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, {"events": morning_plugins.recent_events(cfg, et, limit=25)})
                 return
 
+            if path == "/api/v1/news/sources-catalog":
+                feeds_dir = mc.BASE_DIR / "catalog_packs" / "news_feeds"
+                categories: list[dict[str, Any]] = []
+                if feeds_dir.is_dir():
+                    for fp in sorted(feeds_dir.glob("*.json")):
+                        try:
+                            pk = json.loads(fp.read_text(encoding="utf-8"))
+                            items_cat = []
+                            for it in (pk.get("items") or []):
+                                u = str(it.get("url") or "").strip()
+                                if not u:
+                                    continue
+                                items_cat.append({
+                                    "name": str(it.get("name") or u),
+                                    "url": u,
+                                    "installed": mc.is_feed_in_config(cfg, u),
+                                })
+                            if items_cat:
+                                categories.append({
+                                    "pack_id": str(pk.get("pack_id") or fp.stem),
+                                    "name": str(pk.get("name") or fp.stem),
+                                    "description": str(pk.get("description") or ""),
+                                    "items": items_cat,
+                                })
+                        except Exception:
+                            pass
+                # Eventuali feed manuali in config.json non presenti nei pack
+                known_urls = {it["url"].lower() for c in categories for it in c["items"]}
+                custom_items = []
+                for grp_val in (cfg.get("feeds") or {}).values():
+                    for f in (grp_val.get("rss") or []):
+                        fu = str(f.get("url") or "").strip()
+                        if fu and fu.lower() not in known_urls:
+                            custom_items.append({"name": str(f.get("name") or fu), "url": fu, "installed": True})
+                            known_urls.add(fu.lower())
+                if custom_items:
+                    categories.append({"pack_id": "custom", "name": "Fonti personalizzate", "description": "Feed già salvati nella tua configurazione.", "items": custom_items})
+                self._send_json(HTTPStatus.OK, {"ok": True, "categories": categories})
+                return
+
             if path.startswith("/api/v1/news/") and not path.endswith("/action") and not path.endswith("/translate"):
                 nid = path.split("/")[-1]
                 conn = mc.connect_db(cfg)
@@ -2954,6 +2994,39 @@ def make_handler(state: AppState):
                     "deepen_status": "done",
                     "full_translation_it": out,
                 })
+                return
+
+            if path == "/api/v1/news/sources-toggle":
+                url = str(body.get("url") or "").strip()
+                name = str(body.get("name") or url).strip()
+                action = str(body.get("action") or "toggle").strip().lower()
+                if not url:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "url_required"})
+                    return
+                try:
+                    currently = mc.is_feed_in_config(cfg, url)
+                    want_add = (action == "add") or (action == "toggle" and not currently)
+                    if want_add:
+                        # Scegli un gruppo valido esistente in config.json -> feeds
+                        feeds_dict = cfg.get("feeds") or {}
+                        target_grp = next(iter(feeds_dict.keys()), "dev_build")
+                        if "news" in feeds_dict:
+                            target_grp = "news"
+                        elif "ai_hw" in feeds_dict:
+                            target_grp = "ai_hw"
+                        if target_grp not in feeds_dict:
+                            cfg.setdefault("feeds", {})[target_grp] = {"rss": []}
+                            mc.save_config_with_backup(cfg, mc.CONFIG_PATH)
+                        res = mc.add_feed_to_config(target_grp, name, url, mc.CONFIG_PATH)
+                        installed = True
+                    else:
+                        res = mc.remove_feed_from_config(url, mc.CONFIG_PATH)
+                        installed = False
+                    # Ricarica cfg in memoria
+                    state.cfg = mc.load_config(mc.CONFIG_PATH)
+                    self._send_json(HTTPStatus.OK, {"ok": True, "installed": installed, "url": url, "detail": res})
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
                 return
 
             if path == "/api/v1/news/summarize-pending":
@@ -4794,7 +4867,7 @@ def main() -> None:
             mc.set_runtime_paths(config_path=cand, data_dir=data_dir)
     state = AppState(mc.CONFIG_PATH)
     _setup_headless_stdio(state.cfg)
-    host = args.host or state.cfg.get("app", {}).get("bind_host", "0.0.0.0")
+    host = args.host or state.cfg.get("server_host") or state.cfg.get("app", {}).get("bind_host", "0.0.0.0")
     port = int(args.port or state.cfg.get("app", {}).get("port", 8765))
 
     server = ThreadingHTTPServer((host, port), make_handler(state))

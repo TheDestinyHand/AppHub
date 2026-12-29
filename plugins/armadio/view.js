@@ -38,9 +38,15 @@ export function mount(container, host) {
     render();
   }
   if (host.setHeaderAction) {
-    host.setHeaderAction(`<button type="button" class="btn sm primary" id="arHdrAdd">+ Aggiungi capo</button>`);
+    const cmode = localStorage.getItem("apphub_compute_mode") || "best";
+    const studioBtn = cmode !== "algo_only"
+      ? `<button type="button" class="btn sm ghost" id="arHdrStudio" title="Funzioni LLM / Vision">Armadio Studio ↗</button>`
+      : "";
+    host.setHeaderAction(`<div style="display:flex;gap:6px;align-items:center;">${studioBtn}<button type="button" class="btn sm primary" id="arHdrAdd">+ Aggiungi capo</button></div>`);
     const ha = document.getElementById("arHdrAdd");
     if (ha) ha.onclick = () => setTab("aggiungi", false);
+    const hs = document.getElementById("arHdrStudio");
+    if (hs) hs.onclick = () => setTab("outfit", false);
   }
   if (host.registerTabHandler) host.registerTabHandler(async (tabId) => setTab(tabId, true));
   if (host.syncTabUrl) host.syncTabUrl(st.tab, true);

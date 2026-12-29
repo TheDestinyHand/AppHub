@@ -34,6 +34,29 @@ export async function mount(container, host) {
     loadError: "",
   };
 
+  function shortLoc(s) {
+    return String(s || "").split(",")[0].trim() || String(s || "");
+  }
+
+  function todayItalianLabel() {
+    try {
+      const s = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    } catch (_) {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  function formatDayLabel(isoDate) {
+    try {
+      const d = new Date(`${isoDate}T12:00:00`);
+      const s = d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    } catch (_) {
+      return isoDate;
+    }
+  }
+
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -192,9 +215,10 @@ export async function mount(container, host) {
           <div style="display:flex;align-items:center;gap:10px;">
             <span style="color:var(--accent-text);">${iconSvg(today.icon)}</span>
             <div>
-              <div style="font-weight:700;">${esc(fc.location_name)} ${fc.stale ? '<span class="badge warn">CACHE</span>' : ""}</div>
+              <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;">${esc(todayItalianLabel())}</div>
+              <div style="font-weight:700;">${esc(shortLoc(fc.location_name))} ${fc.stale ? '<span class="badge warn">CACHE</span>' : ""}</div>
               <div class="muted" style="font-size:12px;font-variant-numeric:tabular-nums;">
-                Adesso ${cur.temperature_2m ?? today.temp_max}°C · min ${today.temp_min}° / max ${today.temp_max}° · pioggia ${today.rain_prob_pct}% · vento ${today.wind_kmh} km/h
+                Adesso ${cur.temp_c ?? cur.temperature_2m ?? today.temp_max}°C · percep. ${cur.apparent_temp_c ?? cur.apparent_temperature ?? cur.temp_c ?? today.temp_max}° · min ${today.temp_min}° / max ${today.temp_max}° · pioggia ${today.rain_prob_pct}% · vento ${today.wind_kmh} km/h
               </div>
             </div>
           </div>
@@ -247,23 +271,33 @@ export async function mount(container, host) {
   function render7Giorni() {
     const days = (st.forecast && st.forecast.days) || [];
     if (!days.length) return `<div class="card muted">Imposta una località per vedere i prossimi 7 giorni.</div>`;
-    return days.map((d) => `
+    return days.map((d) => {
+      const pList = ["mattina", "pomeriggio", "sera"].map((k) => d.periods && d.periods[k]).filter(Boolean);
+      return `
       <details class="card" style="padding:10px 12px;">
-        <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;">
+        <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;flex-wrap:wrap;">
           <span style="display:flex;align-items:center;gap:8px;">
             ${iconSvg(d.icon)}
-            <strong style="font-variant-numeric:tabular-nums;">${esc(d.date)}</strong>
+            <strong style="font-variant-numeric:tabular-nums;">${esc(formatDayLabel(d.date))}</strong>
             <span class="muted" style="font-size:12px;">${esc(d.condition)}</span>
           </span>
           <span style="font-variant-numeric:tabular-nums;font-size:12.5px;">
             ${d.temp_min}° / <strong>${d.temp_max}°C</strong> · Δ${d.thermal_swing_c}° · pioggia ${d.rain_prob_pct}% · <span style="color:var(--accent-text);">${esc(d.day_outfit.weight_label)}</span>
           </span>
         </summary>
-        <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;">
-          ${renderComp(d.day_outfit.composition)}
-          <div class="muted" style="font-size:11.5px;margin-top:4px;">${esc(d.day_outfit.notes_it)}</div>
+        <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:grid;gap:8px;">
+          ${pList.length ? pList.map((p) => `
+            <div style="padding:6px 8px;border:1px solid var(--line);background:var(--bg-elevated);font-size:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="text-transform:uppercase;font-size:11px;letter-spacing:.04em;">${esc(p.period)}</strong>
+                <span style="font-variant-numeric:tabular-nums;"><strong>${p.temp_c}°C</strong> · percep. ${p.apparent_temp_c}° · pioggia ${p.rain_prob_pct}%</span>
+              </div>
+              <div class="muted" style="font-size:11.5px;margin-top:2px;">${esc(p.condition)} · <span style="color:var(--accent-text);">${esc(p.outfit ? p.outfit.weight_label : "")}</span></div>
+            </div>`).join("") : renderComp(d.day_outfit.composition)}
+          <div class="muted" style="font-size:11.5px;">${esc(d.day_outfit.notes_it)}</div>
         </div>
-      </details>`).join("");
+      </details>`;
+    }).join("");
   }
 
   function renderSpecchio() {
@@ -470,26 +504,37 @@ export async function mount(container, host) {
 
     const cur = (fc && fc.current) || {};
     const d0 = (fc && fc.days && fc.days[0]) || null;
-    const fasceHtml = d0 && Array.isArray(d0.periods) ? d0.periods.map((p) => {
+    const curTemp = cur.temp_c ?? cur.temperature_2m ?? (d0 ? d0.temp_max : "—");
+    const curAppTemp = cur.apparent_temp_c ?? cur.apparent_temperature ?? curTemp;
+    const curWind = cur.wind_kmh ?? cur.wind_speed_10m ?? 0;
+    const pObj = (d0 && d0.periods && !Array.isArray(d0.periods)) ? d0.periods : null;
+    const fasceArr = pObj ? ["mattina", "pomeriggio", "sera"].map((k) => pObj[k]).filter(Boolean) : [];
+    const fasceHtml = fasceArr.map((p) => {
       const o = p.outfit || {};
       return `
         <div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong>${esc(p.label)}</strong>
-            <span style="font-variant-numeric:tabular-nums;">${esc(p.temp_c)}°C · peso ${esc(o.weight_level || "—")}/5</span>
+            <strong style="text-transform:capitalize;">${esc(p.period || p.label)}</strong>
+            <span style="font-variant-numeric:tabular-nums;">${esc(p.temp_c)}°C · percep. ${esc(p.apparent_temp_c)}° · peso ${esc(o.weight_level || "—")}/5</span>
           </div>
-          <div class="muted" style="font-size:12px;margin-top:2px;">${esc((o.composition || []).join(" · ") || o.weight_label || "")}</div>
+          <div class="muted" style="font-size:12px;margin-top:2px;">${esc(p.condition || "")}${o.weight_label ? ` · ${esc(o.weight_label)}` : ""}</div>
         </div>`;
-    }).join("") : "";
+    }).join("");
 
     const daysHtml = st.showSaved7d && fc && Array.isArray(fc.days) ? `
-      <div style="margin-top:10px;border-top:var(--border);padding-top:8px;">
-        ${fc.days.map((d) => `
-          <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;">
-            <span>${esc(d.date)}</span>
-            <span>${esc(d.condition || "")}</span>
-            <span><strong>${esc(d.temp_min)}° / ${esc(d.temp_max)}°</strong> · ${esc(d.rain_prob_pct || 0)}%</span>
-          </div>`).join("")}
+      <div style="margin-top:10px;border-top:var(--border);padding-top:8px;display:grid;gap:6px;">
+        ${fc.days.map((d) => {
+          const dp = (d.periods && !Array.isArray(d.periods)) ? ["mattina", "pomeriggio", "sera"].map((k) => d.periods[k]).filter(Boolean) : [];
+          return `
+          <div style="border-bottom:1px solid var(--line);padding-bottom:6px;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;">
+              <strong>${esc(formatDayLabel(d.date))}</strong>
+              <span>${esc(d.condition || "")}</span>
+              <span><strong>${esc(d.temp_min)}° / ${esc(d.temp_max)}°</strong> · ${esc(d.rain_prob_pct || 0)}%</span>
+            </div>
+            ${dp.length ? `<div class="muted" style="font-size:11px;margin-top:3px;font-variant-numeric:tabular-nums;">${dp.map((x) => `${esc(x.period.slice(0,3))}: ${esc(x.temp_c)}°`).join(" · ")}</div>` : ""}
+          </div>`;
+        }).join("")}
       </div>` : "";
 
     return `
@@ -499,7 +544,7 @@ export async function mount(container, host) {
           <button type="button" class="btn sm ghost" id="moToggleAddLocBtn">${showAdd ? "Chiudi" : "+ Aggiungi luogo"}</button>
         </div>
         <select id="moSavedSelect" class="input" style="width:100%;">
-          ${locs.map((l) => `<option value="${l.id}" ${Number(l.id) === Number(curLoc.id) ? "selected" : ""}>${esc(l.name)}${l.country ? ` · ${esc(l.country)}` : ""}</option>`).join("")}
+          ${locs.map((l) => `<option value="${l.id}" ${Number(l.id) === Number(curLoc.id) ? "selected" : ""}>${esc(shortLoc(l.name))}</option>`).join("")}
         </select>
       </div>
       ${addBox}
@@ -507,14 +552,15 @@ export async function mount(container, host) {
         <div class="card" id="moSavedDetailCard">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
             <div>
-              <div style="font-size:16px;font-weight:800;">${esc(curLoc.name)}</div>
-              <div class="muted" style="font-size:12px;">${st.savedFcLoading ? `Caricamento meteo di ${esc(curLoc.name)}…` : (st.savedFcStale ? "Dati in cache" : (cur.condition || "—"))}</div>
+              <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;">${esc(todayItalianLabel())}</div>
+              <div style="font-size:16px;font-weight:800;">${esc(shortLoc(curLoc.name))}</div>
+              <div class="muted" style="font-size:12px;">${st.savedFcLoading ? `Caricamento meteo di ${esc(shortLoc(curLoc.name))}…` : (st.savedFcStale ? "Dati in cache" : (cur.condition || "—"))}</div>
             </div>
-            ${fc ? `<div style="font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;">${esc(cur.temp_c)}°C</div>` : ""}
+            ${fc ? `<div style="font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;">${esc(curTemp)}°C</div>` : ""}
           </div>
           ${fc ? `
             <div class="muted" style="font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums;">
-              Percepita ${esc(cur.apparent_temp_c)}° · Min/Max ${d0 ? `${esc(d0.temp_min)}°/${esc(d0.temp_max)}°` : "—"} · Pioggia ${d0 ? esc(d0.rain_prob_pct || 0) : 0}% · Vento ${esc(cur.wind_speed_10m || 0)} km/h
+              Percepita ${esc(curAppTemp)}° · Min/Max ${d0 ? `${esc(d0.temp_min)}°/${esc(d0.temp_max)}°` : "—"} · Pioggia ${d0 ? esc(d0.rain_prob_pct || 0) : 0}% · Vento ${esc(curWind)} km/h
             </div>
             <div style="margin-top:8px;">${fasceHtml}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">

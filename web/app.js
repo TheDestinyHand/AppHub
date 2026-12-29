@@ -651,7 +651,22 @@
     switchTab("news");
   });
 
+  function _todayItalianLabel() {
+    try {
+      const s = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    } catch (_) {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  function _shortLocName(name) {
+    return String(name || "").split(",")[0].trim() || String(name || "");
+  }
+
   async function renderOggiView() {
+    const dtEl = $("oggiDateBanner");
+    if (dtEl) dtEl.textContent = _todayItalianLabel();
     document.querySelectorAll("[data-oggi-energy]").forEach((b) => {
       b.classList.toggle("active", b.dataset.oggiEnergy === state.selectedEnergy);
     });
@@ -682,11 +697,11 @@
           mLine2.textContent = "Imposta località";
           if (mBadge) mBadge.textContent = "Configura →";
         } else if (ms.temp_c !== undefined) {
-          mLine1.textContent = `${ms.location_name}: ${ms.temp_c}°C (${ms.temp_min}°/${ms.temp_max}°)`;
+          mLine1.textContent = `${_shortLocName(ms.location_name)}: ${ms.temp_c}°C (${ms.temp_min}°/${ms.temp_max}°)`;
           mLine2.textContent = `${ms.condition} · pioggia ${ms.rain_prob_pct}%`;
           if (mBadge) mBadge.textContent = ms.weight_label || "Oggi";
         } else {
-          mLine1.textContent = ms.location_name || "Meteo & Outfit";
+          mLine1.textContent = _shortLocName(ms.location_name) || "Meteo & Outfit";
           mLine2.textContent = ms.summary || "Non disponibile offline";
         }
       } catch (_) {
@@ -841,6 +856,16 @@
         </div>
       </div>
       <div class="panel">
+        <h3>Modalità motori (Algoritmo vs LLM)</h3>
+        <div class="muted" style="font-size:12px;margin-bottom:8px;">Scegli se mostrare solo funzioni algoritmiche veloci, solo LLM locale, oppure il meglio per ogni azione nascondendo automaticamente l'alternativa scartata.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="gsComputeModeRow">
+          ${[["algo_only", "Solo algoritmo"], ["llm_only", "Solo LLM"], ["best", "Il meglio per ogni azione"]].map(([val, lbl]) => {
+            const cur = localStorage.getItem("apphub_compute_mode") || "best";
+            return `<button type="button" class="btn sm ${cur === val ? "primary" : ""}" data-gs-cmode="${val}">${lbl}</button>`;
+          }).join("")}
+        </div>
+      </div>
+      <div class="panel">
         <h3>Motore AI &amp; Dispositivo Android</h3>
         <div id="gsAiEnv" class="muted" style="font-size:12px;margin-bottom:8px;font-variant-numeric:tabular-nums;">Caricamento configurazione…</div>
         <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
@@ -956,6 +981,16 @@
       if (window.MorningAppearance) window.MorningAppearance.reset();
       openGlobalSettings();
     };
+    box.querySelectorAll("[data-gs-cmode]").forEach((btn) => {
+      btn.onclick = () => {
+        const mode = btn.dataset.gsCmode || "best";
+        try { localStorage.setItem("apphub_compute_mode", mode); } catch (_) {}
+        box.querySelectorAll("[data-gs-cmode]").forEach((b) => {
+          b.classList.toggle("primary", b.dataset.gsCmode === mode);
+        });
+        toast(`Modalità motori: ${btn.textContent.trim()}`);
+      };
+    });
     $("gsOpenSystemReset").onclick = () => { location.hash = "#/app/morning_ai/sistema"; };
     $("gsExportDataRoomBtn").onclick = async () => {
       try {
@@ -1248,29 +1283,73 @@
   }
 
   async function openNewsSourcesModal() {
-    openModal(`<div class="muted">Caricamento fonti…</div>`);
+    openModal(`<div class="muted">Caricamento catalogo fonti…</div>`);
     try {
-      const cp = await api("/api/v1/compute-policy");
+      const [cp, catRes] = await Promise.all([
+        api("/api/v1/compute-policy").catch(() => ({})),
+        api("/api/v1/news/sources-catalog").catch(() => ({ categories: [] })),
+      ]);
       const budget = (cp.news_budget || {}).max_llm_summaries_per_day ?? 8;
+      const cats = catRes.categories || [];
+      const catsHtml = cats.map((c) => `
+        <details style="border-top:1px solid var(--line);padding:6px 0;" ${c.pack_id === "custom" ? "open" : ""}>
+          <summary style="cursor:pointer;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center;">
+            <span>${esc(c.name)}</span>
+            <span class="muted" style="font-size:11px;">${c.items.filter((x) => x.installed).length}/${c.items.length}</span>
+          </summary>
+          <div style="display:grid;gap:6px;margin-top:6px;">
+            ${c.items.map((it) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
+                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(it.name)}</strong></span>
+                <button type="button" class="btn sm ${it.installed ? "ghost" : "primary"}" data-ns-toggle-url="${esc(it.url)}" data-ns-toggle-name="${esc(it.name)}" data-ns-installed="${it.installed ? "1" : "0"}">${it.installed ? "Rimuovi" : "Aggiungi"}</button>
+              </div>`).join("")}
+          </div>
+        </details>`).join("");
       openModal(`
-        <h3 style="margin:0 0 6px 0;">Fonti Notizie &amp; Budget</h3>
+        <h3 style="margin:0 0 6px 0;">Fonti Notizie per Categoria</h3>
         <div class="muted" style="font-size:12px;margin-bottom:8px;">Budget sintesi LLM/giorno: <strong>${esc(budget)}</strong> (0 = solo estrattivo)</div>
         <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-          <input id="nsFeedUrl" type="url" placeholder="https://.../feed.xml" style="flex:1;min-width:160px;" data-no-voice="true" />
+          <input id="nsFeedUrl" type="url" placeholder="URL RSS/Atom manuale (https://...)" style="flex:1;min-width:160px;" data-no-voice="true" />
           <button type="button" id="nsAddFeedBtn" class="btn sm primary">Aggiungi</button>
         </div>
-        <div id="nsMsg" class="muted" style="font-size:12px;margin-bottom:8px;"></div>
-        <button type="button" id="mCancel" class="btn ghost block">Chiudi</button>
+        <div id="nsMsg" class="muted" style="font-size:12px;margin-bottom:6px;"></div>
+        <div style="max-height:52vh;overflow-y:auto;padding-right:2px;">${catsHtml || `<div class="muted">Nessun pacchetto trovato.</div>`}</div>
+        <button type="button" id="mCancel" class="btn ghost block" style="margin-top:10px;">Chiudi</button>
       `);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
       if ($("nsAddFeedBtn")) $("nsAddFeedBtn").onclick = async () => {
         const u = ($("nsFeedUrl").value || "").trim();
         if (!u) return;
         try {
-          const r = await api("/api/v1/social/follow-feed", { method: "POST", body: JSON.stringify({ url: u, name: u }) });
-          $("nsMsg").textContent = r.ok ? (r.already_followed ? "Feed già presente." : "Feed aggiunto!") : `Errore: ${r.error}`;
+          const r = await api("/api/v1/news/sources-toggle", { method: "POST", body: JSON.stringify({ url: u, name: u, action: "add" }) });
+          $("nsMsg").textContent = r.ok ? "Feed aggiunto!" : `Errore: ${r.error}`;
+          if (r.ok) setTimeout(() => openNewsSourcesModal(), 350);
         } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
       };
+      document.querySelectorAll("[data-ns-toggle-url]").forEach((btn) => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          try {
+            const r = await api("/api/v1/news/sources-toggle", {
+              method: "POST",
+              body: JSON.stringify({ url: btn.dataset.nsToggleUrl, name: btn.dataset.nsToggleName, action: "toggle" }),
+            });
+            if (r.ok) {
+              btn.dataset.nsInstalled = r.installed ? "1" : "0";
+              btn.textContent = r.installed ? "Rimuovi" : "Aggiungi";
+              btn.classList.toggle("primary", !r.installed);
+              btn.classList.toggle("ghost", !!r.installed);
+              $("nsMsg").textContent = r.installed ? `Aggiunto: ${btn.dataset.nsToggleName}` : `Rimosso: ${btn.dataset.nsToggleName}`;
+            } else {
+              $("nsMsg").textContent = `Errore: ${r.error}`;
+            }
+          } catch (err) {
+            $("nsMsg").textContent = `Errore: ${err.message}`;
+          } finally {
+            btn.disabled = false;
+          }
+        };
+      });
     } catch (err) {
       openModal(`<h3>Fonti</h3><div class="muted">${esc(err.message)}</div><button id="mCancel" class="btn ghost block">Chiudi</button>`);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
@@ -2096,6 +2175,7 @@
         state.resetMenuActive = false;
         state.slotShuffleIdx = { piatto: -1, contorno: -1, dessert: -1 };
         state.selectedEnergy = b.dataset.energy;
+        try { localStorage.setItem("mai_energy", state.selectedEnergy); } catch (_) {}
         renderStandaloneMenu();
       });
     });

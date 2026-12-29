@@ -694,7 +694,14 @@ def handle(
                 "home_location_name": mcfg.get("location_name", ""),
                 "stale": is_stale,
                 "location_name": loc_label,
-                "current": payload.get("current") or {},
+                "current": {
+                    **(payload.get("current") or {}),
+                    "temp_c": round(float((payload.get("current") or {}).get("temperature_2m") if (payload.get("current") or {}).get("temperature_2m") is not None else ((days_out[0]["temp_max"] if days_out else 0))), 1),
+                    "apparent_temp_c": round(float((payload.get("current") or {}).get("apparent_temperature") if (payload.get("current") or {}).get("apparent_temperature") is not None else ((payload.get("current") or {}).get("temperature_2m") if (payload.get("current") or {}).get("temperature_2m") is not None else (days_out[0]["temp_max"] if days_out else 0))), 1),
+                    "wind_kmh": round(float((payload.get("current") or {}).get("wind_speed_10m") or 0), 1),
+                    "condition": _wmo_info((payload.get("current") or {}).get("weather_code"))[0],
+                    "icon": _wmo_info((payload.get("current") or {}).get("weather_code"))[1],
+                },
                 "profile": prof,
                 "days": days_out,
             }

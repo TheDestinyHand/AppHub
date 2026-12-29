@@ -152,10 +152,11 @@ def test_ai_connection(cfg: dict[str, Any], data_dir: Path, override_url: str = 
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         t0 = time.monotonic()
+        last_err = ""
+        h_url = f"{base_url}/api/v1/health"
         try:
-            h_url = f"{base_url}/api/v1/health"
             req = urllib.request.Request(h_url, headers=headers, method="GET")
-            with urllib.request.urlopen(req, timeout=4.0) as resp:
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
                 raw = resp.read().decode("utf-8", errors="replace")
                 lat_ms = int((time.monotonic() - t0) * 1000)
                 data = json.loads(raw)
@@ -172,6 +173,7 @@ def test_ai_connection(cfg: dict[str, Any], data_dir: Path, override_url: str = 
                     return {
                         "ok": True,
                         "remote_apphub": True,
+                        "tested_url": h_url,
                         "mode": mode,
                         "provider": provider,
                         "base_url": base_url,
@@ -180,14 +182,15 @@ def test_ai_connection(cfg: dict[str, Any], data_dir: Path, override_url: str = 
                         "model_detected": model_lbl,
                         "message": " · ".join(parts),
                     }
-        except Exception:
-            pass
+        except Exception as exc:
+            last_err = f"{type(exc).__name__}: {exc}"
         # Fallback remoto: probe OpenAI / Ollama / llama.cpp puro
         for ep, kind in (("/v1/models", "openai_compat"), ("/api/tags", "ollama")):
+            probe_u = f"{base_url}{ep}"
             try:
                 t1 = time.monotonic()
-                req = urllib.request.Request(f"{base_url}{ep}", headers=headers, method="GET")
-                with urllib.request.urlopen(req, timeout=4.0) as resp:
+                req = urllib.request.Request(probe_u, headers=headers, method="GET")
+                with urllib.request.urlopen(req, timeout=5.0) as resp:
                     raw = resp.read().decode("utf-8", errors="replace")
                     lat_ms = int((time.monotonic() - t1) * 1000)
                     data = json.loads(raw)
@@ -195,6 +198,7 @@ def test_ai_connection(cfg: dict[str, Any], data_dir: Path, override_url: str = 
                     return {
                         "ok": True,
                         "remote_apphub": False,
+                        "tested_url": probe_u,
                         "mode": mode,
                         "provider": "ollama" if kind == "ollama" else provider,
                         "base_url": base_url,
@@ -203,15 +207,18 @@ def test_ai_connection(cfg: dict[str, Any], data_dir: Path, override_url: str = 
                         "model_detected": models_list[0] if models_list else "server remoto",
                         "message": f"Server remoto OK ({base_url}) · {len(models_list)} modelli",
                     }
-            except Exception:
+            except Exception as exc:
+                last_err = f"{type(exc).__name__}: {exc}"
                 continue
         return {
             "ok": False,
+            "tested_url": h_url,
+            "error": last_err,
             "mode": mode,
             "provider": provider,
             "base_url": base_url,
             "latency_ms": int((time.monotonic() - t0) * 1000),
-            "message": f"Server remoto non raggiungibile su {base_url}",
+            "message": f"Server remoto non raggiungibile su {h_url} ({last_err})",
         }
 
     # Controllo on-demand locale per llama.cpp (non fallisce se la porta è chiusa a riposo)

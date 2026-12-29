@@ -1070,8 +1070,8 @@
               <option value="openai_compat">OpenAI-compatibile</option>
             </select>
             <div style="display:flex;gap:6px;margin-bottom:6px;">
-              <input id="aiPcHost" type="text" placeholder="127.0.0.1" style="flex:1;min-width:120px;" data-no-voice="true" />
-              <input id="aiPcPort" type="number" min="1" max="65535" value="8082" placeholder="Porta" style="width:82px;font-variant-numeric:tabular-nums;" data-no-voice="true" />
+              <input id="aiPcHost" type="text" placeholder="127.0.0.1 o https://..." style="flex:1;min-width:120px;" data-no-voice="true" />
+              <input id="aiPcPort" type="number" min="1" max="65535" value="" placeholder="Porta" style="width:82px;font-variant-numeric:tabular-nums;" data-no-voice="true" />
             </div>
             <input id="aiPcApiKey" type="password" placeholder="API Key (opzionale, solo OpenAI-compat)" autocomplete="off" style="width:100%;margin-bottom:6px;display:none;" data-no-voice="true" />
             <div id="aiPcModelWrap" style="margin-bottom:6px;"><input id="aiPcModel" type="text" placeholder="Modello (auto-rilevato)" style="width:100%;" data-no-voice="true" /></div>
@@ -1090,7 +1090,7 @@
             </select>
             <div style="display:flex;gap:6px;margin-bottom:6px;">
               <input id="aiTmHost" type="text" placeholder="127.0.0.1" style="flex:1;min-width:120px;" data-no-voice="true" />
-              <input id="aiTmPort" type="number" min="1" max="65535" value="8082" placeholder="Porta" style="width:82px;font-variant-numeric:tabular-nums;" data-no-voice="true" />
+              <input id="aiTmPort" type="number" min="1" max="65535" value="" placeholder="Porta" style="width:82px;font-variant-numeric:tabular-nums;" data-no-voice="true" />
             </div>
             <div id="aiTmModelWrap" style="margin-bottom:6px;"><input id="aiTmModel" type="text" placeholder="Modello (auto-rilevato)" style="width:100%;" data-no-voice="true" /></div>
             <button type="button" id="aiTmDetectBtn" class="btn sm primary" style="width:100%;">Rileva automaticamente</button>
@@ -1226,21 +1226,20 @@
 
     const PROV_DEFAULT_PORT = { llama_cpp: 8082, ollama: 11434, lm_studio: 1234, openai_compat: 8080 };
     const buildHostPortUrl = (hostVal, portVal, prov) => {
-      let raw = String(hostVal || "127.0.0.1").trim().replace(/\/+$/, "");
-      if (!raw) raw = "127.0.0.1";
+      let raw = String(hostVal || "").trim().replace(/\/+$/, "");
+      if (!raw) return "";
       const hadScheme = /^https?:\/\//i.test(raw);
       const isHttps = /^https:\/\//i.test(raw);
-      if (!hadScheme) raw = "http://" + raw;
+      const temp = hadScheme ? raw : `http://${raw}`;
       try {
-        const u = new URL(raw);
+        const u = new URL(temp);
         const p = String(portVal || "").trim();
         const isTs = (u.hostname || "").toLowerCase().endsWith(".ts.net");
-        if (isTs && !p) {
-          u.port = "";
-        } else if (p) {
+        if (p) {
           u.port = p;
-        } else if (!u.port && !isHttps && !hadScheme) {
-          u.port = String(PROV_DEFAULT_PORT[prov] || 8082);
+        } else if (isTs || isHttps || hadScheme) {
+          // Rispetta esplicitamente porta vuota / https:// / *.ts.net
+          u.port = "";
         }
         return u.toString().replace(/\/+$/, "");
       } catch (_) {
@@ -1262,7 +1261,6 @@
       const portEl = $(portId);
       if (!provEl || !portEl) return;
       provEl.onchange = () => {
-        portEl.value = String(PROV_DEFAULT_PORT[provEl.value] || 8082);
         if (keyId && $(keyId)) $(keyId).style.display = provEl.value === "openai_compat" ? "block" : "none";
       };
     };
@@ -1398,9 +1396,15 @@
       if (aic.base_url) {
         try {
           const u = new URL(aic.base_url);
-          if ($("aiPcHost")) $("aiPcHost").value = u.hostname;
-          if ($("aiPcPort") && u.port) $("aiPcPort").value = u.port;
-        } catch (_) {}
+          if ($("aiPcHost")) $("aiPcHost").value = u.protocol === "https:" ? `${u.protocol}//${u.hostname}${u.pathname === "/" ? "" : u.pathname}` : u.hostname;
+          if ($("aiPcPort")) $("aiPcPort").value = u.port || "";
+        } catch (_) {
+          if ($("aiPcHost")) $("aiPcHost").value = aic.base_url;
+          if ($("aiPcPort")) $("aiPcPort").value = "";
+        }
+      } else {
+        if ($("aiPcHost")) $("aiPcHost").value = "";
+        if ($("aiPcPort")) $("aiPcPort").value = "";
       }
       if ($("aiPcModel")) $("aiPcModel").value = aic.model || "";
       if ($("gsAiWhisper")) $("gsAiWhisper").value = aic.whisper_enabled === true ? "true" : (aic.whisper_enabled === false ? "false" : "auto");
@@ -1455,7 +1459,8 @@
       try {
         const res = await api("/api/v1/ai/test", { method: "POST", body: JSON.stringify({ base_url: testUrl }) });
         $("gsAiTestOut").style.color = res.ok ? "var(--ok)" : "var(--accent-text)";
-        $("gsAiTestOut").textContent = `${res.ok ? "OK" : "Errore"} (${res.latency_ms ?? 0} ms) · ${res.message || res.model_detected || ""}`;
+        const testedLine = res.tested_url ? ` · URL: ${res.tested_url}` : "";
+        $("gsAiTestOut").textContent = `${res.ok ? "OK" : "Errore"} (${res.latency_ms ?? 0} ms) · ${res.message || res.model_detected || ""}${testedLine}`;
       } catch (err) {
         $("gsAiTestOut").style.color = "var(--accent-text)";
         $("gsAiTestOut").textContent = "Errore test: " + (err.message || err);

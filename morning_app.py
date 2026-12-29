@@ -3046,7 +3046,13 @@ def make_handler(state: AppState):
                     target_url = "http://" + target_url
                 if target_url:
                     parsed_u = urllib.parse.urlparse(target_url)
-                    if parsed_u.hostname and not parsed_u.port:
+                    host_l = (parsed_u.hostname or "").lower()
+                    is_ts = host_l.endswith(".ts.net")
+                    if parsed_u.scheme == "https" or is_ts:
+                        # Rispetta https:// e *.ts.net senza forzare porte di default (rimuove solo :8082 residuo su *.ts.net)
+                        if is_ts and parsed_u.port == 8082:
+                            target_url = f"{parsed_u.scheme}://{parsed_u.hostname}{parsed_u.path}".rstrip("/")
+                    elif host_l and not parsed_u.port:
                         default_port = 11434 if prov_hint == "ollama" else 8082
                         target_url = f"{parsed_u.scheme}://{parsed_u.hostname}:{default_port}{parsed_u.path}".rstrip("/")
                 candidates = []
@@ -3165,7 +3171,8 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/ai/test":
-                res = ai_provider.test_ai_connection(cfg, mc.DATA_DIR)
+                override_u = str((body if isinstance(body, dict) else {}).get("base_url") or "").strip()
+                res = ai_provider.test_ai_connection(cfg, mc.DATA_DIR, override_url=override_u)
                 self._send_json(HTTPStatus.OK, res)
                 return
 

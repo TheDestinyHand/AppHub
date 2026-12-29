@@ -100,11 +100,25 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     }
 
 
-def test_ai_connection(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
-    """Test rapido di connessione con latenza `ms` e diagnostica chiara."""
+def _is_remote_base_url(url: str) -> bool:
+    s = (url or "").strip().lower()
+    if not s:
+        return False
+    if s.startswith("https://"):
+        return True
+    try:
+        import urllib.parse as _up
+        host = (_up.urlparse(s).hostname or "").lower()
+        return host not in ("", "127.0.0.1", "localhost", "::1")
+    except Exception:
+        return False
+
+
+def test_ai_connection(cfg: dict[str, Any], data_dir: Path, override_url: str = "") -> dict[str, Any]:
+    """Test rapido di connessione con latenza `ms` e diagnostica chiara (locale o remoto AppHub/LLM)."""
     acfg = resolve_ai_config(cfg, data_dir)
     mode = acfg["mode"]
-    if mode == "zero_ai":
+    if mode == "zero_ai" and not override_url:
         return {
             "ok": True,
             "mode": "zero_ai",
@@ -113,7 +127,7 @@ def test_ai_connection(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
             "message": "Modalità Zero AI attiva: tutti i plugin funzionano offline senza modelli.",
         }
 
-    base_url = acfg["base_url"].rstrip("/")
+    base_url = (override_url or acfg["base_url"] or "").strip().rstrip("/")
     if not base_url:
         return {
             "ok": False,
@@ -123,8 +137,84 @@ def test_ai_connection(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
             "message": "URL server IA non configurato.",
         }
 
-    # Controllo on-demand per llama.cpp (non fallisce se la porta è chiusa a riposo)
+    # Rimuove :8082 residuo su host *.ts.net (Tailscale Serve usa HTTPS 443)
+    import re as _re
+    base_url = _re.sub(r"^(https?://[^/]+\.ts\.net):8082(/.*)?$", r"\1\2", base_url, flags=_re.IGNORECASE).rstrip("/")
+
     provider = acfg["provider"]
+    is_remote = _is_remote_base_url(base_url)
+
+    # Check remoto (es. AppHub PC via Tailscale/LAN) oppure su Android/Termux:
+    # non cercare mai llama.exe / .gguf sul filesystem locale!
+    if is_remote:
+        headers = {"Accept": "application/json", "User-Agent": "MorningAI/1.0"}
+        api_key = get_api_key(data_dir)
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        t0 = time.monotonic()
+        try:
+            h_url = f"{base_url}/api/v1/health"
+            req = urllib.request.Request(h_url, headers=headers, method="GET")
+            with urllib.request.urlopen(req, timeout=4.0) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+                lat_ms = int((time.monotonic() - t0) * 1000)
+                data = json.loads(raw)
+                if isinstance(data, dict) and data.get("status") == "ok" and "pc_ram_free_gb" in data:
+                    ram_free = data.get("pc_ram_free_gb")
+                    model_lbl = str(data.get("ai_model_label") or data.get("ai_mode") or "AppHub PC")
+                    vis_state = (data.get("vision") or {}).get("state", "—") if isinstance(data.get("vision"), dict) else "—"
+                    parts = [
+                        "AppHub PC remoto: OK",
+                        f"RAM PC libera: {ram_free} GB",
+                        f"deep_ok: {'OK' if data.get('deep_ok') else 'no'}",
+                        f"vision: {vis_state}",
+                    ]
+                    return {
+                        "ok": True,
+                        "remote_apphub": True,
+                        "mode": mode,
+                        "provider": provider,
+                        "base_url": base_url,
+                        "latency_ms": lat_ms,
+                        "pc_ram_free_gb": ram_free,
+                        "model_detected": model_lbl,
+                        "message": " · ".join(parts),
+                    }
+        except Exception:
+            pass
+        # Fallback remoto: probe OpenAI / Ollama / llama.cpp puro
+        for ep, kind in (("/v1/models", "openai_compat"), ("/api/tags", "ollama")):
+            try:
+                t1 = time.monotonic()
+                req = urllib.request.Request(f"{base_url}{ep}", headers=headers, method="GET")
+                with urllib.request.urlopen(req, timeout=4.0) as resp:
+                    raw = resp.read().decode("utf-8", errors="replace")
+                    lat_ms = int((time.monotonic() - t1) * 1000)
+                    data = json.loads(raw)
+                    models_list = [str(m.get("id") or "") for m in (data.get("data") or []) if isinstance(m, dict) and m.get("id")] if kind == "openai_compat" else [str(m.get("name") or "") for m in (data.get("models") or []) if isinstance(m, dict) and m.get("name")]
+                    return {
+                        "ok": True,
+                        "remote_apphub": False,
+                        "mode": mode,
+                        "provider": "ollama" if kind == "ollama" else provider,
+                        "base_url": base_url,
+                        "latency_ms": lat_ms,
+                        "models": models_list,
+                        "model_detected": models_list[0] if models_list else "server remoto",
+                        "message": f"Server remoto OK ({base_url}) · {len(models_list)} modelli",
+                    }
+            except Exception:
+                continue
+        return {
+            "ok": False,
+            "mode": mode,
+            "provider": provider,
+            "base_url": base_url,
+            "latency_ms": int((time.monotonic() - t0) * 1000),
+            "message": f"Server remoto non raggiungibile su {base_url}",
+        }
+
+    # Controllo on-demand locale per llama.cpp (non fallisce se la porta è chiusa a riposo)
     if provider == "llama_cpp":
         models = cfg.get("models") or {}
         fast = models.get("fast") or {}

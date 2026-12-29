@@ -1226,17 +1226,25 @@
 
     const PROV_DEFAULT_PORT = { llama_cpp: 8082, ollama: 11434, lm_studio: 1234, openai_compat: 8080 };
     const buildHostPortUrl = (hostVal, portVal, prov) => {
-      let h = String(hostVal || "127.0.0.1").trim().replace(/\/+$/, "");
-      if (!h) h = "127.0.0.1";
-      if (!/^https?:\/\//i.test(h)) h = "http://" + h;
+      let raw = String(hostVal || "127.0.0.1").trim().replace(/\/+$/, "");
+      if (!raw) raw = "127.0.0.1";
+      const hadScheme = /^https?:\/\//i.test(raw);
+      const isHttps = /^https:\/\//i.test(raw);
+      if (!hadScheme) raw = "http://" + raw;
       try {
-        const u = new URL(h);
+        const u = new URL(raw);
         const p = String(portVal || "").trim();
-        if (p) u.port = p;
-        else if (!u.port) u.port = String(PROV_DEFAULT_PORT[prov] || 8082);
+        const isTs = (u.hostname || "").toLowerCase().endsWith(".ts.net");
+        if (isTs && !p) {
+          u.port = "";
+        } else if (p) {
+          u.port = p;
+        } else if (!u.port && !isHttps && !hadScheme) {
+          u.port = String(PROV_DEFAULT_PORT[prov] || 8082);
+        }
         return u.toString().replace(/\/+$/, "");
       } catch (_) {
-        return `${h}:${portVal || PROV_DEFAULT_PORT[prov] || 8082}`;
+        return raw;
       }
     };
     const updateDerivedBadge = () => {
@@ -1439,8 +1447,13 @@
     $("gsAiTestBtn").onclick = async () => {
       $("gsAiTestOut").style.color = "var(--text-muted)";
       $("gsAiTestOut").textContent = "Test in corso…";
+      const pcOn = !!($("aiPcEnabled") && $("aiPcEnabled").checked);
+      const tmOn = !!($("aiTmEnabled") && $("aiTmEnabled").checked);
+      const testUrl = pcOn
+        ? buildHostPortUrl($("aiPcHost").value, $("aiPcPort").value, $("aiPcProvider").value)
+        : (tmOn ? buildHostPortUrl($("aiTmHost").value, $("aiTmPort").value, $("aiTmProvider").value) : "");
       try {
-        const res = await api("/api/v1/ai/test", { method: "POST", body: "{}" });
+        const res = await api("/api/v1/ai/test", { method: "POST", body: JSON.stringify({ base_url: testUrl }) });
         $("gsAiTestOut").style.color = res.ok ? "var(--ok)" : "var(--accent-text)";
         $("gsAiTestOut").textContent = `${res.ok ? "OK" : "Errore"} (${res.latency_ms ?? 0} ms) · ${res.message || res.model_detected || ""}`;
       } catch (err) {

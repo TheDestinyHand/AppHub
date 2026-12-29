@@ -838,6 +838,22 @@ textarea { min-height: 110px; resize: vertical; }
 }
 
 /* Nuova Home compatta (palette AppHub: #0A0A0A / #141414 / #D52B1E) */
+#connStatus {
+  display: none !important;
+}
+.home-news-panel {
+  width: 100%;
+  box-sizing: border-box;
+}
+#view-oggi.active {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
 .home-meteo-card {
   display: flex;
   justify-content: space-between;
@@ -848,7 +864,9 @@ textarea { min-height: 110px; resize: vertical; }
   border: 1px solid var(--line);
   border-radius: 8px;
   cursor: pointer;
-  margin-bottom: 10px;
+  margin-bottom: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 .home-meteo-temp {
   font-size: 32px;
@@ -863,7 +881,9 @@ textarea { min-height: 110px; resize: vertical; }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 .home-tile {
   display: flex;
@@ -890,11 +910,23 @@ textarea { min-height: 110px; resize: vertical; }
 }
 .home-tile-more {
   border-style: dashed;
-  color: var(--accent-text);
+  color: var(--accent, #D52B1E);
 }
 .home-tile svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.home-tile:not(.home-tile-more) > span:first-child {
+  color: var(--text, #ECEEF1);
+}
+.home-tile-more svg {
+  color: var(--accent, #D52B1E);
 }
 .home-news-panel {
   background: var(--surface);

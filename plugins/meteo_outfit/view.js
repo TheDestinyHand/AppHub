@@ -1,19 +1,25 @@
 // Sub-app a schermo intero: Meteo & Outfit (Oggi & Fasce · 7 Giorni · Specchio IA · Grafici · Guardaroba & Località)
 export async function mount(container, host) {
-  const TABS = [
+  const BASE_TABS = [
     { id: "oggi", label: "Oggi" },
     { id: "7giorni", label: "7 gg" },
     { id: "luoghi", label: "Luoghi" },
+  ];
+  const STUDIO_TABS = [
     { id: "specchio", label: "Specchio" },
     { id: "grafici", label: "Grafici" },
     { id: "guardaroba", label: "Profilo" },
   ];
-  const validIds = new Set(TABS.map((t) => t.id));
+  const ALL_TABS = [...BASE_TABS, ...STUDIO_TABS];
+  const validIds = new Set(ALL_TABS.map((t) => t.id));
+  const isStudioTab = (id) => STUDIO_TABS.some((t) => t.id === id);
+  const _initTab = host.initialTab === "studio" ? "specchio" : (validIds.has(host.initialTab) ? host.initialTab : "oggi");
   const st = {
-    tab: validIds.has(host.initialTab) ? host.initialTab : "oggi",
+    tab: _initTab,
     forecast: null,
     analytics: null,
     wardrobe: [],
+    armadioItems: [],
     geoResults: [],
     geoBusy: false,
     geoErr: "",
@@ -145,7 +151,8 @@ export async function mount(container, host) {
     try {
       const res = await host.api("/api/p/meteo_outfit/wardrobe");
       st.wardrobe = res.items || [];
-    } catch (_) { st.wardrobe = []; }
+      st.armadioItems = res.armadio_items || [];
+    } catch (_) { st.wardrobe = []; st.armadioItems = []; }
     await loadSavedLocations();
   }
 
@@ -238,7 +245,7 @@ export async function mount(container, host) {
               <span style="font-variant-numeric:tabular-nums;font-weight:700;">${p.temp_c}°C</span>
             </div>
             <div class="muted" style="font-size:11.5px;margin:2px 0 8px;font-variant-numeric:tabular-nums;">
-              percep. ${p.apparent_temp_c}° · pioggia ${p.rain_prob_pct}% · ${esc(p.condition)}
+              percep. ${p.apparent_temp_c}° · pioggia ${p.rain_prob_pct}% · ${esc(p.condition)}${p.reliability_pct ? ` · aff. ${p.reliability_pct}%` : ""}
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <span style="font-size:12px;font-weight:600;color:var(--accent-text);">${esc(p.outfit.weight_label)}</span>
@@ -283,7 +290,7 @@ export async function mount(container, host) {
             <span class="muted" style="font-size:12px;">${esc(d.condition)}</span>
           </span>
           <span style="font-variant-numeric:tabular-nums;font-size:12.5px;">
-            ${d.temp_min}° / <strong>${d.temp_max}°C</strong> · Δ${d.thermal_swing_c}° · pioggia ${d.rain_prob_pct}% · <span style="color:var(--accent-text);">${esc(d.day_outfit.weight_label)}</span>
+            ${d.temp_min}° / <strong>${d.temp_max}°C</strong> · Δ${d.thermal_swing_c}° · pioggia ${d.rain_prob_pct}%${d.reliability_pct ? ` · aff. ${d.reliability_pct}%` : ""} · <span style="color:var(--accent-text);">${esc(d.day_outfit.weight_label)}</span>
           </span>
         </summary>
         <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:grid;gap:8px;">
@@ -467,6 +474,20 @@ export async function mount(container, host) {
             <span><strong>${esc(w.name)}</strong> <span class="badge" style="font-size:10px;">${esc(w.layer)}</span> · calore ${w.warmth_level}/5 ${w.rainproof ? "· rainproof" : ""}</span>
             <button class="btn sm ghost" data-del-wd="${w.id}">×</button>
           </div>`).join("") || `<div class="muted" style="font-size:12px;">Se vuoto, il motore suggerisce capi standard generici.</div>`}
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="label" style="margin:0;">Ponte Armadio reale (${st.armadioItems.length})</span>
+          <a href="#/app/armadio" class="btn sm ghost" style="text-decoration:none;">Apri Armadio →</a>
+        </div>
+        ${st.armadioItems.length ? `
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;">
+            ${st.armadioItems.slice(0, 12).map((ai) => `
+              <div style="border:1px solid var(--line);padding:6px;font-size:11.5px;background:var(--bg-elevated);">
+                <strong>${esc(ai.name)}</strong>
+                <div class="muted" style="font-size:10.5px;">${esc(ai.category)} · ${esc(ai.primary_color || "—")} · ${esc(ai.clean_status || "")}</div>
+              </div>`).join("")}
+          </div>` : `<div class="muted" style="font-size:12px;">Nessun capo attivo rilevato in Armadio (o plugin dormiente).</div>`}
       </div>`;
   }
 
@@ -561,7 +582,7 @@ export async function mount(container, host) {
           </div>
           ${fc ? `
             <div class="muted" style="font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums;">
-              Percepita ${esc(curAppTemp)}° · Min/Max ${d0 ? `${esc(d0.temp_min)}°/${esc(d0.temp_max)}°` : "—"} · Pioggia ${d0 ? esc(d0.rain_prob_pct || 0) : 0}% · Vento ${esc(curWind)} km/h
+              Percepita ${esc(curAppTemp)}° · Min/Max ${d0 ? `${esc(d0.temp_min)}°/${esc(d0.temp_max)}°` : "—"} · Pioggia ${d0 ? esc(d0.rain_prob_pct || 0) : 0}% · Vento ${esc(curWind)} km/h${fc.reliability_pct ? ` · Affidabilità ${fc.reliability_pct}%` : ""}
             </div>
             <div style="margin-top:8px;">${fasceHtml}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
@@ -870,10 +891,27 @@ export async function mount(container, host) {
     }));
   }
 
+  function updateHeaderAndNav() {
+    const inStudio = isStudioTab(st.tab);
+    host.setNav(inStudio ? STUDIO_TABS : BASE_TABS, st.tab, (next) => setTab(next, false));
+    host.setHeaderAction(
+      inStudio
+        ? `<div style="display:flex;gap:6px;"><button class="btn sm ghost" id="moHdrBase">← Base</button><button class="btn sm ghost" id="moHdrRefresh">↻</button></div>`
+        : `<div style="display:flex;gap:6px;"><button class="btn sm ghost" id="moHdrStudio">Studio ↗</button><button class="btn sm ghost" id="moHdrRefresh">↻</button></div>`
+    );
+    const hr = document.getElementById("moHdrRefresh");
+    if (hr) hr.addEventListener("click", async () => { await loadForecast(true); render(); host.toast("Meteo aggiornato"); });
+    const hs = document.getElementById("moHdrStudio");
+    if (hs) hs.addEventListener("click", () => setTab("specchio", false));
+    const hb = document.getElementById("moHdrBase");
+    if (hb) hb.addEventListener("click", () => setTab("oggi", false));
+  }
+
   function setTab(tabId, fromRouter = false) {
-    st.tab = validIds.has(tabId) ? tabId : "oggi";
+    const resolved = tabId === "studio" ? "specchio" : tabId;
+    st.tab = validIds.has(resolved) ? resolved : "oggi";
     if (!fromRouter) host.syncTabUrl(st.tab, false);
-    host.setNav(TABS, st.tab, (next) => setTab(next, false));
+    updateHeaderAndNav();
     (async () => {
       if (st.tab === "specchio") { try { st.visionStatus = await host.api("/api/v1/vision/status"); } catch (_) {} }
       if (st.tab === "luoghi") {
@@ -888,13 +926,9 @@ export async function mount(container, host) {
     })();
   }
 
-  host.setHeaderAction(`<button class="btn sm ghost" id="moHdrRefresh">↻ Aggiorna</button>`);
-  const hr = document.getElementById("moHdrRefresh");
-  if (hr) hr.addEventListener("click", async () => { await loadForecast(true); render(); host.toast("Meteo aggiornato"); });
-
+  updateHeaderAndNav();
   host.registerTabHandler(async (tabId) => setTab(tabId, true));
   host.syncTabUrl(st.tab, true);
-  host.setNav(TABS, st.tab, (next) => setTab(next, false));
   await loadForecast(false);
   if (st.tab === "luoghi") {
     await loadSavedLocations();

@@ -2,15 +2,37 @@
 export function mount(container, host) {
   const TABS = [
     { id: "guardaroba", label: "Guardaroba" },
-    { id: "aggiungi", label: "+ Aggiungi" },
     { id: "outfit", label: "Outfit" },
+    { id: "studio", label: "Studio" },
     { id: "stats", label: "Statistiche" },
   ];
   const CAT_LABELS = { base: "Base", mid: "Mid", outer: "Outer", bottom: "Bottom", shoes: "Scarpe", accessory: "Accessorio" };
   const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const AVATAR_KEY = "apphub_armadio_avatar_v1";
+  const DEFAULT_AVATAR = { body: "standard", skin: "#F1C27D", hairStyle: "corto", hairColor: "#2C222B" };
+  const loadAvatarCfg = () => {
+    try { return { ...DEFAULT_AVATAR, ...JSON.parse(localStorage.getItem(AVATAR_KEY) || "{}") }; }
+    catch (_) { return { ...DEFAULT_AVATAR }; }
+  };
+  const COLOR_MAP_IT = {
+    nero: "#1E1E22", bianco: "#F4F4F0", grigio: "#808088", blu: "#2563EB",
+    navy: "#1E3A8A", azzurro: "#38BDF8", rosso: "#D52B1E", verde: "#15803D",
+    oliva: "#556B2F", giallo: "#EAB308", arancione: "#EA580C", viola: "#7C3AED",
+    rosa: "#EC4899", marrone: "#78350F", beige: "#D6C5A3", khaki: "#C3B091",
+    bordeaux: "#7F1D1D", panna: "#FEF3C7", denim: "#3B5998",
+  };
+  const resolveColor = (c) => {
+    const s = String(c || "").trim().toLowerCase();
+    if (!s) return "";
+    if (/^#[0-9a-f]{3,6}$/i.test(s)) return s;
+    for (const [k, v] of Object.entries(COLOR_MAP_IT)) {
+      if (s.includes(k)) return v;
+    }
+    return "#52525B";
+  };
 
   const st = {
-    tab: TABS.some((t) => t.id === host.initialTab) ? host.initialTab : "guardaroba",
+    tab: (host.initialTab === "aggiungi" || TABS.some((t) => t.id === host.initialTab)) ? host.initialTab : "guardaroba",
     items: [],
     filtCat: "",
     filtClean: "",
@@ -29,24 +51,20 @@ export function mount(container, host) {
     videoBusy: false,
     videoMsg: "",
     analytics: null,
+    avatarCfg: loadAvatarCfg(),
+    avatarWorn: { base: null, mid: null, outer: null, bottom: null, shoes: null, accessory: null },
   };
 
   function setTab(tabId, fromRouter = false) {
-    st.tab = TABS.some((t) => t.id === tabId) ? tabId : "guardaroba";
+    st.tab = (tabId === "aggiungi" || TABS.some((t) => t.id === tabId)) ? tabId : "guardaroba";
     if (!fromRouter && host.syncTabUrl) host.syncTabUrl(st.tab, false);
-    if (host.setNav) host.setNav(TABS, st.tab, (id) => setTab(id, false));
+    if (host.setNav) host.setNav(TABS, st.tab === "aggiungi" ? "guardaroba" : st.tab, (id) => setTab(id, false));
     render();
   }
   if (host.setHeaderAction) {
-    const cmode = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
-    const studioBtn = cmode !== "algo_only"
-      ? `<button type="button" class="btn sm ghost" id="arHdrStudio" title="Funzioni LLM / Vision">${cmode === "both" ? "LLM / Vision ↗" : "Armadio Studio ↗"}</button>`
-      : "";
-    host.setHeaderAction(`<div style="display:flex;gap:6px;align-items:center;">${studioBtn}<button type="button" class="btn sm primary" id="arHdrAdd">+ Aggiungi capo</button></div>`);
-    const ha = document.getElementById("arHdrAdd");
-    if (ha) ha.onclick = () => setTab("aggiungi", false);
+    host.setHeaderAction(`<button type="button" class="btn sm ghost" id="arHdrStudio">Studio ↗</button>`);
     const hs = document.getElementById("arHdrStudio");
-    if (hs) hs.onclick = () => setTab("outfit", false);
+    if (hs) hs.onclick = () => setTab("studio", false);
   }
   if (host.registerTabHandler) host.registerTabHandler(async (tabId) => setTab(tabId, true));
   if (host.syncTabUrl) host.syncTabUrl(st.tab, true);
@@ -265,15 +283,158 @@ export function mount(container, host) {
       </div>`;
   }
 
+  function renderAvatarSvg() {
+    const av = st.avatarCfg;
+    const w = st.avatarWorn;
+    const torsoW = av.body === "ampio" ? 56 : (av.body === "snello" ? 40 : 48);
+    const torsoX = 80 - torsoW / 2;
+    const byId = (id) => st.items.find((x) => Number(x.id) === Number(id));
+    const baseItem = w.base ? byId(w.base) : null;
+    const midItem = w.mid ? byId(w.mid) : null;
+    const outerItem = w.outer ? byId(w.outer) : null;
+    const botItem = w.bottom ? byId(w.bottom) : null;
+    const shoeItem = w.shoes ? byId(w.shoes) : null;
+    const accItem = w.accessory ? byId(w.accessory) : null;
+
+    const topItem = midItem || baseItem;
+    const topFill = topItem ? resolveColor(topItem.primary_color) : "#3F3F46";
+    const outFill = outerItem ? resolveColor(outerItem.primary_color) : "";
+    const botFill = botItem ? resolveColor(botItem.primary_color) : "#27272A";
+    const shoeFill = shoeItem ? resolveColor(shoeItem.primary_color) : "#18181B";
+    const accFill = accItem ? resolveColor(accItem.primary_color) : "#D52B1E";
+    const isShorts = botItem && /short|pantalonc/i.test(`${botItem.subtype || ""} ${botItem.name || ""}`);
+
+    const patDef = (id, col, pat) => {
+      if (pat === "righe") return `<pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${col}"/><line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,255,255,0.28)" stroke-width="2"/></pattern>`;
+      if (pat === "quadri") return `<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${col}"/><path d="M0 0h10M0 0v10" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/></pattern>`;
+      return "";
+    };
+    const topPaint = (topItem && (topItem.pattern === "righe" || topItem.pattern === "quadri")) ? "url(#arPatTop)" : topFill;
+    const outPaint = (outerItem && (outerItem.pattern === "righe" || outerItem.pattern === "quadri")) ? "url(#arPatOut)" : outFill;
+
+    const hairSvg = av.hairStyle === "rasato"
+      ? ""
+      : av.hairStyle === "lungo"
+        ? `<path d="M56 44c0-18 48-18 48 0v26c0 6-6 8-10 4V48H66v26c-4 4-10 2-10-4V44z" fill="${esc(av.hairColor)}"/>`
+        : `<path d="M56 44c0-16 48-16 48 0-8-8-40-8-48 0z" fill="${esc(av.hairColor)}"/>`;
+
+    return `
+      <svg viewBox="0 0 160 220" width="160" height="220" style="display:block;margin:0 auto;">
+        <defs>
+          ${topItem ? patDef("arPatTop", topFill, topItem.pattern) : ""}
+          ${outerItem ? patDef("arPatOut", outFill, outerItem.pattern) : ""}
+        </defs>
+        <ellipse cx="80" cy="206" rx="34" ry="7" fill="rgba(0,0,0,0.35)"/>
+        <!-- Gambe / Bottom -->
+        <rect x="61" y="132" width="16" height="${isShorts ? 26 : 56}" rx="6" fill="${botFill}" stroke="#0A0A0A" stroke-width="1.5"/>
+        <rect x="83" y="132" width="16" height="${isShorts ? 26 : 56}" rx="6" fill="${botFill}" stroke="#0A0A0A" stroke-width="1.5"/>
+        ${isShorts ? `<rect x="63" y="156" width="12" height="32" rx="5" fill="${esc(av.skin)}"/><rect x="85" y="156" width="12" height="32" rx="5" fill="${esc(av.skin)}"/>` : ""}
+        <!-- Scarpe -->
+        <rect x="56" y="186" width="23" height="14" rx="7" fill="${shoeFill}" stroke="#0A0A0A" stroke-width="1.5"/>
+        <rect x="81" y="186" width="23" height="14" rx="7" fill="${shoeFill}" stroke="#0A0A0A" stroke-width="1.5"/>
+        <!-- Braccia -->
+        <rect x="${torsoX - 13}" y="80" width="13" height="46" rx="6" fill="${outerItem ? outPaint : topPaint}" stroke="#0A0A0A" stroke-width="1.5"/>
+        <rect x="${torsoX + torsoW}" y="80" width="13" height="46" rx="6" fill="${outerItem ? outPaint : topPaint}" stroke="#0A0A0A" stroke-width="1.5"/>
+        <circle cx="${torsoX - 6.5}" cy="129" r="6" fill="${esc(av.skin)}" stroke="#0A0A0A" stroke-width="1.2"/>
+        <circle cx="${torsoX + torsoW + 6.5}" cy="129" r="6" fill="${esc(av.skin)}" stroke="#0A0A0A" stroke-width="1.2"/>
+        <!-- Busto (base/mid) -->
+        <rect x="${torsoX}" y="76" width="${torsoW}" height="60" rx="12" fill="${topPaint}" stroke="#0A0A0A" stroke-width="1.5"/>
+        <!-- Outer (giacca/cappotto aperto) -->
+        ${outerItem ? `<path d="M${torsoX} 76 h14 v${/cappott/i.test(outerItem.subtype || outerItem.name) ? 78 : 60} h-14 z" fill="${outPaint}" stroke="#0A0A0A" stroke-width="1.5"/><path d="M${torsoX + torsoW - 14} 76 h14 v${/cappott/i.test(outerItem.subtype || outerItem.name) ? 78 : 60} h-14 z" fill="${outPaint}" stroke="#0A0A0A" stroke-width="1.5"/>` : ""}
+        <!-- Sciarpa accessorio -->
+        ${accItem && /sciarp/i.test(`${accItem.subtype || ""} ${accItem.name || ""}`) ? `<rect x="64" y="70" width="32" height="12" rx="5" fill="${accFill}" stroke="#0A0A0A" stroke-width="1.2"/><rect x="82" y="80" width="9" height="22" rx="3" fill="${accFill}" stroke="#0A0A0A" stroke-width="1.2"/>` : ""}
+        <!-- Collo + Testa stile Mii/Wii -->
+        <rect x="74" y="62" width="12" height="16" rx="4" fill="${esc(av.skin)}"/>
+        <circle cx="80" cy="46" r="22" fill="${esc(av.skin)}" stroke="#0A0A0A" stroke-width="1.5"/>
+        ${hairSvg}
+        <!-- Cappello accessorio -->
+        ${accItem && /cappell|berrett/i.test(`${accItem.subtype || ""} ${accItem.name || ""}`) ? `<path d="M56 36c0-16 48-16 48 0z" fill="${accFill}" stroke="#0A0A0A" stroke-width="1.4"/><rect x="52" y="34" width="56" height="6" rx="3" fill="${accFill}" stroke="#0A0A0A" stroke-width="1.2"/>` : ""}
+        <circle cx="72" cy="47" r="2.6" fill="#18181B"/>
+        <circle cx="88" cy="47" r="2.6" fill="#18181B"/>
+        <path d="M73 55c4 4 10 4 14 0" fill="none" stroke="#18181B" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+  }
+
+  function renderStudio() {
+    const av = st.avatarCfg;
+    const byCat = (cat) => st.items.filter((i) => i.category === cat);
+    return `
+      <div class="panel" style="text-align:center;">
+        <h3 style="margin:0 0 8px 0;">Armadio Studio — Avatar</h3>
+        <div id="arAvatarCanvas">${renderAvatarSvg()}</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;font-size:12px;">
+          <select id="arAvBody" aria-label="Corporatura">
+            <option value="snello" ${av.body === "snello" ? "selected" : ""}>Snello</option>
+            <option value="standard" ${av.body === "standard" ? "selected" : ""}>Standard</option>
+            <option value="ampio" ${av.body === "ampio" ? "selected" : ""}>Ampio</option>
+          </select>
+          <select id="arAvHair" aria-label="Capelli">
+            <option value="corto" ${av.hairStyle === "corto" ? "selected" : ""}>Corti</option>
+            <option value="lungo" ${av.hairStyle === "lungo" ? "selected" : ""}>Lunghi</option>
+            <option value="rasato" ${av.hairStyle === "rasato" ? "selected" : ""}>Rasato</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:4px;">Pelle <input id="arAvSkin" type="color" value="${esc(av.skin)}" style="width:28px;height:26px;padding:0;border:1px solid var(--line-strong);"></label>
+          <label style="display:inline-flex;align-items:center;gap:4px;">Capelli <input id="arAvHairCol" type="color" value="${esc(av.hairColor)}" style="width:28px;height:26px;padding:0;border:1px solid var(--line-strong);"></label>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 style="margin:0 0 8px 0;">Vesti l'avatar con i tuoi capi</h3>
+        <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
+          ${Object.entries(CAT_LABELS).map(([cat, lbl]) => {
+            const list = byCat(cat);
+            return `<label style="font-size:12px;">
+              <span class="muted">${lbl} (${list.length})</span>
+              <select data-ar-wear="${cat}" style="width:100%;margin-top:3px;">
+                <option value="">— Nessuno —</option>
+                ${list.map((it) => `<option value="${it.id}" ${String(st.avatarWorn[cat]) === String(it.id) ? "selected" : ""}>${esc(it.name)}${it.primary_color ? ` (${esc(it.primary_color)})` : ""}</option>`).join("")}
+              </select>
+            </label>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }
+
   function render() {
-    if (st.tab === "guardaroba") container.innerHTML = renderGuardaroba();
-    else if (st.tab === "aggiungi") container.innerHTML = renderAggiungi();
-    else if (st.tab === "outfit") container.innerHTML = renderOutfit();
-    else container.innerHTML = renderStats();
+    let html = "";
+    if (st.tab === "guardaroba") html = renderGuardaroba();
+    else if (st.tab === "aggiungi") html = renderAggiungi();
+    else if (st.tab === "outfit") html = renderOutfit();
+    else if (st.tab === "studio") html = renderStudio();
+    else html = renderStats();
+    const showFab = st.tab !== "aggiungi";
+    container.innerHTML = html + (showFab ? `<button type="button" id="arFabAdd" class="home-fab-bucket" title="Aggiungi capo">+ Aggiungi capo</button>` : "");
     bind();
   }
 
   function bind() {
+    const fab = container.querySelector("#arFabAdd");
+    if (fab) {
+      fab.onclick = () => setTab("aggiungi", false);
+      const scrollHost = container.closest(".subapp-main") || window;
+      scrollHost.onscroll = () => {
+        const y = scrollHost === window ? window.scrollY : scrollHost.scrollTop;
+        fab.classList.toggle("is-hidden", y > 8);
+      };
+    }
+    if (st.tab === "studio") {
+      const saveAv = () => {
+        try { localStorage.setItem(AVATAR_KEY, JSON.stringify(st.avatarCfg)); } catch (_) {}
+        const cv = container.querySelector("#arAvatarCanvas");
+        if (cv) cv.innerHTML = renderAvatarSvg();
+      };
+      const bEl = container.querySelector("#arAvBody");
+      const hEl = container.querySelector("#arAvHair");
+      const sEl = container.querySelector("#arAvSkin");
+      const hcEl = container.querySelector("#arAvHairCol");
+      if (bEl) bEl.onchange = () => { st.avatarCfg.body = bEl.value; saveAv(); };
+      if (hEl) hEl.onchange = () => { st.avatarCfg.hairStyle = hEl.value; saveAv(); };
+      if (sEl) sEl.oninput = () => { st.avatarCfg.skin = sEl.value; saveAv(); };
+      if (hcEl) hcEl.oninput = () => { st.avatarCfg.hairColor = hcEl.value; saveAv(); };
+      container.querySelectorAll("[data-ar-wear]").forEach((sel) => sel.onchange = () => {
+        st.avatarWorn[sel.dataset.arWear] = sel.value || null;
+        saveAv();
+      });
+    }
     if (st.tab === "guardaroba") {
       const sEl = container.querySelector("#arSearch");
       if (sEl) sEl.oninput = () => { st.filtQ = sEl.value; };

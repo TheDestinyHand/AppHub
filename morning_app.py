@@ -3066,20 +3066,20 @@ def make_handler(state: AppState):
                             with urllib.request.urlopen(req, timeout=1.5) as resp:
                                 raw = resp.read().decode("utf-8", errors="replace")
                                 data = json.loads(raw)
-                                model_name = ""
+                                models_list: list[str] = []
                                 if kind == "openai_compat":
                                     arr = data.get("data") or []
-                                    if arr and isinstance(arr[0], dict):
-                                        model_name = str(arr[0].get("id") or "")
+                                    models_list = [str(m.get("id") or "") for m in arr if isinstance(m, dict) and m.get("id")]
                                 else:
                                     arr = data.get("models") or []
-                                    if arr and isinstance(arr[0], dict):
-                                        model_name = str(arr[0].get("name") or arr[0].get("model") or "")
-                                checked.append({"url": probe_u, "ok": True, "model": model_name})
+                                    models_list = [str(m.get("name") or m.get("model") or "") for m in arr if isinstance(m, dict) and (m.get("name") or m.get("model"))]
+                                model_name = models_list[0] if models_list else ""
+                                checked.append({"url": probe_u, "ok": True, "model": model_name, "models": models_list})
                                 found = {
                                     "base_url": base,
                                     "provider": "ollama" if kind == "ollama" else "llama_cpp",
                                     "model": model_name,
+                                    "models": models_list,
                                     "endpoint": probe_u,
                                 }
                                 break

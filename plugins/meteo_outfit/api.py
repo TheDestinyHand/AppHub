@@ -398,6 +398,8 @@ def _build_periods_for_day(
     thermal_swing_c: float,
     personal_offset_c: float,
     wardrobe: list[dict[str, Any]],
+    day_offset: int = 0,
+    is_stale: bool = False,
 ) -> dict[str, dict[str, Any]]:
     times = hourly.get("time") or []
     specs = [("mattina", 6, 12), ("pomeriggio", 12, 18), ("sera", 18, 24)]
@@ -434,6 +436,9 @@ def _build_periods_for_day(
             personal_offset_c=personal_offset_c,
             wardrobe=wardrobe,
         )
+        rel_base = 64 if is_stale else max(52, 94 - (day_offset * 6))
+        if rain_p >= 60 or wind >= 35:
+            rel_base = max(45, rel_base - 6)
         out[name] = {
             "period": name,
             "temp_c": temp_c,
@@ -444,6 +449,7 @@ def _build_periods_for_day(
             "humidity_pct": hum,
             "condition": cond,
             "icon": icon,
+            "reliability_pct": int(rel_base),
             "outfit": outfit,
         }
     return out
@@ -663,7 +669,8 @@ def handle(
                 rain_mm = round(float((daily.get("precipitation_sum") or [0])[idx] or 0), 1)
                 wind = round(float((daily.get("wind_speed_10m_max") or [0])[idx] or 0), 1)
                 cond, icon = _wmo_info((daily.get("weather_code") or [0])[idx])
-                periods = _build_periods_for_day(hourly, ds, swing, prof["personal_temp_offset_c"], wardrobe)
+                periods = _build_periods_for_day(hourly, ds, swing, prof["personal_temp_offset_c"], wardrobe, day_offset=idx, is_stale=is_stale)
+                day_rel = 62 if is_stale else max(48, 92 - (idx * 6) - (4 if rain_p >= 60 else 0))
                 avg_t = round((t_min + t_max) / 2, 1)
                 day_outfit = compute_outfit(
                     temp_c=avg_t,
@@ -687,6 +694,7 @@ def handle(
                     "icon": icon,
                     "sunrise": str((daily.get("sunrise") or [""])[idx])[-5:],
                     "sunset": str((daily.get("sunset") or [""])[idx])[-5:],
+                    "reliability_pct": int(day_rel),
                     "day_outfit": day_outfit,
                     "periods": periods,
                 })
@@ -791,7 +799,22 @@ def handle(
         # CRUD /wardrobe
         if method == "GET" and sub == "/wardrobe":
             rows = [dict(r) for r in conn.execute("SELECT * FROM wardrobe_items WHERE active=1 ORDER BY layer ASC, warmth_level ASC").fetchall()]
-            return 200, {"items": rows, "profile": prof, "location": mcfg}
+            armadio_items: list[dict[str, Any]] = []
+            try:
+                host = morning_plugins.PluginHost()
+                plugs = {p["id"]: p for p in host.discover()}
+                ar = plugs.get("armadio")
+                db_p = mc.DATA_DIR / "plugins" / "armadio.db"
+                if ar and ar.get("season_status") == "active" and db_p.is_file():
+                    acon = sqlite3.connect(f"file:{db_p.resolve().as_posix()}?mode=ro", uri=True, timeout=3.0)
+                    acon.row_factory = sqlite3.Row
+                    try:
+                        armadio_items = [dict(r) for r in acon.execute("SELECT id, name, category, subtype, primary_color, pattern, warmth_level, rainproof, windproof, clean_status, image_filename FROM garments WHERE active=1 ORDER BY category, name").fetchall()]
+                    finally:
+                        acon.close()
+            except Exception:
+                armadio_items = []
+            return 200, {"items": rows, "armadio_items": armadio_items, "profile": prof, "location": mcfg}
 
         if method == "POST" and sub == "/wardrobe":
             name = str(body.get("name") or "").strip()

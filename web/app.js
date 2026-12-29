@@ -399,7 +399,15 @@
   });
   const openBucketBtn = $("openBucketTopBtn");
   if (openBucketBtn) openBucketBtn.addEventListener("click", () => switchTab("bucket"));
+  let routeHistory = [];
   let lastNonSettingsRoute = "#/oggi";
+  window.addEventListener("hashchange", () => {
+    const h = location.hash || "#/oggi";
+    if (!h.startsWith("#/impostazioni") && routeHistory[routeHistory.length - 1] !== h) {
+      routeHistory.push(h);
+      if (routeHistory.length > 20) routeHistory.shift();
+    }
+  });
   if ($("subAppBackBtn")) {
     $("subAppBackBtn").addEventListener("click", () => {
       if (state.activeSubApp && state.activeSubApp.id === "_impostazioni") {
@@ -411,7 +419,18 @@
         }
         return;
       }
-      location.hash = "#/hub";
+      if (routeHistory.length > 1) {
+        routeHistory.pop();
+        const prev = routeHistory[routeHistory.length - 1] || "#/oggi";
+        location.hash = prev;
+        if (prev === "#/oggi" || prev === "#/" || prev === "") {
+          closeSubApp();
+          switchTab("oggi", true);
+        }
+        return;
+      }
+      closeSubApp();
+      switchTab("oggi", true);
     });
   }
 
@@ -1031,11 +1050,46 @@
             return `<button type="button" class="btn sm ${cur === val ? "primary" : ""}" data-gs-cmode="${val}">${lbl}</button>`;
           }).join("")}
         </div>
-        <div class="muted" style="font-size:11.5px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em;">Configurazione guidata AI</div>
+      <div class="panel">
+        <h3>Motore AI — PC Locale &amp; Android / Termux</h3>
+        <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:10px;">
+          <div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg-elevated);" id="aiCardPc">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong>PC Locale</strong>
+              <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="aiPcEnabled" checked /> Attivo</label>
+            </div>
+            <select id="aiPcProvider" style="width:100%;margin-bottom:6px;">
+              <option value="llama_cpp">llama.cpp (:8080 / :8082)</option>
+              <option value="ollama">Ollama (:11434)</option>
+              <option value="lm_studio">LM Studio (:1234)</option>
+              <option value="openai_compat">OpenAI-compat</option>
+            </select>
+            <input id="aiPcUrl" type="text" placeholder="127.0.0.1:8082" style="width:100%;margin-bottom:6px;" data-no-voice="true" />
+            <div id="aiPcModelWrap" style="margin-bottom:6px;"><input id="aiPcModel" type="text" placeholder="Modello (auto-rilevato)" style="width:100%;" data-no-voice="true" /></div>
+            <button type="button" id="aiPcDetectBtn" class="btn sm primary" style="width:100%;">Rileva automaticamente</button>
+            <div id="aiPcDetectMsg" class="muted" style="font-size:11px;margin-top:4px;"></div>
+          </div>
+          <div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg-elevated);" id="aiCardTermux">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong>Telefono Android (Termux)</strong>
+              <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="aiTmEnabled" /> Attivo</label>
+            </div>
+            <select id="aiTmProvider" style="width:100%;margin-bottom:6px;">
+              <option value="llama_cpp">llama.cpp (:8082 / :8080)</option>
+              <option value="ollama">Ollama (:11434)</option>
+              <option value="openai_compat">OpenAI-compat</option>
+            </select>
+            <input id="aiTmUrl" type="text" placeholder="127.0.0.1:8082" style="width:100%;margin-bottom:6px;" data-no-voice="true" />
+            <div id="aiTmModelWrap" style="margin-bottom:6px;"><input id="aiTmModel" type="text" placeholder="Modello (auto-rilevato)" style="width:100%;" data-no-voice="true" /></div>
+            <button type="button" id="aiTmDetectBtn" class="btn sm primary" style="width:100%;">Rileva automaticamente</button>
+            <div id="aiTmDetectMsg" class="muted" style="font-size:11px;margin-top:4px;"></div>
+          </div>
+        </div>
+        <div class="muted" style="font-size:11.5px;margin:8px 0 6px;text-transform:uppercase;letter-spacing:.04em;">Configurazione guidata</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn sm" data-ai-wizard="zero_ai">Deterministico (Zero-IA)</button>
-          <button type="button" class="btn sm" data-ai-wizard="external_pc">Server Esterno / PC locale</button>
-          <button type="button" class="btn sm" data-ai-wizard="android_phone">Telefono Android (Termux)</button>
+          <button type="button" class="btn sm" data-ai-wizard="external_pc">Wizard PC / Server</button>
+          <button type="button" class="btn sm" data-ai-wizard="android_phone">Wizard Termux</button>
         </div>
       </div>
       <div class="panel">
@@ -1198,6 +1252,48 @@
     box.querySelectorAll("[data-ai-wizard]").forEach((btn) => {
       btn.onclick = () => openAiWizardModal(btn.dataset.aiWizard);
     });
+
+    const wireAutoDetect = (prefix) => {
+      const btn = $(`${prefix}DetectBtn`);
+      const provEl = $(`${prefix}Provider`);
+      const urlEl = $(`${prefix}Url`);
+      const wrap = $(`${prefix}ModelWrap`);
+      const msg = $(`${prefix}DetectMsg`);
+      if (!btn || !provEl || !urlEl || !wrap || !msg) return;
+      btn.onclick = async () => {
+        btn.disabled = true;
+        msg.textContent = "Scansione in corso…";
+        const prov = provEl.value;
+        const normUrl = _normalizeUserServerUrl(urlEl.value, prov);
+        try {
+          const res = await api("/api/v1/ai/probe", { method: "POST", body: JSON.stringify({ url: normUrl, provider: prov }) });
+          if (res.found) {
+            urlEl.value = res.found.base_url || normUrl;
+            const models = Array.isArray(res.found.models) && res.found.models.length
+              ? res.found.models
+              : (res.found.model ? [res.found.model] : []);
+            if (models.length > 1) {
+              wrap.innerHTML = `<select id="${prefix}Model" style="width:100%;">${models.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("")}</select>`;
+              msg.textContent = `Trovati ${models.length} modelli su ${res.found.base_url}`;
+            } else {
+              wrap.innerHTML = `<input id="${prefix}Model" type="text" value="${esc(models[0] || "")}" style="width:100%;" data-no-voice="true" />`;
+              msg.textContent = models[0] ? `Rilevato: ${models[0]}` : `Server attivo su ${res.found.base_url}`;
+            }
+            msg.style.color = "var(--ok, #22C55E)";
+          } else {
+            msg.style.color = "var(--accent-text)";
+            msg.textContent = "Nessun server rilevato sulle porte standard.";
+          }
+        } catch (err) {
+          msg.style.color = "var(--accent-text)";
+          msg.textContent = `Errore: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    };
+    wireAutoDetect("aiPc");
+    wireAutoDetect("aiTm");
     $("gsOpenSystemReset").onclick = () => { location.hash = "#/app/morning_ai/sistema"; };
     $("gsExportDataRoomBtn").onclick = async () => {
       try {

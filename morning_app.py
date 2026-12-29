@@ -1324,6 +1324,39 @@ def make_handler(state: AppState):
                 return
 
             # Public endpoints
+            if path == "/api/v1/system/features":
+                conn = mc.connect_db(cfg)
+                try:
+                    def _tbl_cnt(name: str) -> int:
+                        try:
+                            r = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone()
+                            return int(conn.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]) if r else 0
+                        except Exception:
+                            return 0
+                    feeds_n = sum(len(g.get("rss") or []) for g in (cfg.get("feeds") or {}).values() if isinstance(g, dict))
+                    packs_n = _tbl_cnt("installed_packs")
+                    follows_n = _tbl_cnt("social_follows")
+                    feas_n = _tbl_cnt("feasibility_reports")
+                    rules_n = len(rules_engine.load_rules())
+                finally:
+                    conn.close()
+                features = [
+                    {"id": "news_sources", "label": "Fonti Notizie & Budget", "status": "Attiva" if feeds_n > 0 else "Dati vuoti", "where": "Notizie → + Fonti", "route": "#/notizie/fonti", "detail": f"{feeds_n} feed configurati"},
+                    {"id": "social_circle", "label": "Cerchia & Condividi (OPML/JSON)", "status": "Attiva" if follows_n > 0 else "Non ancora usata", "where": "Notizie → Cerchia", "route": "#/notizie/cerchia", "detail": f"{follows_n} profili seguiti"},
+                    {"id": "blueprints", "label": "Setup & Blueprint anonimizzati", "status": "Attiva", "where": "Impostazioni → Blueprint", "route": "#/impostazioni/blueprint", "detail": "Export/Import con backup"},
+                    {"id": "packs", "label": "Gestore Pacchetti & Pack Builder", "status": "Attiva" if packs_n > 0 else "Non ancora usata", "where": "Hub → Gestisci moduli", "route": "#/hub", "detail": f"{packs_n} pacchetti installati · 38 in catalogo"},
+                    {"id": "feasibility", "label": "Analisi di Fattibilità", "status": "Attiva" if feas_n > 0 else "Non ancora usata", "where": "Progetti / API", "route": "#/app/morning_ai/progetti", "detail": f"{feas_n} analisi salvate"},
+                    {"id": "rules", "label": "Regole locali Se X → Y", "status": "Attiva", "where": "Impostazioni", "route": "#/impostazioni", "detail": f"{rules_n} regole pronte"},
+                    {"id": "armadio", "label": "Armadio (Prompt + Video Scan)", "status": "Attiva", "where": "Hub → Armadio", "route": "#/app/armadio/outfit", "detail": "Prompt libero, cooldown 14gg, Kit Capsula"},
+                    {"id": "meteo_luoghi", "label": "Meteo & Luoghi salvati", "status": "Attiva", "where": "Hub → Meteo → Luoghi", "route": "#/app/meteo_outfit/luoghi", "detail": "Tendina singola località + cache offline"},
+                    {"id": "film_serie", "label": "Film & Serie (Videoteca)", "status": "Attiva", "where": "Hub → Film & Serie", "route": "#/app/film_serie", "detail": "Raccomandazioni 2 stadi SQL + Decision Engine"},
+                    {"id": "plugin_store", "label": "Store Plugin Visuale", "status": "Attiva", "where": "Hub → Gestisci moduli → Apri visuale", "route": "#/hub", "detail": "Registry HTTPS + pre-prompt AI"},
+                    {"id": "ai_profiles", "label": "Profili AI Dual-Mode (6 slot)", "status": "Attiva", "where": "Impostazioni → Motore AI", "route": "#/impostazioni", "detail": "Zero-IA / Telefono / PC / Ibrido Auto"},
+                    {"id": "offline_sw", "label": "Modalità Offline & Cache", "status": "Attiva", "where": "Service Worker", "route": "#/oggi", "detail": "Stale-while-revalidate + fallback istantaneo"},
+                ]
+                self._send_json(HTTPStatus.OK, {"ok": True, "features": features})
+                return
+
             if path == "/api/v1/health":
                 mem = mc.get_memory_status()
                 ok_deep, _, req_deep = mc.can_run_model(cfg, "deep")

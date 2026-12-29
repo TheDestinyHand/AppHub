@@ -13,3 +13,6 @@ python -m py_compile plugins\<tuo_id>\api.py
 node --check plugins\<tuo_id>\view.js
 ```
 Non committare mai `config.json`, file `.db`, token, foto o cartelle `data/`.
+
+## Aggiornare "Novità" (`web/changelog.json`)
+Ogni volta che si incrementa `CACHE_NAME` in `web/sw.js` dopo modifiche visibili, aggiornare `version` e `highlights` in `web/changelog.json` (UTF-8 senza BOM).

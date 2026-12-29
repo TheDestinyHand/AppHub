@@ -700,6 +700,12 @@ def migrate_db(conn: sqlite3.Connection) -> list[str]:
             url TEXT NOT NULL,
             title TEXT NOT NULL,
             summary_it TEXT NOT NULL DEFAULT '',
+            summary_pro TEXT NOT NULL DEFAULT '',
+            summary_con TEXT NOT NULL DEFAULT '',
+            feasibility_label TEXT NOT NULL DEFAULT '',
+            feasibility_note TEXT NOT NULL DEFAULT '',
+            summary_status TEXT NOT NULL DEFAULT 'ready',
+            full_translation_it TEXT NOT NULL DEFAULT '',
             source TEXT NOT NULL DEFAULT '',
             group_tag TEXT NOT NULL DEFAULT '',
             score REAL NOT NULL DEFAULT 0,
@@ -712,6 +718,15 @@ def migrate_db(conn: sqlite3.Connection) -> list[str]:
         """
     )
     conn.execute("CREATE INDEX IF NOT EXISTS idx_news_week_status ON news_items(week_id, status)")
+    # Assicura che tutte le colonne aggiunte esistano anche su DB appena creati o legacy
+    for table, cols in additions.items():
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+            continue
+        existing = _table_columns(conn, table)
+        for col_name, col_def in cols:
+            if col_name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}")
+                applied.append(f"{table}.{col_name}")
     # Step 8 (v2.4): Tabella dedicata Progetti Attivi con recap a 4 blocchi
     conn.execute(
         """

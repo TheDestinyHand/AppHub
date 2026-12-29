@@ -1,4 +1,4 @@
-const CACHE_NAME = "morningai-shell-v63";
+const CACHE_NAME = "morningai-shell-v66";
 const NAV_TIMEOUT_MS = 800;
 
 const SHELL_FILES = [
@@ -16,6 +16,7 @@ const SHELL_FILES = [
   "/phone4b.js",
   "/vision_client.js",
   "/manifest.json",
+  "/changelog.json",
   "/icon.svg",
   "/plugins/morning_ai/view.js",
   "/plugins/palestra/view.js",

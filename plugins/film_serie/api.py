@@ -888,17 +888,26 @@ def handle(
 
         # POST /recommend
         if method == "POST" and sub == "/recommend":
+            import time as _t_rec
+            _t0_rec = _t_rec.monotonic()
             mode = str(body.get("media_type") or "entrambi").strip().lower()
+            if mode == "movie":
+                mode = "film"
+            elif mode == "series":
+                mode = "serie"
             if mode not in ("film", "serie", "entrambi"):
                 mode = "entrambi"
+            compute_mode = str(body.get("mode") or "algo_only").strip().lower()
+            use_llm = (compute_mode == "prefer_llm") or (body.get("use_llm") is True)
             mood_override = str(body.get("mood_override") or "").strip()
             max_rt_body = body.get("max_runtime_min")
             max_rt = int(max_rt_body) if max_rt_body not in (None, "", 0, "0") else None
-            year_from = int(body["year_from"]) if body.get("year_from") not in (None, "", 0, "0") else None
-            year_to = int(body["year_to"]) if body.get("year_to") not in (None, "", 0, "0") else None
+            yf_raw = body.get("year_min") if body.get("year_min") not in (None, "", 0, "0") else body.get("year_from")
+            yt_raw = body.get("year_max") if body.get("year_max") not in (None, "", 0, "0") else body.get("year_to")
+            year_from = int(yf_raw) if yf_raw not in (None, "", 0, "0") else None
+            year_to = int(yt_raw) if yt_raw not in (None, "", 0, "0") else None
             origin_f = str(body.get("origin") or "").strip().lower()
             source_scope = str(body.get("source_scope") or "all").strip().lower()
-            use_llm = bool(body.get("use_llm", True))
             exclude_titles = {str(t).strip().lower() for t in (body.get("exclude_titles") or []) if str(t).strip()}
 
             # Escludi anche suggerimenti bocciati (feedback = -1)
@@ -987,10 +996,10 @@ def handle(
             _rnd.shuffle(top_pool)
             top_pool.sort(key=lambda x: -(x[0] + _rnd.uniform(0.0, 1.35)))
             selected = top_pool[:6]
-            decision_meta = {"backend": "rules", "fallback_used": True, "candidate_count": len(top_pool)}
-            try:
-                import decision_engine as _de
-                if top_pool:
+            decision_meta = {"backend": "algo_only", "fallback_used": False, "candidate_count": len(top_pool)}
+            if use_llm and top_pool:
+                try:
+                    import decision_engine as _de
                     _cands_de = [
                         {
                             "id": it["id"],
@@ -1005,8 +1014,8 @@ def handle(
                     _ranked, decision_meta = _de.rank_candidates(ctx["cfg"], _q_de, _cands_de, top_k=6, task="film_serie_recommend")
                     if _ranked:
                         selected = [r["_pair"] for r in _ranked if "_pair" in r][:6]
-            except Exception:
-                pass
+                except Exception:
+                    pass
 
             watchlist_picks = []
             now = mc.utc_now_iso()
@@ -1067,9 +1076,12 @@ def handle(
                 except Exception:
                     pass
             conn.commit()
+            _lat_ms = int((_t_rec.monotonic() - _t0_rec) * 1000)
             return 200, {
                 "ok": True,
                 "mode": mode,
+                "compute_mode_used": "llm" if (use_llm and not decision_meta.get("fallback_used")) else "algo_only",
+                "latency_ms": _lat_ms,
                 "mood_override": mood_override,
                 "source_mode": source_mode,
                 "pool_matched_count": pool_matched_count,
@@ -1077,6 +1089,58 @@ def handle(
                 "discoveries": llm_picks,
                 "decision_meta": decision_meta,
             }
+
+        # POST /metadata/backfill (TVMaze pubblica, batch max 15 serie)
+        if method == "POST" and sub == "/metadata/backfill":
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(media_items)").fetchall()}
+            if "poster_url" not in cols:
+                conn.execute("ALTER TABLE media_items ADD COLUMN poster_url TEXT DEFAULT ''")
+            if "poster_local" not in cols:
+                conn.execute("ALTER TABLE media_items ADD COLUMN poster_local TEXT DEFAULT ''")
+            conn.commit()
+
+            lim = max(1, min(15, int(body.get("limit") or 5)))
+            rows = conn.execute(
+                "SELECT id, title, year, episodes_total, seasons_count, poster_url FROM media_items WHERE media_type='serie' AND (episodes_total <= 0 OR poster_url = '' OR poster_url IS NULL) ORDER BY id ASC LIMIT ?",
+                (lim,),
+            ).fetchall()
+            cache_dir = mc.DATA_DIR / "plugins" / "media_cache"
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            updated = 0
+            details = []
+            for r in rows:
+                try:
+                    t_url = f"https://api.tvmaze.com/singlesearch/shows?q={urllib.parse.quote(str(r['title']))}&embed=episodes"
+                    req = urllib.request.Request(t_url, headers={"User-Agent": "AppHub/1.0"})
+                    with urllib.request.urlopen(req, timeout=5.0) as resp:
+                        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                    eps = ((data.get("_embedded") or {}).get("episodes")) or []
+                    ep_cnt = len(eps)
+                    seasons_n = len({e.get("season") for e in eps if isinstance(e, dict) and e.get("season")})
+                    img_url = str(((data.get("image") or {}).get("medium")) or "")
+                    prem = str(data.get("premiered") or "")
+                    yr = int(prem[:4]) if len(prem) >= 4 and prem[:4].isdigit() else int(r["year"] or 0)
+                    local_f = ""
+                    if img_url.startswith("https://"):
+                        try:
+                            ireq = urllib.request.Request(img_url, headers={"User-Agent": "AppHub/1.0"})
+                            with urllib.request.urlopen(ireq, timeout=5.0) as ir:
+                                raw_img = ir.read(512 * 1024)
+                            if raw_img:
+                                local_f = f"fs_{r['id']}.jpg"
+                                (cache_dir / local_f).write_bytes(raw_img)
+                        except Exception:
+                            local_f = ""
+                    conn.execute(
+                        "UPDATE media_items SET episodes_total=?, seasons_count=?, year=?, poster_url=?, poster_local=? WHERE id=?",
+                        (ep_cnt or int(r["episodes_total"] or 0), seasons_n or int(r["seasons_count"] or 0), yr, img_url, local_f, r["id"]),
+                    )
+                    updated += 1
+                    details.append({"id": r["id"], "title": r["title"], "episodes_total": ep_cnt, "seasons_count": seasons_n, "poster": bool(img_url)})
+                except Exception as exc:
+                    details.append({"id": r["id"], "title": r["title"], "error": str(exc)[:80]})
+            conn.commit()
+            return 200, {"ok": True, "checked": len(rows), "updated": updated, "details": details}
 
         # POST /recommend/feedback
         if method == "POST" and sub == "/recommend/feedback":

@@ -728,3 +728,111 @@ textarea { min-height: 110px; resize: vertical; }
   color: var(--warn);
   border-radius: var(--radius-sm);
 }
+
+
+/* =========================================================================
+   RESTYLING STRUTTURALE "CON ANIMA" — VIA LA BOX SOUP
+   Stacco netto fra modular / swiss / paper / graphite.
+   ========================================================================= */
+:root[data-style="modular"] .panel {
+  border: none;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 15px 16px;
+}
+:root[data-style="modular"] .panel .panel,
+:root[data-style="modular"] .card {
+  border: none;
+  background: var(--bg-elevated);
+  border-radius: 10px;
+}
+:root[data-style="modular"] .topbar {
+  border-bottom: none;
+  background: var(--bg);
+}
+:root[data-style="modular"] h3 {
+  font-size: clamp(14px, 3.6vw, 16px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+:root[data-style="modular"] .plugin-card {
+  border: none;
+  background: var(--bg-elevated);
+  border-radius: 12px;
+  padding: 12px 13px;
+  transition: transform 130ms ease, background-color 130ms ease;
+}
+:root[data-style="modular"] .plugin-card:active {
+  transform: scale(0.985);
+}
+:root[data-style="modular"] .plugin-icon-svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+:root[data-style="modular"] .bottom-nav {
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+:root[data-style="modular"] .btn {
+  border-radius: 8px;
+  border-color: var(--line-strong);
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+:root[data-style="modular"] .btn.primary {
+  border-color: transparent;
+}
+
+/* Stacco netto Paper (editoriale caldo con titoli serif) */
+:root[data-style="paper"] h1,
+:root[data-style="paper"] h2,
+:root[data-style="paper"] h3,
+:root[data-style="paper"] .brand {
+  font-family: Georgia, "Times New Roman", Cambria, serif;
+  letter-spacing: -0.01em;
+}
+:root[data-style="paper"] .panel {
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 16px 6px;
+}
+
+/* Stacco netto Graphite (scuro profondo compatto, zero bordi doppi) */
+:root[data-style="graphite"] .panel {
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 12px 13px;
+}
+:root[data-style="graphite"] .plugin-card {
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+/* Stacco netto Swiss (rigore tecnico 1px / angoli vivi) */
+:root[data-style="swiss"] .panel,
+:root[data-style="swiss"] .plugin-card,
+:root[data-style="swiss"] .btn {
+  border-radius: 0px;
+}
+
+/* Righe dati pulite a hairline (addio card annidate) */
+.news-item,
+.list-row {
+  border: none !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+}

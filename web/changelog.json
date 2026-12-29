@@ -1,0 +1,48 @@
+{
+  "version": "2026.12.29-3",
+  "updated_at": "2026-12-29",
+  "releases": [
+    {
+      "version": "2026.12.29-3",
+      "title": "Restyling strutturale Modulare (addio box soup)",
+      "summary": "Nuovo default tonal-modular senza bordi doppi, stacco netto fra modular/swiss/paper/graphite e icone Hub su badge tonale.",
+      "highlights": [
+        {
+          "label": "Nuova dashboard modulare",
+          "detail": "Superfici tonali pulite, angoli 12–14px e griglia 12 colonne su desktop.",
+          "route": "#/oggi"
+        },
+        {
+          "label": "Personalizza stile",
+          "detail": "Passa in 1 tap fra Modular, Swiss, Paper (serif caldo) e Graphite.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Esplora tutte le funzioni",
+          "detail": "Pannello unico con stato live e accesso diretto 1-tap a ogni modulo chiave.",
+          "route": "#/funzioni"
+        },
+        {
+          "label": "Fonti Notizie & Budget",
+          "detail": "Aggiungi feed RSS al volo, controlla il budget sintesi LLM e installa pacchetti tematici.",
+          "route": "#/notizie/fonti"
+        },
+        {
+          "label": "Cerchia & Condividi (OPML / JSON)",
+          "detail": "Esporta i tuoi feed pubblici ripuliti da token o segui liste condivise da altri.",
+          "route": "#/notizie/cerchia"
+        },
+        {
+          "label": "Esporta setup (Blueprint)",
+          "detail": "Condividi o riparti da un setup anonimizzato con backup automatico.",
+          "route": "#/impostazioni/blueprint"
+        },
+        {
+          "label": "Armadio v2 (Prompt + Video Scan)",
+          "detail": "Richieste libere, cooldown 14gg, cambio singolo capo, Kit Capsula e scansione video.",
+          "route": "#/app/armadio/outfit"
+        }
+      ]
+    }
+  ]
+}

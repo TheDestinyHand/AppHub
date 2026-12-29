@@ -1176,8 +1176,189 @@
     $("openGlobalSettingsBtn").addEventListener("click", () => { location.hash = "#/impostazioni"; });
   }
 
+  // Direct shortcut modals: What's New, Esplora Funzioni, Fonti, Cerchia, Blueprint
+  async function maybeShowChangelog(force = false) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 2000);
+      let data;
+      try {
+        const res = await fetch("/changelog.json", { signal: ctrl.signal });
+        if (!res.ok) return;
+        data = await res.json();
+      } finally { clearTimeout(t); }
+      const ver = String((data && data.version) || "");
+      const rel = data && data.releases && data.releases[0];
+      if (!ver || !rel) return;
+      if (!force && localStorage.getItem("mai_last_seen_changelog") === ver) return;
+      const itemsHtml = (rel.highlights || []).map((h, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);">
+          <div style="font-size:12.5px;">
+            <strong>${esc(h.label)}</strong>
+            <div class="muted" style="font-size:11.5px;">${esc(h.detail)}</div>
+          </div>
+          ${h.route ? `<button type="button" class="btn sm ghost" data-wn-go="${esc(h.route)}">Apri →</button>` : ""}
+        </div>`).join("");
+      openModal(`
+        <h3 style="margin:0 0 4px 0;">${esc(rel.title || "Novità")}</h3>
+        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Versione ${esc(ver)} · ${esc(data.updated_at || "")}</div>
+        <p style="font-size:12.5px;margin:0 0 8px 0;">${esc(rel.summary || "")}</p>
+        <div>${itemsHtml}</div>
+        <button type="button" id="wnGotItBtn" class="btn primary block" style="margin-top:12px;">Capito</button>
+      `);
+      const markSeen = () => { try { localStorage.setItem("mai_last_seen_changelog", ver); } catch (_) {} };
+      if ($("wnGotItBtn")) $("wnGotItBtn").onclick = () => { markSeen(); closeModal(); };
+      $("modalSheet").querySelectorAll("[data-wn-go]").forEach((b) => {
+        b.onclick = () => { markSeen(); closeModal(); location.hash = b.dataset.wnGo; };
+      });
+    } catch (_) {}
+  }
+
+  async function openFeaturesExplorer() {
+    openModal(`<div class="muted">Caricamento funzioni…</div>`);
+    try {
+      const r = await api("/api/v1/system/features");
+      const list = r.features || [];
+      openModal(`
+        <h3 style="margin:0 0 6px 0;">Esplora tutte le funzioni</h3>
+        <div style="max-height:60vh;overflow:auto;">
+          ${list.map((f) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);">
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:700;">${esc(f.label)}</div>
+                <div class="muted" style="font-size:11px;">${esc(f.status)} · ${esc(f.where)} · ${esc(f.detail || "")}</div>
+              </div>
+              <button type="button" class="btn sm ghost" data-fx-go="${esc(f.route)}" style="flex-shrink:0;">Apri e testa →</button>
+            </div>`).join("")}
+        </div>
+        <div class="row" style="margin-top:10px;gap:6px;">
+          <button type="button" id="fxReviewNewBtn" class="btn sm">Rivedi novità</button>
+          <button type="button" id="mCancel" class="btn sm ghost">Chiudi</button>
+        </div>
+      `);
+      if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("fxReviewNewBtn")) $("fxReviewNewBtn").onclick = () => maybeShowChangelog(true);
+      $("modalSheet").querySelectorAll("[data-fx-go]").forEach((b) => {
+        b.onclick = () => { closeModal(); location.hash = b.dataset.fxGo; };
+      });
+    } catch (err) {
+      openModal(`<h3>Esplora funzioni</h3><div class="muted">${esc(err.message)}</div><button id="mCancel" class="btn ghost block" style="margin-top:8px;">Chiudi</button>`);
+      if ($("mCancel")) $("mCancel").onclick = closeModal;
+    }
+  }
+
+  async function openNewsSourcesModal() {
+    openModal(`<div class="muted">Caricamento fonti…</div>`);
+    try {
+      const cp = await api("/api/v1/compute-policy");
+      const budget = (cp.news_budget || {}).max_llm_summaries_per_day ?? 8;
+      openModal(`
+        <h3 style="margin:0 0 6px 0;">Fonti Notizie &amp; Budget</h3>
+        <div class="muted" style="font-size:12px;margin-bottom:8px;">Budget sintesi LLM/giorno: <strong>${esc(budget)}</strong> (0 = solo estrattivo)</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+          <input id="nsFeedUrl" type="url" placeholder="https://.../feed.xml" style="flex:1;min-width:160px;" data-no-voice="true" />
+          <button type="button" id="nsAddFeedBtn" class="btn sm primary">Aggiungi</button>
+        </div>
+        <div id="nsMsg" class="muted" style="font-size:12px;margin-bottom:8px;"></div>
+        <button type="button" id="mCancel" class="btn ghost block">Chiudi</button>
+      `);
+      if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsAddFeedBtn")) $("nsAddFeedBtn").onclick = async () => {
+        const u = ($("nsFeedUrl").value || "").trim();
+        if (!u) return;
+        try {
+          const r = await api("/api/v1/social/follow-feed", { method: "POST", body: JSON.stringify({ url: u, name: u }) });
+          $("nsMsg").textContent = r.ok ? (r.already_followed ? "Feed già presente." : "Feed aggiunto!") : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
+    } catch (err) {
+      openModal(`<h3>Fonti</h3><div class="muted">${esc(err.message)}</div><button id="mCancel" class="btn ghost block">Chiudi</button>`);
+      if ($("mCancel")) $("mCancel").onclick = closeModal;
+    }
+  }
+
+  async function openSocialCircleModal() {
+    openModal(`<div class="muted">Caricamento cerchia…</div>`);
+    try {
+      const r = await api("/api/v1/social/follows");
+      const list = r.follows || [];
+      openModal(`
+        <h3 style="margin:0 0 6px 0;">Cerchia &amp; Condividi</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <a class="btn sm" href="/api/v1/social/export-profile?format=opml" download="apphub_feeds.opml" style="text-decoration:none;">Scarica .opml</a>
+          <a class="btn sm" href="/api/v1/social/export-profile?format=json" download="apphub_profile.json" style="text-decoration:none;">Scarica JSON</a>
+        </div>
+        <div class="muted" style="font-size:12px;margin-bottom:6px;">Curatori seguiti: <strong>${list.length}</strong></div>
+        <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+          <input id="scUrlInp" type="url" placeholder="URL HTTPS OPML/JSON pubblico" style="flex:1;min-width:160px;" data-no-voice="true" />
+          <button type="button" id="scFollowBtn" class="btn sm primary">Segui</button>
+        </div>
+        <div id="scMsg" class="muted" style="font-size:12px;margin-bottom:8px;"></div>
+        <button type="button" id="mCancel" class="btn ghost block">Chiudi</button>
+      `);
+      if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("scFollowBtn")) $("scFollowBtn").onclick = async () => {
+        const u = ($("scUrlInp").value || "").trim();
+        if (!u) return;
+        try {
+          const res = await api("/api/v1/social/follows", { method: "POST", body: JSON.stringify({ source_url: u }) });
+          $("scMsg").textContent = res.ok ? `Seguito: ${res.display_name}` : `Errore: ${res.error}`;
+        } catch (err) { $("scMsg").textContent = `Errore: ${err.message}`; }
+      };
+    } catch (err) {
+      openModal(`<h3>Cerchia</h3><div class="muted">${esc(err.message)}</div><button id="mCancel" class="btn ghost block">Chiudi</button>`);
+      if ($("mCancel")) $("mCancel").onclick = closeModal;
+    }
+  }
+
+  async function openBlueprintModal() {
+    openModal(`<div class="muted">Generazione anteprima Blueprint…</div>`);
+    try {
+      const r = await api("/api/v1/blueprints/export");
+      const jsonStr = JSON.stringify(r.blueprint || {}, null, 2);
+      openModal(`
+        <h3 style="margin:0 0 6px 0;">Esporta setup (Blueprint anonimizzato)</h3>
+        <div class="muted" style="font-size:11.5px;margin-bottom:6px;">Solo aspetto, stati plugin, ID pacchetti, regole e feed HTTPS pubblici.</div>
+        <textarea readonly style="width:100%;height:200px;font-family:var(--font-mono);font-size:11px;">${esc(jsonStr)}</textarea>
+        <div class="row" style="margin-top:8px;gap:6px;">
+          <button type="button" id="bpCopyBtn" class="btn sm primary">Copia JSON</button>
+          <button type="button" id="mCancel" class="btn sm ghost">Chiudi</button>
+        </div>
+      `);
+      if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("bpCopyBtn")) $("bpCopyBtn").onclick = () => {
+        navigator.clipboard && navigator.clipboard.writeText(jsonStr).then(() => toast("Blueprint copiato"));
+      };
+    } catch (err) {
+      openModal(`<h3>Blueprint</h3><div class="muted">${esc(err.message)}</div><button id="mCancel" class="btn ghost block">Chiudi</button>`);
+      if ($("mCancel")) $("mCancel").onclick = closeModal;
+    }
+  }
+
+  if ($("openFeaturesBtn")) $("openFeaturesBtn").addEventListener("click", () => { location.hash = "#/funzioni"; });
+  if ($("newsSourcesBtn")) $("newsSourcesBtn").addEventListener("click", () => { location.hash = "#/notizie/fonti"; });
+  if ($("newsCircleBtn")) $("newsCircleBtn").addEventListener("click", () => { location.hash = "#/notizie/cerchia"; });
+
   async function handleRouteFromHash() {
     const h = location.hash || "";
+    if (h === "#/funzioni") {
+      await openFeaturesExplorer();
+      return true;
+    }
+    if (h === "#/notizie/fonti") {
+      switchTab("news", true);
+      await openNewsSourcesModal();
+      return true;
+    }
+    if (h === "#/notizie/cerchia") {
+      switchTab("news", true);
+      await openSocialCircleModal();
+      return true;
+    }
+    if (h === "#/impostazioni/blueprint") {
+      await openBlueprintModal();
+      return true;
+    }
     if (h === "#/impostazioni") {
       await openGlobalSettings();
       return true;
@@ -3550,6 +3731,7 @@
       return;
     }
     switchTab(["oggi", "news", "menu", "hub"].includes(savedTab) ? savedTab : "oggi", true);
+    setTimeout(() => { maybeShowChangelog(false); }, 600);
   }
 
   initServiceWorker();

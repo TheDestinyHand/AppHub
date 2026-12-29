@@ -12,6 +12,7 @@ models_decider/
 laya_cache/
 laya_venv/
 armadio_media/
+media_cache/
 vision_queue_tmp/
 *.gguf
 *.bin

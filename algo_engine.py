@@ -239,6 +239,107 @@ def extractive_summary(text: str, max_sentences: int = 3) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Valutazione euristica Notizie (zero frasi template finte)
+# ---------------------------------------------------------------------------
+
+_NON_ACTIONABLE_TERMS = (
+    "guidelines", "guideline", "policy", "policies", "eshop", "nintendo eshop",
+    "lawsuit", "sues", "sued", "court", "antitrust", "acquisition", "acquires",
+    "acquired", "merger", "layoff", "layoffs", "earnings", "revenue", "ipo",
+    "ban ", "banned", "regulation", "regulatory", "fine ", "fined", "rumor",
+    "leak ", "apple ii", "nes/snes", "snes controller", "nes controller",
+    "commodore", "atari", "amiga", "museum", "retro hardware", "vintage",
+    "history of", "interview:", "opinion:", "obituary",
+)
+
+_ACTIONABLE_TERMS = (
+    "open source", "open-source", "github", "gitlab", "repository", "repo ",
+    "cli ", " cli", "library", "framework", "package", "sdk", "tutorial",
+    "how to", "guide:", "script", "plugin", "extension", "download",
+    "release", "v0.", "v1.", "v2.", "v3.", "pip install", "npm install",
+    "cargo ", "docker", "sqlite", "duckdb", "python", "rust", "godot",
+    "gguf", "llama.cpp", "ollama", "model weights", "weights", "checkpoint",
+    "benchmark", "tool ", "utility", "app ", "self-hosted",
+)
+
+_LOCAL_STACK_TERMS = (
+    "python", "sqlite", "duckdb", "godot", "local", "offline", "vulkan",
+    "windows", "linux", "llama", "gguf", "self-hosted", "cli", "docker",
+)
+
+
+def evaluate_algo_news_meta(title: str, text: str) -> dict[str, Any]:
+    """
+    Estrae Pro, Contro e fattibilità ('Posso farlo?') solo da segnali concreti
+    presenti nel testo reale. Niente frasi template generiche ripetute.
+    """
+    full = f"{title or ''}. {text or ''}".strip()
+    low = full.lower()
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", str(text or "").strip()) if len(s.strip()) >= 18]
+
+    def _find_sent(*patterns: str) -> str:
+        for s in sents:
+            sl = s.lower()
+            if any(re.search(p, sl) for p in patterns):
+                return (s[:177] + "…") if len(s) > 180 else s
+        return ""
+
+    # 1. Pro solo da evidenze concrete (licenza esplicita, numeri/benchmark, offline reale)
+    pros: list[str] = []
+    m_lic = re.search(r"\b(MIT|Apache[- ]?2\.0|GPLv?[23]?|AGPL|BSD(?:[- ]?\d)?|ISC|MPL[- ]?2\.0)\b(?:\s+licen[cs]e)?", full, re.IGNORECASE)
+    if m_lic:
+        pros.append(f"Licenza esplicita citata: {m_lic.group(1)}.")
+    m_bench = re.search(r"\b(\d+(?:\.\d+)?x\s+(?:faster|speedup|smaller|less|lower|più veloce)|(?:up to\s+)?\d{1,3}%\s+(?:faster|smaller|reduction|less memory|più veloce|meno memoria))", full, re.IGNORECASE)
+    if m_bench:
+        pros.append(f"Dato dichiarato: {m_bench.group(1)}.")
+    elif not pros:
+        s_off = _find_sent(r"\bself-hosted\b", r"\boffline[- ]first\b", r"\bruns? locally\b", r"\bno cloud\b", r"\bzero dependencies\b", r"\bzero dipendenze\b")
+        if s_off:
+            pros.append(s_off)
+
+    # 2. Contro solo da limiti/costi/requisiti espliciti nel testo reale
+    cons: list[str] = []
+    s_cost = _find_sent(r"\$\d+", r"\bpricing\b", r"\bpaid plan\b", r"\bsubscription required\b", r"\bcloud[- ]only\b", r"\bwaitlist\b", r"\babbonamento\b", r"\bpaywall\b")
+    if s_cost:
+        cons.append(s_cost)
+    s_hw = _find_sent(r"\bh100\b", r"\bmulti[- ]gpu\b", r"\b\d{2,3}b\s+param", r"\b\d{2,3}\s*gb\s+vram\b", r"\bcuda[- ]only\b", r"\bmacos[- ]only\b")
+    if s_hw and s_hw not in cons:
+        cons.append(s_hw)
+    s_brk = _find_sent(r"\bbreaking change\b", r"\bdeprecated\b", r"\bno longer supported\b", r"\bknown issue\b")
+    if s_brk and s_brk not in cons:
+        cons.append(s_brk)
+
+    # 3. Classificazione is_actionable per "Posso farlo?"
+    is_non_actionable = any(t in low for t in _NON_ACTIONABLE_TERMS)
+    has_actionable_signal = any(t in low for t in _ACTIONABLE_TERMS)
+    is_actionable = (not is_non_actionable) and has_actionable_signal
+
+    feas_label: str | None = None
+    feas_note = ""
+    if is_actionable:
+        if any(t in low for t in ("h100", "cluster", "405b", "multi-gpu", "cuda-only", "cuda only", "macos-only", "macos only")):
+            feas_label = "No"
+            feas_note = "Richiede hardware dedicato o piattaforma specifica."
+        elif any(t in low for t in _LOCAL_STACK_TERMS):
+            feas_label = "Sì"
+            feas_note = "Strumento/tecnologia usabile in locale."
+        else:
+            feas_label = "Forse"
+            feas_note = "Verifica requisiti e licenza prima di provarlo."
+
+    return {
+        "is_actionable": is_actionable,
+        "pros": pros[:2],
+        "cons": cons[:2],
+        "pro": pros[0] if pros else "",
+        "contro": cons[0] if cons else "",
+        "feasibility_label": feas_label or "",
+        "feasibility_note": feas_note,
+        "feasible": feas_label,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Diversità MMR & Esplorazione UCB1
 # ---------------------------------------------------------------------------
 

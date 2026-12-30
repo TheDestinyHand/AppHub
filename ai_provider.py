@@ -129,22 +129,54 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
 
 
 def _engine_url(eng: dict[str, Any]) -> str:
+    """Costruisce l'URL base pulito: fonde `port` se mancante su http non-*.ts.net e rimuove `/v1` finale."""
+    import urllib.parse as _up
     url = str(eng.get("base_url") or "").strip().rstrip("/")
+    port = str(eng.get("port") or "").strip()
     if not url:
         return ""
     if not (url.startswith("http://") or url.startswith("https://")):
         url = f"http://{url}"
+    # Evita doppi /v1/v1/...
+    if url.lower().endswith("/v1"):
+        url = url[:-3].rstrip("/")
+    p = _up.urlparse(url)
+    host_l = (p.hostname or "").lower()
+    if port.isdigit() and not p.port and p.scheme != "https" and not host_l.endswith(".ts.net"):
+        url = f"{p.scheme}://{p.hostname}:{port}{p.path}".rstrip("/")
     return url
 
 
-def _is_engine_alive(eng: dict[str, Any], timeout: float = 1.5) -> bool:
+def _is_engine_alive(eng: dict[str, Any], timeout: float = 5.0) -> tuple[bool, str, str]:
+    """Verifica raggiungibilità reale con timeout adeguato (5s) e ritorna (ok, url_testato, dettaglio_errore)."""
     url = _engine_url(eng)
     if not url:
-        return False
+        return False, "", "URL vuoto"
     prov = str(eng.get("provider") or "llama_cpp")
-    if prov == "ollama":
-        return _quick_probe(f"{url}/api/tags", timeout=timeout)
-    return _quick_probe(f"{url}/v1/models", timeout=timeout) or _quick_probe(f"{url}/health", timeout=timeout)
+    endpoints = [f"{url}/api/tags"] if prov == "ollama" else [f"{url}/v1/models", f"{url}/health"]
+    last_err = ""
+    last_ep = endpoints[0]
+    for ep in endpoints:
+        last_ep = ep
+        try:
+            req = urllib.request.Request(ep, method="GET", headers={"User-Agent": "AppHub/2.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                if 200 <= getattr(resp, "status", 200) < 400:
+                    return True, ep, ""
+                last_err = f"HTTP {getattr(resp, 'status', 0)}"
+        except Exception as exc:
+            last_err = f"{type(exc).__name__}: {exc}"
+    return False, last_ep, last_err
+
+
+def _loopback_phone_hint(base_url: str, engine_name: str) -> str:
+    if engine_name != "android_phone":
+        return ""
+    env = os_compat.detect_env()
+    low = str(base_url or "").lower()
+    if env in ("windows", "linux", "macos") and ("127.0.0.1" in low or "localhost" in low):
+        return " (Nota: 127.0.0.1 sul telefono è raggiungibile solo dal server Python locale di Android/Termux, non dal PC.)"
+    return ""
 
 
 def resolve_llm_target(
@@ -179,10 +211,11 @@ def resolve_llm_target(
             "requested": req_t,
             "hybrid": pc_on and ap_on,
             "fallback_used": fallback_used,
+            "tested_url": "",
             "error": "",
         }
 
-    def _err(msg: str, name: str = "") -> dict[str, Any]:
+    def _err(msg: str, name: str = "", tested_url: str = "") -> dict[str, Any]:
         return {
             "ok": False,
             "engine": name,
@@ -193,47 +226,57 @@ def resolve_llm_target(
             "requested": req_t,
             "hybrid": pc_on and ap_on,
             "fallback_used": False,
+            "tested_url": tested_url,
             "error": msg,
         }
+
+    def _check_one(name: str, eng: dict[str, Any], prefix: str) -> dict[str, Any]:
+        u = _engine_url(eng)
+        if not u:
+            return _err(f"{prefix} ma URL non configurato.", name)
+        if probe_live:
+            alive, tested_u, detail = _is_engine_alive(eng, timeout=5.0)
+            if not alive:
+                hint = _loopback_phone_hint(u, name)
+                return _err(f"{prefix} non raggiungibile su {tested_u} ({detail}).{hint}", name, tested_u)
+        return _ok(name, eng)
 
     if not pc_on and not ap_on:
         return _err("Nessun motore LLM attivo (abilita PC Locale o Telefono in Impostazioni).")
 
     if pc_on and not ap_on:
-        if not _engine_url(pc):
-            return _err("PC Locale abilitato ma URL non configurato.", "pc_local")
-        if probe_live and not _is_engine_alive(pc):
-            return _err("PC Locale non raggiungibile.", "pc_local")
-        return _ok("pc_local", pc)
+        return _check_one("pc_local", pc, "PC Locale")
 
     if ap_on and not pc_on:
-        if not _engine_url(ap):
-            return _err("Telefono (Termux) abilitato ma URL non configurato.", "android_phone")
-        if probe_live and not _is_engine_alive(ap):
-            return _err("Telefono (Termux) non raggiungibile.", "android_phone")
-        return _ok("android_phone", ap)
+        return _check_one("android_phone", ap, "Telefono (Termux)")
 
     # Modalità Ibrida (entrambi attivi)
     if req_t == "pc_local":
-        if not _engine_url(pc):
-            return _err("PC Locale selezionato ma URL non configurato.", "pc_local")
-        if probe_live and not _is_engine_alive(pc):
-            return _err("PC Locale selezionato ma non raggiungibile.", "pc_local")
-        return _ok("pc_local", pc)
+        return _check_one("pc_local", pc, "PC Locale selezionato")
 
     if req_t == "android_phone":
-        if not _engine_url(ap):
-            return _err("Telefono (Termux) selezionato ma URL non configurato.", "android_phone")
-        if probe_live and not _is_engine_alive(ap):
-            return _err("Telefono (Termux) selezionato ma non raggiungibile.", "android_phone")
-        return _ok("android_phone", ap)
+        return _check_one("android_phone", ap, "Telefono (Termux) selezionato")
 
     # auto: preferisci PC Locale se raggiungibile, altrimenti fallback su Telefono
-    if _engine_url(pc) and (not probe_live or _is_engine_alive(pc)):
-        return _ok("pc_local", pc, fallback_used=False)
-    if _engine_url(ap) and (not probe_live or _is_engine_alive(ap)):
-        return _ok("android_phone", ap, fallback_used=True)
-    return _err("Nessun motore LLM raggiungibile (né PC Locale né Telefono).")
+    pc_url = _engine_url(pc)
+    ap_url = _engine_url(ap)
+    pc_err = ""
+    ap_err = ""
+    if pc_url:
+        if not probe_live:
+            return _ok("pc_local", pc, fallback_used=False)
+        alive, tu, detail = _is_engine_alive(pc, timeout=5.0)
+        if alive:
+            return _ok("pc_local", pc, fallback_used=False)
+        pc_err = f"{tu}: {detail}"
+    if ap_url:
+        if not probe_live:
+            return _ok("android_phone", ap, fallback_used=True)
+        alive, tu, detail = _is_engine_alive(ap, timeout=5.0)
+        if alive:
+            return _ok("android_phone", ap, fallback_used=True)
+        ap_err = f"{tu}: {detail}{_loopback_phone_hint(ap_url, 'android_phone')}"
+    return _err(f"Nessun motore LLM raggiungibile. PC: [{pc_err or 'n/d'}] · Telefono: [{ap_err or 'n/d'}]")
 
 
 def call_llm_json(
@@ -241,10 +284,12 @@ def call_llm_json(
     system_prompt: str,
     user_prompt: str,
     api_key: str = "",
-    timeout: float = 45.0,
+    timeout: float = 60.0,
 ) -> dict[str, Any]:
     """Chiama l'LLM risolto (Ollama /api/chat o OpenAI-compat /v1/chat/completions) e restituisce un dict JSON."""
     base_url = str(target.get("base_url") or "").rstrip("/")
+    if base_url.lower().endswith("/v1"):
+        base_url = base_url[:-3].rstrip("/")
     prov = str(target.get("provider") or "llama_cpp")
     model = str(target.get("model") or "").strip()
     if not base_url:

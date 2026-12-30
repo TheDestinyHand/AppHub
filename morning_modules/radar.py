@@ -210,32 +210,12 @@ def _extractive_summary_zero_llm(title: str, raw_text: str, tier: str = "full") 
     summary = " ".join(x[2] for x in picked) if picked else sents[0]
     summary = trim_sentence_boundary(summary, 480 if is_brief else 680)
 
-    low = f"{title} {cleaned}".lower()
-    pros: list[str] = []
-    cons: list[str] = []
-    if any(t in low for t in ("open source", "open-source", "mit license", "apache", "local", "offline", "self-hosted", "free")):
-        pros.append("Open-source / utilizzabile in locale senza dipendenze cloud obbligatorie.")
-    if any(t in low for t in ("faster", "speed", "performance", "benchmark", "lightweight", "sqlite", "duckdb", "vulkan")):
-        pros.append("Focus concreto su prestazioni, leggerezza o flusso tecnico pratico.")
-    if any(t in low for t in ("python", "godot", "android", "windows", "gguf", "llama")):
-        pros.append("Allineato allo stack locale (Python / Godot / Windows / llama.cpp).")
-
-    if any(t in low for t in ("enterprise", "pricing", "subscription", "paid", "cloud-only", "waitlist")):
-        cons.append("Potrebbe richiedere abbonamento, cloud o accesso limitato.")
-    if any(t in low for t in ("beta", "alpha", "experimental", "rc", "nightly", "breaking")):
-        cons.append("Ancora sperimentale o soggetto a modifiche prima della release stabile.")
-    if any(t in low for t in ("70b", "405b", "h100", "cluster", "multi-gpu")):
-        cons.append("Requisiti hardware molto elevati per un PC desktop singolo.")
-
-    if any(t in low for t in ("python", "sqlite", "duckdb", "godot", "local", "offline", "vulkan", "windows", "llama", "gguf")):
-        feas_label = "Sì"
-        feas_note = "Compatibile con setup locale (Windows / Python / Godot / Arc B570)."
-    elif any(t in low for t in ("h100", "cluster", "405b", "multi-gpu", "cuda only", "macos only")):
-        feas_label = "No"
-        feas_note = "Richiede hardware dedicato o piattaforma non locale."
-    else:
-        feas_label = "Parziale"
-        feas_note = "Da valutare in base a dipendenze e requisiti reali."
+    import algo_engine as _ae
+    ev = _ae.evaluate_algo_news_meta(title, cleaned)
+    pros = list(ev.get("pros") or [])
+    cons = list(ev.get("cons") or [])
+    feas_label = str(ev.get("feasibility_label") or "")
+    feas_note = str(ev.get("feasibility_note") or "")
 
     return {
         "summary_status": "ready",
@@ -247,6 +227,7 @@ def _extractive_summary_zero_llm(title: str, raw_text: str, tier: str = "full") 
         "contro": "" if is_brief else (cons[0] if cons else ""),
         "feasibility_label": feas_label,
         "feasibility_note": feas_note,
+        "is_actionable": bool(ev.get("is_actionable")),
         "full_source_text": trim_sentence_boundary(cleaned, 2800 if is_brief else 4500),
     }
 

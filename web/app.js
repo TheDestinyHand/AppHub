@@ -3124,14 +3124,18 @@
   }
 
   function renderProConFeas(pro, con, feasLabel, feasNote) {
-    if (!pro && !con && !feasLabel && !feasNote) return "";
-    const low = String(feasLabel || "").toLowerCase();
-    const cls = low.startsWith("s") ? "feas-si" : (low.includes("parz") ? "feas-parziale" : "feas-no");
+    const pTxt = stripHtml(pro || "").trim();
+    const cTxt = stripHtml(con || "").trim();
+    const fLbl = String(feasLabel || "").trim();
+    const fNote = fLbl ? stripHtml(feasNote || "").trim() : "";
+    if (!pTxt && !cTxt && !fLbl) return "";
+    const low = fLbl.toLowerCase();
+    const cls = low.startsWith("s") ? "feas-si" : (low.includes("parz") || low.includes("forse") ? "feas-parziale" : "feas-no");
     return `
       <div class="news-meta-grid">
-        ${pro ? `<div class="news-meta-row"><strong>Pro:</strong> ${esc(stripHtml(pro))}</div>` : ""}
-        ${con ? `<div class="news-meta-row"><strong>Contro:</strong> ${esc(stripHtml(con))}</div>` : ""}
-        ${(feasLabel || feasNote) ? `<div class="news-meta-row"><strong>Posso farlo?</strong> ${feasLabel ? `<span class="feas-pill ${cls}">${esc(feasLabel)}</span>` : ""}${esc(stripHtml(feasNote || ""))}</div>` : ""}
+        ${pTxt ? `<div class="news-meta-row"><strong>Pro:</strong> ${esc(pTxt)}</div>` : ""}
+        ${cTxt ? `<div class="news-meta-row"><strong>Contro:</strong> ${esc(cTxt)}</div>` : ""}
+        ${fLbl ? `<div class="news-meta-row"><strong>Posso farlo?</strong> <span class="feas-pill ${cls}">${esc(fLbl)}</span>${fNote ? ` ${esc(fNote)}` : ""}</div>` : ""}
       </div>`;
   }
 

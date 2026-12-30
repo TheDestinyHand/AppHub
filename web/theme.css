@@ -869,3 +869,99 @@ body.ui-basic .expert-only { display: none !important; }
     animation: none !important;
   }
 }
+
+/* [v1.14.0-beta.8] Rimozione definitiva 🔧 in Basica + Vero M3 Expressive ad alto contrasto + Tap expansion */
+html body #debugWrenchBtn.hidden,
+body.ui-basic #debugWrenchBtn {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+:root:not([data-style="swiss"]),
+:root:not([data-style="swiss"])[data-accent="swiss_red"],
+:root[data-theme-pack="m3_expressive"] {
+  --bg: #111318 !important;
+  --surface-lowest: #0E1015 !important;
+  --surface-low: #181B22 !important;
+  --surface: #1F242E !important;
+  --surface-high: #282E3A !important;
+  --surface-highest: #323947 !important;
+  --bg-elevated: #1F242E !important;
+  --line: rgba(255, 255, 255, 0.08) !important;
+  --accent: #A8C7FA !important;
+  --accent-hover: #C2D7FC !important;
+  --accent-text: #D3E3FD !important;
+  --on-accent: #0B1B3B !important;
+  --accent-soft: rgba(168, 199, 250, 0.16) !important;
+  --mascot-body: #252B37 !important;
+  --mascot-rim: rgba(211, 227, 253, 0.28) !important;
+  --mascot-accent: #A8C7FA !important;
+  --mascot-eye: #D3E3FD !important;
+}
+
+:root:not([data-style="swiss"]) .panel,
+:root:not([data-style="swiss"]) .home-meteo-card,
+:root:not([data-style="swiss"]) .home-news-panel,
+:root:not([data-style="swiss"]) .focus-card,
+:root:not([data-style="swiss"]) .home-grid-tile,
+:root:not([data-style="swiss"]) .list-item,
+:root:not([data-style="swiss"]) .card {
+  border: none !important;
+  border-radius: 24px !important;
+  background: var(--surface) !important;
+  padding: 16px 18px;
+  box-shadow: none !important;
+}
+:root:not([data-style="swiss"]) .home-grid-tile {
+  background: var(--surface-high) !important;
+  padding: 12px 6px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, box-shadow 0.2s ease !important;
+}
+:root:not([data-style="swiss"]) .home-grid-tile:active,
+:root:not([data-style="swiss"]) .focus-card:active {
+  transform: scale(1.04) !important;
+  box-shadow: 0 0 0 4px var(--accent-soft) !important;
+  border-color: transparent !important;
+}
+:root:not([data-style="swiss"]) .btn.primary {
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
+  border: none !important;
+  border-radius: 999px !important;
+}
+
+/* Animazioni visibili Mascotte Focus */
+.focus-mascot .mascot-body-grp {
+  transform-origin: 32px 46px;
+  animation: mascotBreathV2 2.8s ease-in-out infinite !important;
+}
+.focus-mascot .mascot-eyes {
+  transform-origin: 32px 34px;
+  animation: mascotBlinkV2 3.5s ease-in-out infinite !important;
+}
+.focus-mascot.is-poked .mascot-body-grp,
+.focus-mascot.mascot-tap-react .mascot-body-grp {
+  animation: mascotTapTiltV2 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1 !important;
+}
+@keyframes mascotBreathV2 {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.02); }
+}
+@keyframes mascotBlinkV2 {
+  0%, 88%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.1); }
+}
+@keyframes mascotTapTiltV2 {
+  0% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(-11deg) scale(1.08); }
+  65% { transform: rotate(6deg) scale(1.04); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-mascot .mascot-body-grp,
+  .focus-mascot .mascot-eyes,
+  .focus-mascot.is-poked .mascot-body-grp {
+    animation: none !important;
+  }
+}

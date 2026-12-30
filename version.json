@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.7",
+  "version": "1.14.0-beta.8",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-30",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Grafica M3 Expressive visibile, header 1 riga, ordine Focus, mascotte viva, Studio empty state e icona Android.",
+  "notes_summary": "Rimozione definitiva 🔧 in Basica, vero restyling M3 Expressive, mascotte viva, card Meteo separate e APK locale senza 404.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.7",
+    "version": "1.14.0-beta.8",
     "branch": "beta",
-    "notes": "Grafica M3 Expressive visibile, header 1 riga, ordine Focus, mascotte viva, Studio empty state e icona Android."
+    "notes": "Rimozione definitiva 🔧 in Basica, vero restyling M3 Expressive, mascotte viva, card Meteo separate e APK locale senza 404."
   }
 }

@@ -1,7 +1,29 @@
 {
-  "version": "1.14.0-beta.7",
+  "version": "1.14.0-beta.8",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.8",
+      "title": "Vero M3 Expressive, card Meteo, Mascotte & APK",
+      "summary": "Superfici tonali ad alto contrasto (#111318–#323947) e accento #A8C7FA nel default M3 Expressive, 🔧 nascosta in Basica, card Meteo separate e download APK locale senza 404.",
+      "highlights": [
+        {
+          "label": "M3 Expressive reale",
+          "detail": "Superfici chiaramente distinte, card 24px senza bordi duri e accento pervinca #A8C7FA.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Card Meteo separate",
+          "detail": "Offset termico, Mattina, Pomeriggio e Sera in blocchi tonali spaziosi.",
+          "route": "#/app/meteo_outfit"
+        },
+        {
+          "label": "APK locale pronto",
+          "detail": "Endpoint /api/v1/apk/download serve app-debug.apk senza errori 404.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.7",
       "title": "M3 Expressive reale, Header 1 riga & Mascotte viva",

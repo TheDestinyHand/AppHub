@@ -230,16 +230,16 @@ export async function mount(container, host) {
               </div>
             </div>
           </div>
-          <div style="font-size:12px;font-variant-numeric:tabular-nums;">
+          <div style="font-size:12px;font-variant-numeric:tabular-nums;margin-top:10px;padding:12px 14px;border-radius:16px;background:var(--surface-high,var(--bg-elevated));">
             Offset termico: <strong>${(fc.profile && fc.profile.personal_temp_offset_c > 0 ? "+" : "") + ((fc.profile && fc.profile.personal_temp_offset_c) || 0)}°C</strong>
           </div>
         </div>
-        ${today.day_outfit && today.day_outfit.onion_alert ? `<div style="margin-top:8px;padding:6px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);font-size:12px;">${esc(today.day_outfit.notes_it)}</div>` : ""}
+        ${today.day_outfit && today.day_outfit.onion_alert ? `<div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--accent-soft);font-size:12px;">${esc(today.day_outfit.notes_it)}</div>` : ""}
       </div>
 
-      <div class="grid-3" style="gap:10px;">
+      <div class="grid-3" style="gap:14px;margin-top:14px;">
         ${periods.map((p) => `
-          <div class="card" style="margin:0;">
+          <div class="card" style="margin:0 0 14px 0;padding:16px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <strong style="text-transform:uppercase;font-size:12px;letter-spacing:0.04em;">${esc(p.period)}</strong>
               <span style="font-variant-numeric:tabular-nums;font-weight:700;">${p.temp_c}°C</span>

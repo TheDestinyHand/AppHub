@@ -1576,7 +1576,39 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, decision_engine.status(cfg))
                 return
 
+            if path == "/api/v1/apk/download":
+                local_apk = mc.BASE_DIR / "android_wrapper" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+                if not local_apk.is_file():
+                    self._send_json(HTTPStatus.OK, {"ok": False, "available": False, "reason": "APK locale non ancora compilata."})
+                    return
+                apk_bytes = local_apk.read_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/vnd.android.package-archive")
+                self.send_header("Content-Disposition", 'attachment; filename="AppHub-debug.apk"')
+                self.send_header("Content-Length", str(len(apk_bytes)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(apk_bytes)
+                return
+
             if path == "/api/v1/apk/latest":
+                local_apk = mc.BASE_DIR / "android_wrapper" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+                if local_apk.is_file():
+                    cur_v = version_manager.read_current_version(mc.BASE_DIR, mc.DATA_DIR)
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "ok": True,
+                            "available": True,
+                            "source": "local_apk",
+                            "version_code": 0,
+                            "version_name": cur_v["version"],
+                            "download_url": "/api/v1/apk/download",
+                            "size_bytes": local_apk.stat().st_size,
+                            "notes": "APK locale pronta in android_wrapper/app/build/outputs/apk/debug/app-debug.apk.",
+                        },
+                    )
+                    return
                 for vf in (mc.BASE_DIR / "dist" / "apk" / "version.json", mc.BASE_DIR / "version.json"):
                     if vf.is_file():
                         try:

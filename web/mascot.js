@@ -59,10 +59,10 @@
       if (!el) return;
       const svg = el.matches && el.matches("svg.focus-mascot") ? el : el.querySelector("svg.focus-mascot");
       if (!svg) return;
-      svg.classList.remove("mascot-tap-react");
+      svg.classList.remove("is-poked", "mascot-tap-react");
       void svg.offsetWidth;
-      svg.classList.add("mascot-tap-react");
-      setTimeout(() => svg.classList.remove("mascot-tap-react"), 450);
+      svg.classList.add("is-poked", "mascot-tap-react");
+      setTimeout(() => svg.classList.remove("is-poked", "mascot-tap-react"), 450);
     },
     renderEmpty(title = "Ancora nessun dato", hint = "Questa sezione è pronta: crea il primo elemento per iniziare.", ctaLabel = "", ctaId = "") {
       const cat = _catSvg("idle", 56, "mascot-empty");

@@ -1592,6 +1592,7 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/apk/latest":
+                # 1) APK locale (PC)
                 local_apk = mc.BASE_DIR / "android_wrapper" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
                 if local_apk.is_file():
                     cur_v = version_manager.read_current_version(mc.BASE_DIR, mc.DATA_DIR)
@@ -1623,53 +1624,75 @@ def make_handler(state: AppState):
                         },
                     )
                     return
-                for vf in (mc.BASE_DIR / "dist" / "apk" / "version.json", mc.BASE_DIR / "version.json"):
-                    if vf.is_file():
-                        try:
-                            vdata = json.loads(vf.read_text(encoding="utf-8"))
-                            apk_blk = vdata.get("apk") if isinstance(vdata, dict) and isinstance(vdata.get("apk"), dict) else (vdata if vf.parent.name == "apk" and isinstance(vdata, dict) else None)
-                            if isinstance(apk_blk, dict) and (apk_blk.get("download_url") or apk_blk.get("version_name")):
+
+                # 2) Fallback PC Sync (Android -> PC)
+                sync_u = ai_provider._get_pc_sync_url(cfg)
+                if sync_u:
+                    s_hdrs = {"User-Agent": "AppHub/1.0"}
+                    pc_tok = str((cfg.get("pc_sync") or {}).get("token") or (cfg.get("sync") or {}).get("token") or "").strip()
+                    if pc_tok:
+                        s_hdrs["Authorization"] = f"Bearer {pc_tok}"
+                    try:
+                        s_req = urllib.request.Request(f"{sync_u}/api/v1/apk/latest?_t={int(time.time() * 1000)}", headers=s_hdrs)
+                        with urllib.request.urlopen(s_req, timeout=4.0) as s_resp:
+                            if s_resp.status == 200:
+                                s_data = json.loads(s_resp.read().decode("utf-8", errors="replace"))
+                                if isinstance(s_data, dict) and s_data.get("available"):
+                                    dl = str(s_data.get("download_url") or "/api/v1/apk/download")
+                                    if dl.startswith("/"):
+                                        s_data["download_url"] = f"{sync_u}{dl}"
+                                    s_data["source"] = "pc_sync"
+                                    self._send_json(HTTPStatus.OK, s_data)
+                                    return
+                    except Exception:
+                        pass
+
+                # 3) Fallback GitHub Releases (con token locale, cerca prima release/pre-release con .apk)
+                u_cfg = version_manager.get_updates_config(mc.BASE_DIR, mc.DATA_DIR)
+                slug = u_cfg["repo_slug"] or "TheDestinyHand/AppHub"
+                headers = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub/1.0"}
+                tok = version_manager.get_github_token(mc.DATA_DIR)
+                if tok:
+                    headers["Authorization"] = f"Bearer {tok}"
+                try:
+                    req = urllib.request.Request(f"https://api.github.com/repos/{slug}/releases?per_page=20", headers=headers)
+                    with urllib.request.urlopen(req, timeout=6.0) as resp:
+                        rels = json.loads(resp.read().decode("utf-8", errors="replace"))
+                    if isinstance(rels, list):
+                        for rel in rels:
+                            if not isinstance(rel, dict) or rel.get("draft"):
+                                continue
+                            apk_asset = next((a for a in (rel.get("assets") or []) if str(a.get("name") or "").lower().endswith(".apk")), None)
+                            if apk_asset and apk_asset.get("browser_download_url"):
                                 self._send_json(
                                     HTTPStatus.OK,
                                     {
                                         "ok": True,
-                                        "source": str(vf.relative_to(mc.BASE_DIR)).replace("\\", "/"),
-                                        "version_code": int(apk_blk.get("version_code") or 0),
-                                        "version_name": str(apk_blk.get("version_name") or ""),
-                                        "download_url": str(apk_blk.get("download_url") or ""),
-                                        "sha256": str(apk_blk.get("sha256") or ""),
-                                        "notes": str(apk_blk.get("notes") or ""),
+                                        "available": True,
+                                        "source": "github_release",
+                                        "version_code": 0,
+                                        "version_name": str(rel.get("tag_name") or "").lstrip("v"),
+                                        "download_url": str(apk_asset.get("browser_download_url")),
+                                        "size_bytes": int(apk_asset.get("size") or 0),
+                                        "notes": str(rel.get("body") or "")[:400],
                                     },
                                 )
                                 return
-                        except Exception:
-                            pass
-                # Fallback: GitHub Releases API latest
-                headers = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub/1.0"}
-                tok_file = mc.DATA_DIR / "plugins" / "github_token.txt"
-                if tok_file.is_file():
-                    tok = tok_file.read_text(encoding="utf-8").strip()
-                    if tok:
-                        headers["Authorization"] = f"Bearer {tok}"
-                try:
-                    req = urllib.request.Request("https://api.github.com/repos/TheDestinyHand/AppHub/releases/latest", headers=headers)
-                    with urllib.request.urlopen(req, timeout=6.0) as resp:
-                        rel = json.loads(resp.read().decode("utf-8", errors="replace"))
-                    apk_asset = next((a for a in (rel.get("assets") or []) if str(a.get("name") or "").lower().endswith(".apk")), None)
-                    self._send_json(
-                        HTTPStatus.OK,
-                        {
-                            "ok": True,
-                            "source": "github_release",
-                            "version_code": 0,
-                            "version_name": str(rel.get("tag_name") or "").lstrip("v"),
-                            "download_url": str((apk_asset or {}).get("browser_download_url") or ""),
-                            "sha256": "",
-                            "notes": str(rel.get("body") or "")[:400],
-                        },
-                    )
-                except Exception as exc:
-                    self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc), "download_url": "", "version_name": ""})
+                except Exception:
+                    pass
+
+                # 4) Mai HTTP 404: risposta 200 OK pulita
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "available": False,
+                        "source": "none",
+                        "download_url": "",
+                        "version_name": "",
+                        "message": "Nessun rilascio APK disponibile. Le modifiche web/Python si aggiornano da Versioni & Aggiornamenti.",
+                    },
+                )
                 return
 
             if path == "/api/v1/themes":

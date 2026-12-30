@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.15",
+  "version": "1.14.0-beta.16",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-30",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "APK v1.14.0-beta.15 (versionCode 3) con bridge AppHubHost, auto-clear cache WebView e version_code reale.",
+  "notes_summary": "Fallback PC Sync + GitHub Releases con token e zero HTTP 404 su /api/v1/apk/latest.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.15",
+    "version": "1.14.0-beta.16",
     "branch": "beta",
-    "notes": "APK v1.14.0-beta.15 (versionCode 3) con bridge AppHubHost, auto-clear cache WebView e version_code reale."
+    "notes": "Fallback PC Sync + GitHub Releases con token e zero HTTP 404 su /api/v1/apk/latest."
   }
 }

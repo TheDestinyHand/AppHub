@@ -1,7 +1,19 @@
 {
-  "version": "1.14.0-beta.15",
+  "version": "1.14.0-beta.16",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.16",
+      "title": "Fix /api/v1/apk/latest (PC Sync + GitHub + zero 404)",
+      "summary": "Ordine di ricerca APK: locale → PC Sync (URL assoluto) → GitHub Releases con token → 200 OK pulito con available: false.",
+      "highlights": [
+        {
+          "label": "Download APK da PC Sync",
+          "detail": "Sul telefono scarica direttamente l'APK compilato sul PC quando configurato.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.15",
       "title": "APK v1.14.0-beta.15 (versionCode 3) & Cache WebView",

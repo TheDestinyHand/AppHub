@@ -4407,6 +4407,20 @@ def make_handler(state: AppState):
                     ai_block["model"] = str(body["model"] or "").strip()
                 if "executable" in body:
                     ai_block["executable"] = str(body["executable"] or "").strip()
+                if isinstance(body.get("android_phone"), dict):
+                    ap_in = body["android_phone"]
+                    ap_cur = dict(ai_block.get("android_phone") or {})
+                    if "enabled" in ap_in:
+                        ap_cur["enabled"] = bool(ap_in["enabled"])
+                    if "provider" in ap_in and ap_in["provider"] in ai_provider.VALID_PROVIDERS:
+                        ap_cur["provider"] = str(ap_in["provider"])
+                    if "base_url" in ap_in:
+                        ap_cur["base_url"] = str(ap_in["base_url"] or "").strip().rstrip("/")
+                    if "port" in ap_in:
+                        ap_cur["port"] = str(ap_in["port"] or "").strip()
+                    if "model" in ap_in:
+                        ap_cur["model"] = str(ap_in["model"] or "").strip()
+                    ai_block["android_phone"] = ap_cur
                 if "whisper_enabled" in body:
                     we = body["whisper_enabled"]
                     ai_block["whisper_enabled"] = we if we in ("auto", True, False) else "auto"

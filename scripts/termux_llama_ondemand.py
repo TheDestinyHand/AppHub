@@ -202,12 +202,53 @@ class OnDemandManager:
         self.supports_vision: bool = bool(args.mmproj) or (args.mock_echo and bool(args.mmproj))
         if args.mock_echo:
             self.supports_vision = True if not args.no_mock_vision else False
-        self.model_label: str = (
-            Path(args.model).name if args.model else ("mock-echo-model" if args.mock_echo else "unknown")
-        )
+        self.active_model_path: str = str(Path(args.model).resolve()) if args.model else ""
+        self.models_dir: Path | None = Path(args.models_dir).expanduser().resolve() if args.models_dir else None
+        initial_models = self.list_models()
+        if args.model:
+            self.model_label = Path(args.model).name
+        elif initial_models:
+            self.model_label = initial_models[0]["id"]
+            self.active_model_path = initial_models[0]["path"]
+        else:
+            self.model_label = "mock-echo-model" if args.mock_echo else "unknown"
         self._stop_event = threading.Event()
         self._reaper = threading.Thread(target=self._reaper_loop, daemon=True)
         self._reaper.start()
+
+    def list_models(self) -> list[dict[str, str]]:
+        """Scansiona *.gguf in --models-dir (escludendo *mmproj*) senza avviare nessun processo."""
+        if self.models_dir and self.models_dir.is_dir():
+            found: list[dict[str, str]] = []
+            for p in sorted(self.models_dir.glob("*.gguf")):
+                if not p.is_file():
+                    continue
+                if "mmproj" in p.name.lower():
+                    continue
+                found.append({"id": p.name, "path": str(p.resolve())})
+            if found:
+                return found
+        if self.args.model:
+            mp = Path(self.args.model)
+            return [{"id": mp.name, "path": str(mp.resolve())}]
+        if self.args.mock_echo:
+            return [{"id": "mock-echo-model", "path": ""}]
+        return []
+
+    def resolve_model(self, requested_id: str) -> tuple[str, str]:
+        req = (requested_id or "").strip()
+        models = self.list_models()
+        if not models:
+            return self.model_label, self.active_model_path
+        if req:
+            for m in models:
+                if m["id"] == req or m["id"].lower() == req.lower() or Path(m["id"]).stem.lower() == req.lower():
+                    return m["id"], m["path"]
+        # Se già caricato e ancora valido, tienilo
+        for m in models:
+            if m["id"] == self.model_label:
+                return m["id"], m["path"]
+        return models[0]["id"], models[0]["path"]
 
     def snapshot(self) -> dict[str, Any]:
         with self.lock:
@@ -245,7 +286,7 @@ class OnDemandManager:
         cmd = [
             a.llama_bin,
             "-m",
-            a.model,
+            self.active_model_path or a.model,
             "--host",
             "127.0.0.1",
             "--port",
@@ -277,8 +318,20 @@ class OnDemandManager:
             time.sleep(0.25)
         return False
 
-    def ensure_running(self) -> tuple[bool, str]:
+    def ensure_running(self, requested_model: str = "") -> tuple[bool, str]:
         with self._lifecycle_lock:
+            target_label, target_path = self.resolve_model(requested_model)
+            with self.lock:
+                self._sync_proc_locked()
+                need_switch = (
+                    self.status == "running"
+                    and self.proc is not None
+                    and target_label != self.model_label
+                )
+            if need_switch:
+                _log("SWITCH", f"Cambio modello: {self.model_label} -> {target_label}")
+                self._stop_managed_unlocked("MODEL_SWITCH")
+
             with self.lock:
                 self._sync_proc_locked()
                 if self.status == "running" and self.proc is not None:
@@ -288,6 +341,8 @@ class OnDemandManager:
                         False,
                         f"Porta upstream 127.0.0.1:{self.args.upstream_port} già occupata da un processo esterno (non gestito).",
                     )
+                self.model_label = target_label
+                self.active_model_path = target_path
                 cmd = self._build_cmd()
                 self.status = "starting"
                 t0 = time.monotonic()
@@ -456,18 +511,19 @@ def make_handler(manager: OnDemandManager, args: argparse.Namespace) -> type[Bas
             if path == "/v1/models":
                 if not self._check_auth():
                     return
-                snap = manager.snapshot()
+                models = manager.list_models()
                 return self._send_json(
                     200,
                     {
                         "object": "list",
                         "data": [
                             {
-                                "id": snap["model"],
+                                "id": m["id"],
                                 "object": "model",
                                 "owned_by": "termux-ondemand",
-                                "supports_vision": snap["supports_vision"],
+                                "supports_vision": manager.supports_vision,
                             }
+                            for m in models
                         ],
                     },
                 )
@@ -518,9 +574,10 @@ def make_handler(manager: OnDemandManager, args: argparse.Namespace) -> type[Bas
             out_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
             manager.begin_request()
+            requested_model = str(payload.get("model") or "").strip()
             t0 = time.monotonic()
             try:
-                ok, err = manager.ensure_running()
+                ok, err = manager.ensure_running(requested_model)
                 if not ok:
                     return self._send_json(503, {"error": "upstream_unavailable", "message": err})
 
@@ -568,7 +625,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--port", type=int, default=8082, help="Porta esposta dal proxy (default: 8082)")
     ap.add_argument("--upstream-port", type=int, default=18082, help="Porta interna llama-server (default: 18082)")
     ap.add_argument("--llama-bin", default="llama-server", help="Binario llama-server (default: llama-server)")
-    ap.add_argument("--model", default="", help="Percorso file modello .gguf (richiesto senza --mock-echo)")
+    ap.add_argument("--model", default="", help="Percorso file modello .gguf (richiesto senza --models-dir o --mock-echo)")
+    ap.add_argument("--models-dir", default="", help="Directory contenente file *.gguf selezionabili dinamicamente da AppHub")
     ap.add_argument("--mmproj", default="", help="Percorso opzionale projector Vision (.gguf)")
     ap.add_argument("--ctx-size", type=int, default=4096, help="Context size -c (default: 4096)")
     ap.add_argument("--threads", type=int, default=0, help="Thread CPU -t (0 = auto)")
@@ -581,8 +639,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--mock-echo", action="store_true", help="Avvia un subprocess mock al posto di llama-server")
     ap.add_argument("--no-mock-vision", action="store_true", help="Disabilita supports_vision in modalità --mock-echo")
     args = ap.parse_args(argv)
-    if not args.mock_echo and not args.model:
-        ap.error("--model è obbligatorio quando non si usa --mock-echo")
+    if not args.mock_echo and not args.model and not args.models_dir:
+        ap.error("--model o --models-dir è obbligatorio quando non si usa --mock-echo")
     return args
 
 

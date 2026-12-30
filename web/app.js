@@ -1393,8 +1393,9 @@
     try {
       const aic = await api("/api/v1/ai/config");
       const mode = aic.mode || "local_pc";
+      const ap = aic.android_phone && typeof aic.android_phone === "object" ? aic.android_phone : {};
       if ($("aiPcEnabled")) $("aiPcEnabled").checked = mode === "local_pc" || mode === "openai_compat";
-      if ($("aiTmEnabled")) $("aiTmEnabled").checked = mode === "android_phone";
+      if ($("aiTmEnabled")) $("aiTmEnabled").checked = Boolean(ap.enabled) || mode === "android_phone";
       if ($("aiPcProvider") && aic.provider && aic.provider !== "none") $("aiPcProvider").value = aic.provider;
       if ($("aiPcApiKey")) $("aiPcApiKey").style.display = $("aiPcProvider").value === "openai_compat" ? "block" : "none";
       if (aic.base_url) {
@@ -1411,6 +1412,31 @@
         if ($("aiPcPort")) $("aiPcPort").value = "";
       }
       if ($("aiPcModel")) $("aiPcModel").value = aic.model || "";
+      // Ripopola card Telefono Android (Termux)
+      if ($("aiTmProvider") && ap.provider && ap.provider !== "none") $("aiTmProvider").value = ap.provider;
+      if (ap.base_url) {
+        try {
+          const tu = new URL(ap.base_url);
+          if ($("aiTmHost")) $("aiTmHost").value = ap.base_url.replace(/:\d+$/, (m) => (tu.port ? "" : m));
+          if ($("aiTmPort")) $("aiTmPort").value = ap.port != null && ap.port !== "" ? String(ap.port) : (tu.port || "");
+        } catch (_) {
+          if ($("aiTmHost")) $("aiTmHost").value = ap.base_url;
+          if ($("aiTmPort")) $("aiTmPort").value = ap.port != null ? String(ap.port) : "";
+        }
+      } else {
+        if ($("aiTmHost")) $("aiTmHost").value = "";
+        if ($("aiTmPort")) $("aiTmPort").value = ap.port != null ? String(ap.port) : "";
+      }
+      if ($("aiTmModel") && ap.model) {
+        const tmEl = $("aiTmModel");
+        if (tmEl.tagName === "SELECT" && !Array.from(tmEl.options).some((o) => o.value === ap.model)) {
+          const opt = document.createElement("option");
+          opt.value = ap.model;
+          opt.textContent = ap.model;
+          tmEl.appendChild(opt);
+        }
+        tmEl.value = ap.model;
+      }
       if ($("gsAiWhisper")) $("gsAiWhisper").value = aic.whisper_enabled === true ? "true" : (aic.whisper_enabled === false ? "false" : "auto");
       updateDerivedBadge();
       $("gsAiEnv").textContent = `Ambiente: ${aic.env || "—"} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
@@ -1420,21 +1446,38 @@
     $("gsAiSaveBtn").onclick = async () => {
       const pcOn = !!($("aiPcEnabled") && $("aiPcEnabled").checked);
       const tmOn = !!($("aiTmEnabled") && $("aiTmEnabled").checked);
-      const prov = pcOn ? $("aiPcProvider").value : (tmOn ? $("aiTmProvider").value : "none");
-      const derivedMode = (!pcOn && !tmOn) ? "zero_ai" : (pcOn ? (prov === "openai_compat" ? "openai_compat" : "local_pc") : "android_phone");
-      const fullUrl = pcOn
-        ? buildHostPortUrl($("aiPcHost").value, $("aiPcPort").value, prov)
-        : (tmOn ? buildHostPortUrl($("aiTmHost").value, $("aiTmPort").value, prov) : "");
-      const modelVal = pcOn ? ($("aiPcModel").value || "").trim() : (tmOn ? ($("aiTmModel").value || "").trim() : "");
+      const pcProv = $("aiPcProvider").value;
+      const tmProv = $("aiTmProvider").value;
+      const prov = pcOn ? pcProv : (tmOn ? tmProv : "none");
+      const derivedMode = (!pcOn && !tmOn) ? "zero_ai" : (pcOn ? (pcProv === "openai_compat" ? "openai_compat" : "local_pc") : "android_phone");
+      const pcFullUrl = buildHostPortUrl($("aiPcHost").value, $("aiPcPort").value, pcProv);
+      const pcPortVal = ($("aiPcPort").value || "").trim();
+      const pcModelVal = ($("aiPcModel").value || "").trim();
+      const tmFullUrl = buildHostPortUrl($("aiTmHost").value, $("aiTmPort").value, tmProv);
+      const tmPortVal = ($("aiTmPort").value || "").trim();
+      const tmModelVal = ($("aiTmModel").value || "").trim();
       const wVal = $("gsAiWhisper").value;
       const body = {
         mode: derivedMode,
         provider: prov,
-        base_url: fullUrl,
-        port: pcOn ? ($("aiPcPort").value || "").trim() : (tmOn ? ($("aiTmPort").value || "").trim() : ""),
-        model: modelVal,
         whisper_enabled: wVal === "true" ? true : (wVal === "false" ? false : "auto"),
+        android_phone: {
+          enabled: tmOn,
+          provider: tmProv,
+          base_url: tmFullUrl,
+          port: tmPortVal,
+          model: tmModelVal,
+        },
       };
+      if (pcOn || pcFullUrl) {
+        body.base_url = pcFullUrl;
+        body.port = pcPortVal;
+        body.model = pcModelVal;
+      } else if (tmOn) {
+        body.base_url = tmFullUrl;
+        body.port = tmPortVal;
+        body.model = tmModelVal;
+      }
       const k = ($("aiPcApiKey") && $("aiPcApiKey").value || "").trim();
       if (k) body.api_key = k;
       $("gsAiTestOut").textContent = "Salvataggio…";

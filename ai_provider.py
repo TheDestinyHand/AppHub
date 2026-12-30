@@ -86,6 +86,15 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
             executable = ""
         whisper_enabled = "auto"
 
+    raw_ap = ai.get("android_phone") if isinstance(ai, dict) and isinstance(ai.get("android_phone"), dict) else {}
+    android_phone = {
+        "enabled": bool(raw_ap.get("enabled", mode == "android_phone")),
+        "provider": str(raw_ap.get("provider") or "llama_cpp"),
+        "base_url": str(raw_ap.get("base_url") or "").strip().rstrip("/"),
+        "port": str(raw_ap.get("port") or "").strip(),
+        "model": str(raw_ap.get("model") or "").strip(),
+    }
+
     label = "Zero AI (deterministico)" if mode == "zero_ai" else (model or provider)
     return {
         "mode": mode,
@@ -98,6 +107,7 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
         "whisper_enabled": whisper_enabled,
         "has_api_key": has_api_key(data_dir),
         "env": os_compat.detect_env(),
+        "android_phone": android_phone,
     }
 
 

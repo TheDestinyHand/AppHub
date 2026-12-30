@@ -3761,6 +3761,7 @@
             <div class="card-badges" style="margin-bottom:4px;">
               <span class="badge">${esc(n.source)}</span>
               <span class="badge utile">${esc(n.group_tag)}</span>
+              ${(n.summary_mode === "algo" || n.summary_mode === "extractive") ? `<span class="badge" style="opacity:.85;">Algoritmo</span>` : ""}
               ${n.today_slot && n.today_slot !== "none" ? `<span class="badge ok">Per oggi: ${esc(n.today_slot)}</span>` : ""}
             </div>
             <strong><a class="card-link" href="#/notizia/${esc(n.id)}" data-open-news="${esc(n.id)}">${esc(stripHtml(n.title))}</a></strong>

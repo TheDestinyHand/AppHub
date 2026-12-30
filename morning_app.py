@@ -1468,6 +1468,45 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, decision_engine.status(cfg))
                 return
 
+            if path == "/api/v1/apk/latest":
+                vf = mc.BASE_DIR / "version.json"
+                if vf.is_file():
+                    try:
+                        vdata = json.loads(vf.read_text(encoding="utf-8"))
+                        apk_blk = vdata.get("apk") if isinstance(vdata, dict) else None
+                        if isinstance(apk_blk, dict) and apk_blk.get("download_url"):
+                            self._send_json(HTTPStatus.OK, {"ok": True, "source": "version.json", **apk_blk})
+                            return
+                    except Exception:
+                        pass
+                # Fallback: GitHub Releases API latest
+                headers = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub/1.0"}
+                tok_file = mc.DATA_DIR / "plugins" / "github_token.txt"
+                if tok_file.is_file():
+                    tok = tok_file.read_text(encoding="utf-8").strip()
+                    if tok:
+                        headers["Authorization"] = f"Bearer {tok}"
+                try:
+                    req = urllib.request.Request("https://api.github.com/repos/TheDestinyHand/AppHub/releases/latest", headers=headers)
+                    with urllib.request.urlopen(req, timeout=6.0) as resp:
+                        rel = json.loads(resp.read().decode("utf-8", errors="replace"))
+                    apk_asset = next((a for a in (rel.get("assets") or []) if str(a.get("name") or "").lower().endswith(".apk")), None)
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "ok": True,
+                            "source": "github_release",
+                            "version_code": 0,
+                            "version_name": str(rel.get("tag_name") or "").lstrip("v"),
+                            "download_url": str((apk_asset or {}).get("browser_download_url") or ""),
+                            "sha256": "",
+                            "notes": str(rel.get("body") or "")[:400],
+                        },
+                    )
+                except Exception as exc:
+                    self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc), "download_url": "", "version_name": ""})
+                return
+
             if path == "/api/v1/version":
                 vf = mc.BASE_DIR / "version.json"
                 if vf.is_file():
@@ -3195,6 +3234,79 @@ def make_handler(state: AppState):
                     if found:
                         break
                 self._send_json(HTTPStatus.OK, {"ok": True, "found": found, "checked": checked})
+                return
+
+            if path == "/api/v1/news/import":
+                raw_items = body.get("items") or []
+                if not isinstance(raw_items, list):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "items deve essere una lista"})
+                    return
+                imported = 0
+                conn = mc.connect_db(cfg)
+                try:
+                    mc.migrate_db(conn)
+                    cur_wid = mc.current_week_id()
+                    for it in raw_items:
+                        if not isinstance(it, dict):
+                            continue
+                        nid = str(it.get("id") or "").strip()
+                        url = str(it.get("url") or "").strip()
+                        title = str(it.get("title") or "").strip()
+                        if not nid or not url or not title:
+                            continue
+                        sum_st = str(it.get("summary_status") or "ready")
+                        in_st = str(it.get("status") or "unread")
+                        if sum_st == "ready" and in_st == "pending_summary":
+                            in_st = "unread"
+                        conn.execute(
+                            """
+                            INSERT INTO news_items(
+                                id, week_id, url, title, summary_it, source, group_tag,
+                                score, status, today_slot, esempio_pratico, dove_applicarlo,
+                                summary_pro, summary_con, feasibility_label, feasibility_note,
+                                summary_status, summary_tier, full_translation_it, created_at
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            ON CONFLICT(id) DO UPDATE SET
+                                week_id=excluded.week_id,
+                                title=excluded.title,
+                                summary_it=CASE WHEN excluded.summary_it != '' THEN excluded.summary_it ELSE news_items.summary_it END,
+                                summary_pro=CASE WHEN excluded.summary_pro != '' THEN excluded.summary_pro ELSE news_items.summary_pro END,
+                                summary_con=CASE WHEN excluded.summary_con != '' THEN excluded.summary_con ELSE news_items.summary_con END,
+                                feasibility_label=CASE WHEN excluded.feasibility_label != '' THEN excluded.feasibility_label ELSE news_items.feasibility_label END,
+                                feasibility_note=CASE WHEN excluded.feasibility_note != '' THEN excluded.feasibility_note ELSE news_items.feasibility_note END,
+                                summary_status=excluded.summary_status,
+                                summary_tier=excluded.summary_tier,
+                                full_translation_it=CASE WHEN excluded.full_translation_it != '' THEN excluded.full_translation_it ELSE news_items.full_translation_it END,
+                                status=CASE WHEN news_items.status IN ('saved','discarded','seen') THEN news_items.status ELSE excluded.status END
+                            """,
+                            (
+                                nid,
+                                str(it.get("week_id") or cur_wid),
+                                url,
+                                title,
+                                str(it.get("summary_it") or ""),
+                                str(it.get("source") or ""),
+                                str(it.get("group_tag") or ""),
+                                float(it.get("score") or 0),
+                                in_st,
+                                str(it.get("today_slot") or "none"),
+                                str(it.get("esempio_pratico") or ""),
+                                str(it.get("dove_applicarlo") or ""),
+                                str(it.get("summary_pro") or ""),
+                                str(it.get("summary_con") or ""),
+                                str(it.get("feasibility_label") or ""),
+                                str(it.get("feasibility_note") or ""),
+                                str(it.get("summary_status") or "ready"),
+                                str(it.get("summary_tier") or "full"),
+                                str(it.get("full_translation_it") or ""),
+                                str(it.get("created_at") or mc.utc_now_iso()),
+                            ),
+                        )
+                        imported += 1
+                    conn.commit()
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, {"ok": True, "imported": imported})
                 return
 
             if path == "/api/v1/batch/run":

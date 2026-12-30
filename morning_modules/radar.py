@@ -167,11 +167,92 @@ def _normalize_feasibility(label: str) -> str:
     return "Parziale"
 
 
+def _extractive_summary_zero_llm(title: str, raw_text: str, tier: str = "full") -> dict[str, Any]:
+    """
+    Riassunto estrattivo pulito + Pro/Contro/Fattibilità euristici (Zero-LLM, zero frasi finte).
+    Usa frequenza termini + posizione frase e taglia sempre a fine frase.
+    """
+    is_brief = str(tier or "full").lower() == "brief"
+    cleaned = clean_html_text(raw_text)
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned) if 35 <= len(s.strip()) <= 360]
+    if not sents:
+        sents = [trim_sentence_boundary(cleaned, 480 if is_brief else 650)]
+
+    # Calcola densità informativa per frequenza termini (esclude stopword comuni EN/IT)
+    stop = {
+        "the", "and", "for", "with", "that", "this", "from", "are", "was", "have", "has", "not", "but", "you", "can", "will", "more", "into",
+        "della", "delle", "degli", "nella", "nelle", "sono", "come", "anche", "per", "con", "che", "una", "uno", "gli", "del", "sul", "sulla",
+    }
+    tf: dict[str, int] = {}
+    for s in sents:
+        for w in re.findall(r"[a-zA-Z0-9àèéìòù_-]{3,}", s.lower()):
+            if w not in stop:
+                tf[w] = tf.get(w, 0) + 1
+
+    scored: list[tuple[float, int, str]] = []
+    for idx, s in enumerate(sents):
+        words = [w for w in re.findall(r"[a-zA-Z0-9àèéìòù_-]{3,}", s.lower()) if w not in stop]
+        if not words:
+            continue
+        score = sum(tf.get(w, 0) for w in words) / max(len(words), 1)
+        if idx == 0:
+            score *= 1.35
+        elif idx < 3:
+            score *= 1.15
+        scored.append((score, idx, s))
+
+    k = 3 if is_brief else 4
+    picked = sorted(sorted(scored, key=lambda x: x[0], reverse=True)[:k], key=lambda x: x[1])
+    summary = " ".join(x[2] for x in picked) if picked else sents[0]
+    summary = trim_sentence_boundary(summary, 480 if is_brief else 680)
+
+    low = f"{title} {cleaned}".lower()
+    pros: list[str] = []
+    cons: list[str] = []
+    if any(t in low for t in ("open source", "open-source", "mit license", "apache", "local", "offline", "self-hosted", "free")):
+        pros.append("Open-source / utilizzabile in locale senza dipendenze cloud obbligatorie.")
+    if any(t in low for t in ("faster", "speed", "performance", "benchmark", "lightweight", "sqlite", "duckdb", "vulkan")):
+        pros.append("Focus concreto su prestazioni, leggerezza o flusso tecnico pratico.")
+    if any(t in low for t in ("python", "godot", "android", "windows", "gguf", "llama")):
+        pros.append("Allineato allo stack locale (Python / Godot / Windows / llama.cpp).")
+
+    if any(t in low for t in ("enterprise", "pricing", "subscription", "paid", "cloud-only", "waitlist")):
+        cons.append("Potrebbe richiedere abbonamento, cloud o accesso limitato.")
+    if any(t in low for t in ("beta", "alpha", "experimental", "rc", "nightly", "breaking")):
+        cons.append("Ancora sperimentale o soggetto a modifiche prima della release stabile.")
+    if any(t in low for t in ("70b", "405b", "h100", "cluster", "multi-gpu")):
+        cons.append("Requisiti hardware molto elevati per un PC desktop singolo.")
+
+    if any(t in low for t in ("python", "sqlite", "duckdb", "godot", "local", "offline", "vulkan", "windows", "llama", "gguf")):
+        feas_label = "Sì"
+        feas_note = "Compatibile con setup locale (Windows / Python / Godot / Arc B570)."
+    elif any(t in low for t in ("h100", "cluster", "405b", "multi-gpu", "cuda only", "macos only")):
+        feas_label = "No"
+        feas_note = "Richiede hardware dedicato o piattaforma non locale."
+    else:
+        feas_label = "Parziale"
+        feas_note = "Da valutare in base a dipendenze e requisiti reali."
+
+    return {
+        "summary_status": "ready",
+        "summary_tier": "brief" if is_brief else "full",
+        "summary_mode": "algo",
+        "title_it": clean_html_text(title),
+        "riassunto": summary,
+        "pro": "" if is_brief else (pros[0] if pros else ""),
+        "contro": "" if is_brief else (cons[0] if cons else ""),
+        "feasibility_label": feas_label,
+        "feasibility_note": feas_note,
+        "full_source_text": trim_sentence_boundary(cleaned, 2800 if is_brief else 4500),
+    }
+
+
 def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None, tier: str = "full") -> dict[str, Any]:
     """
     Unico passaggio LLM per riassunto strutturato:
     - tier='full': max 5 righe + Pro/Contro + Posso farlo?
     - tier='brief': max 3-4 righe + solo Posso farlo? (pro/contro vuoti)
+    In modalità Zero-LLM / server spento usa riassunto estrattivo pulito + euristiche.
     """
     is_brief = str(tier or "full").lower() == "brief"
     raw_text = clean_html_text(entry.get("summary", ""))
@@ -195,17 +276,19 @@ def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None, tie
 
     input_text = trim_sentence_boundary(raw_text, 2800 if is_brief else 4500)
     if not llm_profile or ctx.dry_run:
-        return {
-            "summary_status": "pending",
-            "summary_tier": "brief" if is_brief else "full",
-            "title_it": clean_html_text(entry["title"]),
-            "riassunto": "",
-            "pro": "",
-            "contro": "",
-            "feasibility_label": "",
-            "feasibility_note": "",
-            "full_source_text": input_text,
-        }
+        if ctx.dry_run:
+            return {
+                "summary_status": "pending",
+                "summary_tier": "brief" if is_brief else "full",
+                "title_it": clean_html_text(entry["title"]),
+                "riassunto": "",
+                "pro": "",
+                "contro": "",
+                "feasibility_label": "",
+                "feasibility_note": "",
+                "full_source_text": input_text,
+            }
+        return _extractive_summary_zero_llm(entry["title"], input_text, tier=tier)
 
     if is_brief:
         system_prompt = (

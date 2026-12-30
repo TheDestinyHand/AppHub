@@ -119,17 +119,21 @@ def get_memory_status() -> dict[str, float]:
     return {"total_gb": 0.0, "free_gb": 0.0, "used_pct": 0.0}
 
 
-def kill_pid_tree(proc: subprocess.Popen[Any] | None, timeout_sec: float = 5.0) -> str:
+def kill_pid_tree(proc: subprocess.Popen[Any] | int | None, timeout_sec: float = 5.0) -> str:
     """
     Termina ESCLUSIVAMENTE il PID avviato dal processo corrente (mai kill generico per nome).
+    Accetta sia `subprocess.Popen` sia un `int` (PID).
     Windows: `taskkill /PID <pid> /T /F`.
     POSIX/Termux: `SIGTERM`, attesa breve, poi `SIGKILL`.
     """
     if proc is None:
         return "none"
-    pid = proc.pid
+    is_int = isinstance(proc, int)
+    pid = proc if is_int else getattr(proc, "pid", None)
+    if not pid:
+        return "none"
     try:
-        if proc.poll() is not None:
+        if not is_int and hasattr(proc, "poll") and proc.poll() is not None:
             return f"already_exited(pid={pid},rc={proc.returncode})"
         if os.name == "nt":
             subprocess.run(

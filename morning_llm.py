@@ -76,11 +76,16 @@ def extract_json_object(text: str) -> dict[str, Any] | list[Any] | None:
     return None
 
 
-def _kill_own_pid(proc: subprocess.Popen | None) -> None:
-    """Termina esclusivamente il PID avviato dal processo corrente (cross-platform)."""
-    if proc is None or proc.poll() is not None:
+def _kill_own_pid(proc: subprocess.Popen | int | None) -> None:
+    """Termina esclusivamente il PID avviato dal processo corrente (accetta Popen o int)."""
+    if proc is None:
         return
-    os_compat.kill_pid_tree(proc.pid)
+    if isinstance(proc, int):
+        os_compat.kill_pid_tree(proc)
+        return
+    if hasattr(proc, "poll") and proc.poll() is not None:
+        return
+    os_compat.kill_pid_tree(proc)
     try:
         proc.wait(timeout=10)
     except subprocess.TimeoutExpired:
@@ -356,11 +361,32 @@ class LLMRunner:
             return True, "reused_existing"
 
         ok_ram, mem, req_gb = mc.can_run_model(self.cfg, "fast")
-        if not ok_ram:
-            return False, f"RAM libera insufficiente: {mem['free_gb']} GB < {req_gb} GB"
-
+        free_gb = float(mem.get("free_gb") or 0.0)
         exe = str(fcfg.get("executable") or self.cfg.get("models", {}).get("deep", {}).get("executable") or "").strip()
         model_path = str(fcfg.get("model_path") or "").strip()
+        self.selected_model_name = str(fcfg.get("name") or (Path(model_path).name if model_path else ""))
+        self.used_ram_fallback = False
+
+        if not ok_ram:
+            fallbacks = self.cfg.get("models", {}).get("fast_fallbacks") or []
+            chosen_fb = None
+            for fb in fallbacks:
+                if not isinstance(fb, dict):
+                    continue
+                fb_path = str(fb.get("model_path") or "").strip()
+                fb_min = float(fb.get("min_free_ram_gb") or 0.0)
+                if fb_path and Path(fb_path).exists() and free_gb >= fb_min:
+                    chosen_fb = fb
+                    break
+            if chosen_fb is not None:
+                model_path = str(chosen_fb["model_path"]).strip()
+                self.selected_model_name = str(chosen_fb.get("name") or Path(model_path).name)
+                self.used_ram_fallback = True
+                self.last_ram_note = f"[RAM_FALLBACK] Scelto {self.selected_model_name} ({free_gb} GB liberi)"
+            else:
+                if fallbacks:
+                    return False, f"RAM insufficiente per tutti i modelli configurati ({free_gb} GB liberi, richiesti {req_gb} GB per {self.selected_model_name})"
+                return False, f"RAM libera insufficiente: {free_gb} GB < {req_gb} GB"
         if not exe or not Path(exe).exists():
             return False, f"eseguibile llama.exe non trovato: {exe}"
         if not model_path or not Path(model_path).exists():
@@ -404,7 +430,10 @@ class LLMRunner:
         self.shutdown_fast_server()
         return False, "timeout avvio llama.exe fast"
 
-    def shutdown_fast_server(self) -> None:
+    def shutdown_fast_server(self, proc_or_pid: subprocess.Popen | int | None = None) -> None:
+        if proc_or_pid is not None:
+            _kill_own_pid(proc_or_pid)
+            return
         if self._owns_fast_proc and self._fast_proc is not None:
             _kill_own_pid(self._fast_proc)
             self._fast_proc = None

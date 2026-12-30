@@ -1167,8 +1167,18 @@ _algo_upgrade_state: dict[str, Any] = {
 
 def _get_algo_upgrade_snapshot_unlocked() -> dict[str, Any]:
     snap = {k: v for k, v in _algo_upgrade_state.items() if k != "started_mono"}
-    if snap.get("status") == "running" and _algo_upgrade_state.get("started_mono") is not None:
-        snap["elapsed_sec"] = max(0, int(time.monotonic() - _algo_upgrade_state["started_mono"]))
+    if snap.get("status") == "running":
+        sm = _algo_upgrade_state.get("started_mono")
+        if sm is not None:
+            snap["elapsed_sec"] = max(0, int(time.monotonic() - sm))
+        elif snap.get("started_at"):
+            try:
+                dt = datetime.fromisoformat(str(snap["started_at"]).replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                snap["elapsed_sec"] = max(0, int((datetime.now(timezone.utc) - dt).total_seconds()))
+            except Exception:
+                pass
     snap["ok"] = snap.get("status") != "error"
     return snap
 
@@ -2284,7 +2294,31 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/news/upgrade-algo-to-llm/status":
-                self._send_json(HTTPStatus.OK, _get_algo_upgrade_snapshot())
+                snap_local = _get_algo_upgrade_snapshot()
+                # Se gira su Android/Termux e il job è delegato al PC, inoltra il polling di stato al PC
+                if snap_local.get("status") == "delegated" or (
+                    ai_provider.get_runtime_role() == "android_termux" and snap_local.get("status") in ("idle", "delegated")
+                ):
+                    sync_u = ai_provider._get_pc_sync_url(cfg)
+                    if sync_u and snap_local.get("status") == "delegated":
+                        d_url = f"{sync_u}/api/v1/news/upgrade-algo-to-llm/status?_t={int(time.time() * 1000)}"
+                        d_hdrs = {}
+                        pc_tok = str((cfg.get("pc_sync") or {}).get("token") or (cfg.get("sync") or {}).get("token") or "").strip()
+                        if pc_tok:
+                            d_hdrs["Authorization"] = f"Bearer {pc_tok}"
+                        try:
+                            with urllib.request.urlopen(urllib.request.Request(d_url, headers=d_hdrs), timeout=5.0) as d_r:
+                                d_snap = json.loads(d_r.read().decode("utf-8", errors="replace"))
+                                d_snap.setdefault("route_label", "PC Locale (via Sync)")
+                                if d_snap.get("status") in ("done", "error"):
+                                    with _algo_upgrade_lock:
+                                        _algo_upgrade_state["status"] = d_snap["status"]
+                                        _algo_upgrade_state["last_message"] = d_snap.get("last_message", "")
+                                self._send_json(HTTPStatus.OK, d_snap)
+                                return
+                        except Exception:
+                            pass
+                self._send_json(HTTPStatus.OK, snap_local)
                 return
 
             if path == "/api/v1/news/feedback/stats":
@@ -3674,6 +3708,17 @@ def make_handler(state: AppState):
                         with urllib.request.urlopen(d_req, timeout=10.0) as d_resp:
                             d_body = json.loads(d_resp.read().decode("utf-8", errors="replace"))
                             d_body.setdefault("route_label", route.get("route_label"))
+                            if d_resp.status == 202:
+                                with _algo_upgrade_lock:
+                                    _algo_upgrade_state.update({
+                                        "status": "delegated",
+                                        "started_at": datetime.now(timezone.utc).isoformat(),
+                                        "started_mono": time.monotonic(),
+                                        "elapsed_sec": 0,
+                                        "engine_used": "pc_local",
+                                        "engine_label": "PC Locale (via Sync)",
+                                        "last_message": "Delegato al PC…",
+                                    })
                             self._send_json(d_resp.status, d_body)
                     except urllib.error.HTTPError as exc:
                         raw_err = ""
@@ -3770,6 +3815,10 @@ def make_handler(state: AppState):
                                 _log_uw("Porta 8082 spenta: avvio on-demand llama.exe fast")
                                 llm_runner = _mllm.LLMRunner(worker_cfg, conn_w)
                                 ok_boot, boot_msg = llm_runner.ensure_fast_llama_server()
+                                if getattr(llm_runner, "used_ram_fallback", False):
+                                    _log_uw(getattr(llm_runner, "last_ram_note", "[RAM_FALLBACK]"))
+                                    with _algo_upgrade_lock:
+                                        _algo_upgrade_state["engine_used"] = f"pc_local:{getattr(llm_runner, 'selected_model_name', 'fallback')}"
                                 _log_uw(f"ensure_fast_llama_server -> ok={ok_boot} msg={boot_msg}")
                                 if not ok_boot:
                                     with _algo_upgrade_lock:

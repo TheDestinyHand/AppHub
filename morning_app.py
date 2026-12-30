@@ -2286,6 +2286,16 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, _get_algo_upgrade_snapshot())
                 return
 
+            if path == "/api/v1/news/feedback/stats":
+                conn = mc.connect_db(cfg)
+                try:
+                    mc.migrate_db(conn)
+                    stats = mc.get_news_feedback_stats(conn)
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, {"ok": True, **stats})
+                return
+
             if path == "/api/v1/batch/status":
                 bp = getattr(AppState, "_manual_batch_proc", None)
                 meta = getattr(AppState, "_manual_batch_meta", {"status": "idle", "last_run": ""})
@@ -3586,6 +3596,48 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, {"ok": True, "scope": scope, "deleted": deleted, "remaining": remaining})
                 return
 
+            if path.startswith("/api/v1/news/") and path.endswith("/feedback"):
+                nid = path.split("/")[-2]
+                eng = str((body or {}).get("engine_used") or "algo").strip().lower()
+                if eng not in ("algo", "pc_local", "android_phone"):
+                    eng = "algo"
+                try:
+                    rating = 1 if int((body or {}).get("rating") or 1) > 0 else -1
+                except (TypeError, ValueError):
+                    rating = 1
+                reason_tag = str((body or {}).get("reason_tag") or "").strip().lower()[:60]
+                note = str((body or {}).get("note") or "").strip()[:300]
+                conn = mc.connect_db(cfg)
+                try:
+                    mc.migrate_db(conn)
+                    row = conn.execute("SELECT title, summary_it, summary_algo, summary_pro, summary_con FROM news_items WHERE id=?", (nid,)).fetchone()
+                    snap = ""
+                    if row:
+                        snap = str(row["summary_it"] or row["summary_algo"] or row["title"] or "")[:240]
+                    now_iso = mc.utc_now_iso()
+                    conn.execute(
+                        "INSERT INTO news_summary_feedback(news_id, engine_used, rating, reason_tag, note, summary_snapshot, created_at) VALUES (?,?,?,?,?,?,?)",
+                        (nid, eng, rating, reason_tag, note, snap, now_iso),
+                    )
+                    if eng == "algo" and rating == -1 and reason_tag in ("pro_contro_finti", "posso_farlo_inutile"):
+                        conn.execute(
+                            """
+                            INSERT INTO algo_feedback_weights(pattern, kind, penalty, hit_count, updated_at)
+                            VALUES (?, 'reason', 0.25, 1, ?)
+                            ON CONFLICT(pattern) DO UPDATE SET
+                                penalty = MIN(2.0, algo_feedback_weights.penalty + 0.25),
+                                hit_count = algo_feedback_weights.hit_count + 1,
+                                updated_at = excluded.updated_at
+                            """,
+                            (reason_tag, now_iso),
+                        )
+                    conn.commit()
+                    stats = mc.get_news_feedback_stats(conn)
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, {"ok": True, "news_id": nid, "engine_used": eng, "rating": rating, "stats": stats})
+                return
+
             if path == "/api/v1/news/upgrade-algo-to-llm":
                 limit = max(1, min(50, int((body or {}).get("limit") or 10)))
                 req_target = str((body or {}).get("target_engine") or "").strip().lower() or None
@@ -3638,6 +3690,17 @@ def make_handler(state: AppState):
                 def _upgrade_worker(worker_cfg: dict[str, Any], worker_target: dict[str, Any], items_todo: list[dict[str, Any]]) -> None:
                     from morning_modules import radar as _radar_san
                     api_key = ai_provider.get_api_key(mc.DATA_DIR)
+                    log_dir = mc.resolve_path(worker_cfg["paths"]["logs_dir"])
+                    log_dir.mkdir(parents=True, exist_ok=True)
+                    uw_log = log_dir / "urgent_worker.log"
+                    def _log_uw(msg: str) -> None:
+                        try:
+                            with uw_log.open("a", encoding="utf-8") as lf:
+                                lf.write(f"[{mc.utc_now_iso()}] [UPGRADE_LLM] {msg}\n")
+                        except Exception:
+                            pass
+                    conn_w = mc.connect_db(worker_cfg)
+                    fb_block = mc.get_news_feedback_prompt_block(conn_w, engine_used=worker_target["engine"])
                     sys_p = (
                         "Sei un assistente editoriale italiano. Rispondi SOLO con un oggetto JSON valido con questi campi:\n"
                         '{"summary_it": "", "pro": [], "contro": [], "feasible": null, "feasible_reason": ""}\n'
@@ -3646,7 +3709,8 @@ def make_handler(state: AppState):
                         "feasible può essere solo \"SÌ\", \"FORSE\", \"NO\" oppure null (lascia null se la notizia è puramente informativa). "
                         "Se feasible è null lascia feasible_reason vuoto (\"\")."
                     )
-                    conn_w = mc.connect_db(worker_cfg)
+                    if fb_block:
+                        sys_p = f"{sys_p}\n\n{fb_block}"
                     done_cnt = 0
                     errs: list[str] = []
                     try:
@@ -3658,7 +3722,7 @@ def make_handler(state: AppState):
                             try:
                                 src_txt = str(it.get("summary_algo") or it.get("summary_it") or it.get("title") or "")[:2400]
                                 u_p = f"Titolo: {it.get('title')}\nFonte: {it.get('source')}\nTesto base:\n{src_txt}"
-                                parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=60.0)
+                                parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=75.0)
                                 s_it = str(parsed_j.get("summary_it") or "").strip()
                                 if not s_it:
                                     raise ValueError("Risposta LLM priva di summary_it")
@@ -3679,7 +3743,9 @@ def make_handler(state: AppState):
                                 conn_w.commit()
                                 done_cnt += 1
                             except Exception as exc:
-                                errs.append(f"{title_short[:35]}: {type(exc).__name__}")
+                                detail = f"{title_short[:35]}: {exc}"
+                                errs.append(detail[:240])
+                                _log_uw(f"FAIL engine={worker_target['engine']} url={worker_target.get('base_url')} id={it.get('id')} err={exc}")
                             with _algo_upgrade_lock:
                                 _algo_upgrade_state.update({
                                     "done": done_cnt,
@@ -3689,6 +3755,11 @@ def make_handler(state: AppState):
                                 })
                         with _algo_upgrade_lock:
                             elapsed = max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic())))
+                            final_msg = (
+                                f"Convertite {done_cnt}/{len(items_todo)} con {worker_target['engine_label']}"
+                                if (done_cnt > 0 or not errs)
+                                else f"Errore su {worker_target['engine_label']}: {errs[0]}"
+                            )
                             _algo_upgrade_state.update({
                                 "status": "done" if done_cnt > 0 or not errs else "error",
                                 "done": done_cnt,
@@ -3696,7 +3767,7 @@ def make_handler(state: AppState):
                                 "elapsed_sec": elapsed,
                                 "errors": errs[:12],
                                 "finished_at": datetime.now(timezone.utc).isoformat(),
-                                "last_message": f"Convertite {done_cnt}/{len(items_todo)} con {worker_target['engine_label']}",
+                                "last_message": final_msg,
                             })
                     finally:
                         conn_w.close()

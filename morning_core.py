@@ -837,7 +837,33 @@ def migrate_db(conn: sqlite3.Connection) -> list[str]:
         )
         """
     )
-    kv_set(conn, "schema_version", "2.8")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS news_summary_feedback (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            news_id TEXT NOT NULL,
+            engine_used TEXT NOT NULL,
+            rating INTEGER NOT NULL,
+            reason_tag TEXT,
+            note TEXT,
+            summary_snapshot TEXT,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_news_fb_engine ON news_summary_feedback(engine_used, created_at)")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS algo_feedback_weights (
+            pattern TEXT PRIMARY KEY,
+            kind TEXT NOT NULL DEFAULT 'reason',
+            penalty REAL NOT NULL DEFAULT 0.0,
+            hit_count INTEGER NOT NULL DEFAULT 1,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
+    kv_set(conn, "schema_version", "2.9")
     conn.commit()
     return applied
 
@@ -1798,6 +1824,112 @@ RESET_VALID_SCOPES = {
     "chiacchiere",
     "storico_voti",
 }
+
+
+_NEWS_FB_RULES: dict[str, str] = {
+    "pro_contro_finti": "Non inventare pro o contro generici né placeholder: lascia pro=[] e contro=[] se non ci sono evidenze reali nel testo.",
+    "posso_farlo_inutile": "Se la notizia è informativa (policy, business, retro-hardware, annunci), imposta feasible=null e feasible_reason=''.",
+    "troppo_generico": "Evita frasi vaghe: cita fatti concreti, numeri, versioni o nomi tecnici presenti nel testo.",
+    "troppo_tecnico": "Usa un italiano semplice e comprensibile, spiegando brevemente eventuali sigle tecniche.",
+}
+
+
+def get_news_feedback_prompt_block(conn: sqlite3.Connection, engine_used: str | None = None) -> str:
+    """Costruisce un blocco di istruzioni negative + 1 esempio positivo dai voti reali dell'utente."""
+    try:
+        if engine_used:
+            neg_rows = conn.execute(
+                """
+                SELECT reason_tag, COUNT(*) AS c
+                FROM news_summary_feedback
+                WHERE engine_used = ? AND rating = -1 AND reason_tag IS NOT NULL AND reason_tag != ''
+                GROUP BY reason_tag
+                ORDER BY c DESC
+                LIMIT 4
+                """,
+                (engine_used,),
+            ).fetchall()
+            pos_row = conn.execute(
+                """
+                SELECT summary_snapshot FROM news_summary_feedback
+                WHERE engine_used = ? AND rating = 1 AND summary_snapshot IS NOT NULL AND summary_snapshot != ''
+                ORDER BY created_at DESC LIMIT 1
+                """,
+                (engine_used,),
+            ).fetchone()
+        else:
+            neg_rows = conn.execute(
+                """
+                SELECT reason_tag, COUNT(*) AS c
+                FROM news_summary_feedback
+                WHERE rating = -1 AND reason_tag IS NOT NULL AND reason_tag != ''
+                GROUP BY reason_tag
+                ORDER BY c DESC
+                LIMIT 4
+                """
+            ).fetchall()
+            pos_row = conn.execute(
+                """
+                SELECT summary_snapshot FROM news_summary_feedback
+                WHERE rating = 1 AND summary_snapshot IS NOT NULL AND summary_snapshot != ''
+                ORDER BY created_at DESC LIMIT 1
+                """
+            ).fetchone()
+    except sqlite3.OperationalError:
+        return ""
+
+    rules: list[str] = []
+    for r in neg_rows:
+        tag = str(r["reason_tag"] or "").strip()
+        if tag in _NEWS_FB_RULES:
+            rules.append(f"- {_NEWS_FB_RULES[tag]}")
+    if not rules and not pos_row:
+        return ""
+    lines = ["Regole apprese dai feedback utente:"] + rules
+    if pos_row and str(pos_row["summary_snapshot"] or "").strip():
+        snap = str(pos_row["summary_snapshot"]).strip()[:220]
+        lines.append(f"Esempio di sintesi apprezzata (solo stile, non copiare il contenuto): \"{snap}\"")
+    return "\n".join(lines)
+
+
+def get_news_feedback_stats(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Restituisce statistiche aggregate per motore (algo, pc_local, android_phone)."""
+    engines: dict[str, dict[str, Any]] = {}
+    for eng in ("algo", "pc_local", "android_phone"):
+        engines[eng] = {"total": 0, "positive": 0, "negative": 0, "positive_pct": None, "top_reasons": []}
+    try:
+        rows = conn.execute(
+            "SELECT engine_used, rating, COUNT(*) AS c FROM news_summary_feedback GROUP BY engine_used, rating"
+        ).fetchall()
+        for r in rows:
+            eng = str(r["engine_used"] or "algo")
+            if eng not in engines:
+                engines[eng] = {"total": 0, "positive": 0, "negative": 0, "positive_pct": None, "top_reasons": []}
+            c = int(r["c"])
+            engines[eng]["total"] += c
+            if int(r["rating"]) > 0:
+                engines[eng]["positive"] += c
+            else:
+                engines[eng]["negative"] += c
+        for eng, st in engines.items():
+            if st["total"] > 0:
+                st["positive_pct"] = round((st["positive"] / st["total"]) * 100)
+            rs = conn.execute(
+                """
+                SELECT reason_tag, COUNT(*) AS c FROM news_summary_feedback
+                WHERE engine_used = ? AND rating = -1 AND reason_tag IS NOT NULL AND reason_tag != ''
+                GROUP BY reason_tag ORDER BY c DESC LIMIT 3
+                """,
+                (eng,),
+            ).fetchall()
+            st["top_reasons"] = [{"tag": str(x["reason_tag"]), "count": int(x["c"])} for x in rs]
+    except sqlite3.OperationalError:
+        pass
+    return {
+        "engines": engines,
+        "prompt_block_pc": get_news_feedback_prompt_block(conn, "pc_local"),
+        "prompt_block_phone": get_news_feedback_prompt_block(conn, "android_phone"),
+    }
 
 
 def get_user_memory_prompt_block(conn: sqlite3.Connection, max_items: int = 8) -> str:

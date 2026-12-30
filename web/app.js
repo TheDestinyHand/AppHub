@@ -958,7 +958,42 @@
         <div id="fullTransBox" style="margin-top:12px;">
           ${(n.full_translation_it || n.deepen_result_md) ? `<div class="example-box"><strong>Articolo tradotto e spiegato</strong>\n${renderSafeMd(n.full_translation_it || n.deepen_result_md)}</div>` : ""}
         </div>
+        <div id="detailFbWrap" style="margin-top:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11.5px;border-top:1px solid var(--line);padding-top:8px;">
+          <button type="button" class="btn sm ghost" id="detailFbUp">👍 Utile</button>
+          <button type="button" class="btn sm ghost" id="detailFbDown">👎 Migliorabile</button>
+        </div>
       `;
+      const _detEng = (n.summary_mode === "algo" || n.summary_mode === "extractive") ? "algo" : ((state.health && state.health.preferred_llm_target === "android_phone") ? "android_phone" : "pc_local");
+      const _dfu = $("detailFbUp");
+      const _dfd = $("detailFbDown");
+      const _dfw = $("detailFbWrap");
+      if (_dfu && _dfw) {
+        _dfu.addEventListener("click", async () => {
+          try {
+            await api(`/api/v1/news/${encodeURIComponent(nid)}/feedback`, { method: "POST", body: JSON.stringify({ engine_used: _detEng, rating: 1, reason_tag: "ottima_sintesi" }) });
+            _dfw.innerHTML = `<span class="muted">Feedback salvato — useremo questo per i prossimi</span>`;
+          } catch (err) { toast(`Errore feedback: ${err.message || err}`); }
+        });
+      }
+      if (_dfd && _dfw) {
+        _dfd.addEventListener("click", () => {
+          const pills = [
+            ["pro_contro_finti", "Pro/Contro finti"],
+            ["posso_farlo_inutile", "Posso farlo inutile"],
+            ["troppo_generico", "Troppo generico"],
+            ["troppo_tecnico", "Troppo tecnico"],
+          ];
+          _dfw.innerHTML = pills.map(([t, l]) => `<button type="button" class="btn sm" data-dfb-tag="${t}">${l}</button>`).join("");
+          _dfw.querySelectorAll("[data-dfb-tag]").forEach((pb) => {
+            pb.addEventListener("click", async () => {
+              try {
+                await api(`/api/v1/news/${encodeURIComponent(nid)}/feedback`, { method: "POST", body: JSON.stringify({ engine_used: _detEng, rating: -1, reason_tag: pb.dataset.dfbTag }) });
+                _dfw.innerHTML = `<span class="muted">Feedback salvato — useremo questo per i prossimi</span>`;
+              } catch (err) { toast(`Errore feedback: ${err.message || err}`); }
+            });
+          });
+        });
+      }
       $("translateFullBtn").addEventListener("click", async () => {
         const b = $("translateFullBtn");
         b.disabled = true;
@@ -1158,6 +1193,7 @@
           </select>
         </div>
         <div id="gsVisionBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Verifica Vision…</div>
+        <div id="gsNewsFbStatsBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Qualità sintesi: caricamento…</div>
       </div>
       <div class="panel">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Notizie · Manutenzione dati</div>
@@ -1506,6 +1542,15 @@
       if ($("gsAiTarget")) $("gsAiTarget").value = aic.preferred_llm_target || "auto";
       if ($("gsAiAutoUpgrade")) $("gsAiAutoUpgrade").checked = Boolean(aic.auto_upgrade_algo);
       $("gsAiEnv").textContent = `Ambiente: ${aic.env || "—"} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
+      api(`/api/v1/news/feedback/stats?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then((fb) => {
+        const boxFb = $("gsNewsFbStatsBox");
+        if (!boxFb || !fb || !fb.engines) return;
+        const fmt = (k, lbl) => {
+          const e = fb.engines[k] || { total: 0, positive_pct: null };
+          return e.total > 0 ? `${lbl}: <strong>${e.positive_pct}%</strong> (${e.total})` : `${lbl}: —`;
+        };
+        boxFb.innerHTML = `<strong>Qualità sintesi (dai tuoi voti):</strong> ${fmt("algo", "Algoritmo")} · ${fmt("pc_local", "PC Locale")} · ${fmt("android_phone", "Telefono")}`;
+      }).catch(() => {});
     } catch (_) {
       $("gsAiEnv").textContent = "Configurazione AI non raggiungibile.";
     }
@@ -3912,6 +3957,11 @@
               <button class="btn sm ok" data-n-act="saved" data-n-id="${esc(n.id)}">Archivio</button>
               <button class="btn sm primary" data-n-today="${esc(n.id)}">Usa per oggi</button>
             </div>
+            <div class="news-fb-row" data-fb-wrap="${esc(n.id)}" data-fb-eng="${esc((useAlgo || n.summary_mode === "algo" || n.summary_mode === "extractive") ? "algo" : (state.health && state.health.preferred_llm_target === "android_phone" ? "android_phone" : "pc_local"))}" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;">
+              <button type="button" class="btn sm ghost" style="padding:2px 6px;font-size:11px;" data-fb-up="${esc(n.id)}">👍 Utile</button>
+              <button type="button" class="btn sm ghost" style="padding:2px 6px;font-size:11px;" data-fb-down="${esc(n.id)}">👎 Migliorabile</button>
+              <span class="news-fb-msg muted"></span>
+            </div>
           </div>`;
   }
 
@@ -3967,6 +4017,51 @@
         a.addEventListener("click", (e) => {
           e.preventDefault();
           openNewsDetail(a.dataset.openNews);
+        });
+      });
+
+      $("newsList").querySelectorAll("[data-fb-up]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const id = b.dataset.fbUp;
+          const wrap = b.closest("[data-fb-wrap]");
+          const eng = (wrap && wrap.dataset.fbEng) || "algo";
+          try {
+            await api(`/api/v1/news/${encodeURIComponent(id)}/feedback`, {
+              method: "POST",
+              body: JSON.stringify({ engine_used: eng, rating: 1, reason_tag: "ottima_sintesi" }),
+            });
+            if (wrap) wrap.innerHTML = `<span class="muted">Feedback salvato — useremo questo per i prossimi</span>`;
+          } catch (err) {
+            toast(`Errore feedback: ${err.message || err}`);
+          }
+        });
+      });
+      $("newsList").querySelectorAll("[data-fb-down]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const id = b.dataset.fbDown;
+          const wrap = b.closest("[data-fb-wrap]");
+          const eng = (wrap && wrap.dataset.fbEng) || "algo";
+          if (!wrap) return;
+          const pills = [
+            ["pro_contro_finti", "Pro/Contro finti"],
+            ["posso_farlo_inutile", "Posso farlo inutile"],
+            ["troppo_generico", "Troppo generico"],
+            ["troppo_tecnico", "Troppo tecnico"],
+          ];
+          wrap.innerHTML = pills.map(([t, l]) => `<button type="button" class="btn sm" style="padding:2px 6px;font-size:11px;" data-fb-tag="${t}">${l}</button>`).join("");
+          wrap.querySelectorAll("[data-fb-tag]").forEach((pb) => {
+            pb.addEventListener("click", async () => {
+              try {
+                await api(`/api/v1/news/${encodeURIComponent(id)}/feedback`, {
+                  method: "POST",
+                  body: JSON.stringify({ engine_used: eng, rating: -1, reason_tag: pb.dataset.fbTag }),
+                });
+                wrap.innerHTML = `<span class="muted">Feedback salvato — useremo questo per i prossimi</span>`;
+              } catch (err) {
+                toast(`Errore feedback: ${err.message || err}`);
+              }
+            });
+          });
         });
       });
 

@@ -329,8 +329,23 @@ def call_llm_json(
         headers=headers,
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = json.loads(resp.read().decode("utf-8", errors="replace"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw_text = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        err_body = ""
+        try:
+            err_body = exc.read().decode("utf-8", errors="replace")[:260]
+        except Exception:
+            err_body = ""
+        raise RuntimeError(f"HTTP {exc.code} su {endpoint}: {err_body or exc.reason}") from exc
+    except Exception as exc:
+        raise RuntimeError(f"{type(exc).__name__} su {endpoint}: {exc}") from exc
+
+    try:
+        raw = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Risposta non JSON da {endpoint}: {raw_text[:200]}") from exc
 
     if prov == "ollama":
         content = str(((raw.get("message") or {}).get("content")) or "")
@@ -340,14 +355,24 @@ def call_llm_json(
 
     content = content.strip()
     if content.startswith("```"):
-        content = content.strip("`").strip()
-        if content.lower().startswith("json"):
-            content = content[4:].strip()
+        lines_c = content.splitlines()
+        if lines_c and lines_c[0].strip().startswith("```"):
+            lines_c = lines_c[1:]
+        if lines_c and lines_c[-1].strip().startswith("```"):
+            lines_c = lines_c[:-1]
+        content = "\n".join(lines_c).strip()
     s = content.find("{")
     e = content.rfind("}")
     if s >= 0 and e > s:
-        return json.loads(content[s : e + 1])
-    return json.loads(content)
+        chunk = content[s : e + 1]
+        try:
+            return json.loads(chunk)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"JSON LLM invalido da {endpoint}: {exc.msg} | snippet: {chunk[:180]}") from exc
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Nessun JSON valido da {endpoint} | snippet: {content[:180]}") from exc
 
 
 def _is_remote_base_url(url: str) -> bool:

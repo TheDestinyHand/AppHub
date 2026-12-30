@@ -364,7 +364,13 @@ def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None, tie
         )
 
     mem_block = mc.get_user_memory_prompt_block(ctx.conn)
-    full_system = f"{system_prompt}\n\n{mem_block}" if mem_block else system_prompt
+    fb_block = mc.get_news_feedback_prompt_block(ctx.conn, engine_used="pc_local")
+    parts = [system_prompt]
+    if mem_block:
+        parts.append(mem_block)
+    if fb_block:
+        parts.append(fb_block)
+    full_system = "\n\n".join(parts)
     llm_out = ctx.llm.chat(
         profile=llm_profile,
         system=full_system,

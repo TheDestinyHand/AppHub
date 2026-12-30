@@ -232,6 +232,74 @@ def _extractive_summary_zero_llm(title: str, raw_text: str, tier: str = "full") 
     }
 
 
+_PLACEHOLDER_PATTERNS = (
+    "punto di forza breve",
+    "limite o rischio breve",
+    "1 frase breve",
+    "frase breve",
+    "inserisci qui",
+    "sì|forse|no",
+    "si|forse|no",
+    "sì|parziale|no",
+    "si|parziale|no",
+    "1 riga concreta",
+    "1 riga onesta",
+    "titolo chiaro in italiano",
+    "sintesi chiara in",
+)
+_EXACT_PLACEHOLDERS = {"", "n/a", "na", "none", "null", "nil", "-", "—", "tbd"}
+
+
+def _clean_analysis_text(val: Any) -> str:
+    s = clean_html_text(str(val or "")).strip()
+    low = s.lower()
+    if low in _EXACT_PLACEHOLDERS:
+        return ""
+    if any(p in low for p in _PLACEHOLDER_PATTERNS):
+        return ""
+    return s
+
+
+def _clean_analysis_list(val: Any) -> list[str]:
+    items = val if isinstance(val, list) else ([val] if val not in (None, "") else [])
+    out: list[str] = []
+    for x in items:
+        c = _clean_analysis_text(x)
+        if c and c not in out:
+            out.append(c)
+    return out
+
+
+def sanitize_news_analysis(obj: dict[str, Any]) -> dict[str, Any]:
+    """
+    Pulisce eventuali segnaposto letterali copiati dall'LLM in pro, contro,
+    feasible e feasible_reason. Restituisce:
+      pro: list[str], contro: list[str], feasible: "SÌ"|"FORSE"|"NO"|None, feasible_reason: str
+    """
+    if not isinstance(obj, dict):
+        return {"pro": [], "contro": [], "feasible": None, "feasible_reason": ""}
+    pros = _clean_analysis_list(obj.get("pro") if "pro" in obj else obj.get("summary_pro"))
+    cons = _clean_analysis_list(obj.get("contro") if "contro" in obj else obj.get("summary_con"))
+    raw_f = obj.get("feasible") if "feasible" in obj else (obj.get("feasibility_label") if "feasibility_label" in obj else obj.get("posso_farlo_label"))
+    f_low = str(raw_f or "").strip().lower()
+    if f_low in ("sì", "si", "yes"):
+        feas: str | None = "SÌ"
+    elif f_low in ("forse", "parziale", "maybe", "partial"):
+        feas = "FORSE"
+    elif f_low in ("no",):
+        feas = "NO"
+    else:
+        feas = None
+    raw_reason = obj.get("feasible_reason") if "feasible_reason" in obj else (obj.get("feasibility_note") if "feasibility_note" in obj else obj.get("posso_farlo_note"))
+    reason = _clean_analysis_text(raw_reason) if feas is not None else ""
+    return {
+        "pro": pros,
+        "contro": cons,
+        "feasible": feas,
+        "feasible_reason": reason,
+    }
+
+
 def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None, tier: str = "full") -> dict[str, Any]:
     """
     Unico passaggio LLM per riassunto strutturato:
@@ -279,25 +347,20 @@ def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None, tie
         system_prompt = (
             "Riassumi in italiano naturale e diretto (mantieni in inglese solo nomi propri, librerie e sigle tecniche). "
             "VIETATO nominare chi ha pubblicato la notizia, l'autore o il blog. Vai dritto al contenuto. "
-            "Setup utente reale: Windows, Ryzen 5 5600, 32GB RAM, Intel Arc B570 10GB VRAM, Python, SQLite, Godot 2D. "
-            "Rispondi SOLO JSON valido (senza pro/contro):\n"
-            "{\"title_it\":\"titolo chiaro in italiano\","
-            "\"riassunto\":\"massimo 3 frasi brevi e concrete su cos'è e cosa fa\","
-            "\"posso_farlo_label\":\"Sì|Parziale|No\","
-            "\"posso_farlo_note\":\"1 riga onesta calibrata sul setup\"}"
+            "Setup utente: Windows, Ryzen 5 5600, 32GB RAM, Intel Arc B570 10GB VRAM, Python, SQLite, Godot 2D. "
+            "Rispondi SOLO con un oggetto JSON valido con questi campi (compila posso_farlo_label solo se la notizia è uno strumento/libreria/script provabile; "
+            "se è puramente informativa lascia null e stringa vuota):\n"
+            "{\"title_it\": \"\", \"riassunto\": \"\", \"posso_farlo_label\": null, \"posso_farlo_note\": \"\"}\n"
+            "Valori ammessi per posso_farlo_label: \"SÌ\", \"FORSE\", \"NO\" oppure null."
         )
     else:
         system_prompt = (
             "Riassumi in italiano naturale e diretto (mantieni in inglese solo nomi propri, librerie e sigle tecniche come SQLite, DuckDB, Vulkan, Python, Godot). "
-            "VIETATO nominare chi ha pubblicato la notizia, l'autore, il nome del blog o usare formule come 'In questo articolo', 'Il team racconta', 'Notizia pubblicata da'. Vai dritto al contenuto. "
-            "Setup utente reale: Windows, Ryzen 5 5600, 32GB RAM, Intel Arc B570 10GB VRAM, Python, SQLite, Godot 2D. "
-            "Rispondi SOLO JSON valido:\n"
-            "{\"title_it\":\"titolo chiaro in italiano\","
-            "\"riassunto\":\"massimo 4-5 frasi complete e concrete su cos'è, cosa fa e cosa cambia in pratica\","
-            "\"pro\":\"1 riga concreta sul vantaggio reale\","
-            "\"contro\":\"1 riga concreta su limite, costo o motivo per ignorarlo\","
-            "\"posso_farlo_label\":\"Sì|Parziale|No\","
-            "\"posso_farlo_note\":\"1 riga onesta calibrata sul setup Windows/Arc B570/Python/Godot\"}"
+            "VIETATO nominare chi ha pubblicato la notizia, l'autore, il nome del blog o usare formule come 'In questo articolo'. Vai dritto al contenuto. "
+            "Setup utente: Windows, Ryzen 5 5600, 32GB RAM, Intel Arc B570 10GB VRAM, Python, SQLite, Godot 2D. "
+            "Rispondi SOLO con un oggetto JSON valido (pro/contro sono array di stringhe; posso_farlo_label è \"SÌ\", \"FORSE\", \"NO\" oppure null). "
+            "Compila pro, contro e posso_farlo solo se presenti davvero nel testo dell'articolo; se assenti o se la notizia è puramente informativa lascia vuoto:\n"
+            "{\"title_it\": \"\", \"riassunto\": \"\", \"pro\": [], \"contro\": [], \"posso_farlo_label\": null, \"posso_farlo_note\": \"\"}"
         )
 
     mem_block = mc.get_user_memory_prompt_block(ctx.conn)

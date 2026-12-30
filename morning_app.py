@@ -2563,6 +2563,7 @@ def make_handler(state: AppState):
                 nb = cfg.get("news_budget") or {}
                 if nb.get("enable_clustering", True) and items_all:
                     items_all = algo_engine.cluster_similar_items(items_all, threshold=0.45)
+                from morning_modules import radar as _radar_san
                 if nb.get("enable_extractive_fallback", True):
                     for it in items_all:
                         if not str(it.get("summary_it") or "").strip():
@@ -2570,6 +2571,12 @@ def make_handler(state: AppState):
                             it["summary_mode"] = "extractive"
                         else:
                             it.setdefault("summary_mode", "llm")
+                for it in items_all:
+                    san = _radar_san.sanitize_news_analysis(it)
+                    it["summary_pro"] = san["pro"][0] if san["pro"] else ""
+                    it["summary_con"] = san["contro"][0] if san["contro"] else ""
+                    it["feasibility_label"] = san["feasible"] or ""
+                    it["feasibility_note"] = san["feasible_reason"]
                 filtered_total = len(items_all)
                 items_page = items_all[off : off + lim]
                 has_more = (off + len(items_page)) < filtered_total
@@ -3629,10 +3636,15 @@ def make_handler(state: AppState):
                     return
 
                 def _upgrade_worker(worker_cfg: dict[str, Any], worker_target: dict[str, Any], items_todo: list[dict[str, Any]]) -> None:
+                    from morning_modules import radar as _radar_san
                     api_key = ai_provider.get_api_key(mc.DATA_DIR)
                     sys_p = (
-                        "Sei un assistente editoriale italiano. Rispondi SOLO con JSON valido: "
-                        '{"summary_it":"sintesi chiara in 2-3 frasi","pro":"punto di forza breve","contro":"limite o rischio breve","feasible":"Sì|Forse|No","feasibility_note":"1 frase breve"}.'
+                        "Sei un assistente editoriale italiano. Rispondi SOLO con un oggetto JSON valido con questi campi:\n"
+                        '{"summary_it": "", "pro": [], "contro": [], "feasible": null, "feasible_reason": ""}\n'
+                        "Regole: scrivi summary_it in 2-3 frasi italiane chiare basate solo sul testo fornito. "
+                        "pro e contro sono array di brevi frasi: compilali solo se presenti davvero nel testo dell'articolo, altrimenti lascia []. "
+                        "feasible può essere solo \"SÌ\", \"FORSE\", \"NO\" oppure null (lascia null se la notizia è puramente informativa). "
+                        "Se feasible è null lascia feasible_reason vuoto (\"\")."
                     )
                     conn_w = mc.connect_db(worker_cfg)
                     done_cnt = 0
@@ -3646,14 +3658,15 @@ def make_handler(state: AppState):
                             try:
                                 src_txt = str(it.get("summary_algo") or it.get("summary_it") or it.get("title") or "")[:2400]
                                 u_p = f"Titolo: {it.get('title')}\nFonte: {it.get('source')}\nTesto base:\n{src_txt}"
-                                parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=45.0)
+                                parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=60.0)
                                 s_it = str(parsed_j.get("summary_it") or "").strip()
                                 if not s_it:
                                     raise ValueError("Risposta LLM priva di summary_it")
-                                pro = str(parsed_j.get("pro") or "").strip()
-                                con = str(parsed_j.get("contro") or "").strip()
-                                feas = str(parsed_j.get("feasible") or "").strip()
-                                fnote = str(parsed_j.get("feasibility_note") or "").strip()
+                                san = _radar_san.sanitize_news_analysis(parsed_j)
+                                pro = san["pro"][0] if san["pro"] else ""
+                                con = san["contro"][0] if san["contro"] else ""
+                                feas = san["feasible"] or ""
+                                fnote = san["feasible_reason"]
                                 conn_w.execute(
                                     """
                                     UPDATE news_items

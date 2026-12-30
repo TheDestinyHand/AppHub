@@ -3123,14 +3123,25 @@
     });
   }
 
+  function _cleanNewsMeta(val) {
+    const s = stripHtml(val || "").trim();
+    const low = s.toLowerCase();
+    if (!s || ["n/a", "na", "none", "null", "nil", "-", "—", "tbd"].includes(low)) return "";
+    if (["punto di forza breve", "limite o rischio breve", "1 frase breve", "frase breve", "inserisci qui", "sì|forse|no", "si|forse|no", "sì|parziale|no", "si|parziale|no"].some((p) => low.includes(p))) return "";
+    return s;
+  }
+
   function renderProConFeas(pro, con, feasLabel, feasNote) {
-    const pTxt = stripHtml(pro || "").trim();
-    const cTxt = stripHtml(con || "").trim();
-    const fLbl = String(feasLabel || "").trim();
-    const fNote = fLbl ? stripHtml(feasNote || "").trim() : "";
+    const pTxt = _cleanNewsMeta(pro);
+    const cTxt = _cleanNewsMeta(con);
+    const rawF = String(feasLabel || "").trim().toLowerCase();
+    let fLbl = "";
+    if (rawF === "sì" || rawF === "si") fLbl = "SÌ";
+    else if (rawF === "forse" || rawF === "parziale") fLbl = "FORSE";
+    else if (rawF === "no") fLbl = "NO";
+    const fNote = fLbl ? _cleanNewsMeta(feasNote) : "";
     if (!pTxt && !cTxt && !fLbl) return "";
-    const low = fLbl.toLowerCase();
-    const cls = low.startsWith("s") ? "feas-si" : (low.includes("parz") || low.includes("forse") ? "feas-parziale" : "feas-no");
+    const cls = fLbl === "SÌ" ? "feas-si" : (fLbl === "FORSE" ? "feas-parziale" : "feas-no");
     return `
       <div class="news-meta-grid">
         ${pTxt ? `<div class="news-meta-row"><strong>Pro:</strong> ${esc(pTxt)}</div>` : ""}

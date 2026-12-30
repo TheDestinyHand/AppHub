@@ -1226,6 +1226,22 @@
         </label>
       </div>
       <div class="panel">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Sincronizzazione PC</div>
+        <div class="muted" style="font-size:11.5px;margin-bottom:6px;">Indirizzo del PC (Tailscale HTTPS o IP LAN) per sincronizzare notizie e delegare la sintesi LLM dal telefono.</div>
+        <div style="display:grid;gap:6px;">
+          <input id="gsSyncUrl" type="text" placeholder="https://<URL-TAILSCALE> o http://<IP-LAN>:8765" data-no-voice="true" />
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="gsSyncToken" type="password" placeholder="Token PC (opzionale)" autocomplete="off" style="flex:1;" data-no-voice="true" />
+            <span id="gsSyncTokBadge" class="badge">Assente</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="gsSyncSaveBtn" class="btn sm primary">Salva</button>
+            <button type="button" id="gsSyncTestBtn" class="btn sm">Test connessione</button>
+            <span id="gsSyncMsg" class="muted" style="font-size:11.5px;"></span>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Versione &amp; Aggiornamenti</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
@@ -1245,6 +1261,22 @@
         </div>
         <div id="gsVerStatus" class="muted" style="font-size:12px;margin-bottom:6px;"></div>
         <div id="gsVerList" class="muted" style="font-size:12px;">Premi “Controlla ora” per caricare la lista release Git.</div>
+        <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Sorgente aggiornamenti (GitHub)</div>
+          <div style="display:grid;gap:6px;">
+            <input id="gsGhRepo" type="text" placeholder="owner/repo o https://github.com/owner/repo" data-no-voice="true" />
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input id="gsGhToken" type="password" placeholder="Personal Access Token (opzionale)" autocomplete="off" style="flex:1;" data-no-voice="true" />
+              <span id="gsGhTokBadge" class="badge">Assente</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="gsGhSaveBtn" class="btn sm primary">Salva</button>
+              <button type="button" id="gsGhClearTokBtn" class="btn sm ghost">Rimuovi token</button>
+              <button type="button" id="gsOpenNativeAndroidBtn" class="btn sm ghost hidden">Connessione server (Android)</button>
+              <span id="gsGhMsg" class="muted" style="font-size:11.5px;"></span>
+            </div>
+          </div>
+        </div>
         <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px;">
           <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Aggiornamento APK Android</div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -1800,7 +1832,105 @@
           _loadReleasesUI(true);
         });
       }
+      const _syncPcCfg = async () => {
+        try {
+          const sc = await api(`/api/v1/sync/config?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
+          if ($("gsSyncUrl")) $("gsSyncUrl").value = sc.base_url || "";
+          if ($("gsSyncTokBadge")) {
+            $("gsSyncTokBadge").textContent = sc.has_token ? "Configurato" : "Assente";
+            $("gsSyncTokBadge").classList.toggle("ok", Boolean(sc.has_token));
+          }
+        } catch (_) {}
+      };
+      _syncPcCfg();
+      if ($("gsSyncSaveBtn")) {
+        $("gsSyncSaveBtn").addEventListener("click", async () => {
+          const base_url = ($("gsSyncUrl") && $("gsSyncUrl").value || "").trim();
+          const token = ($("gsSyncToken") && $("gsSyncToken").value || "").trim();
+          const body = { base_url, enabled: Boolean(base_url) };
+          if (token) body.token = token;
+          try {
+            const res = await api("/api/v1/sync/config", { method: "PATCH", body: JSON.stringify(body) });
+            if ($("gsSyncToken")) $("gsSyncToken").value = "";
+            if ($("gsSyncTokBadge")) {
+              $("gsSyncTokBadge").textContent = res.has_token ? "Configurato" : "Assente";
+              $("gsSyncTokBadge").classList.toggle("ok", Boolean(res.has_token));
+            }
+            if ($("gsSyncMsg")) $("gsSyncMsg").textContent = "Salvato.";
+            toast("Sincronizzazione PC salvata");
+          } catch (err) {
+            if ($("gsSyncMsg")) $("gsSyncMsg").textContent = `Errore: ${err.message || err}`;
+          }
+        });
+      }
+      if ($("gsSyncTestBtn")) {
+        $("gsSyncTestBtn").addEventListener("click", async () => {
+          const u = (($("gsSyncUrl") && $("gsSyncUrl").value) || "").trim().replace(/\/+$/, "");
+          if (!u) { if ($("gsSyncMsg")) $("gsSyncMsg").textContent = "Inserisci prima un indirizzo PC."; return; }
+          if ($("gsSyncMsg")) $("gsSyncMsg").textContent = "Test in corso…";
+          try {
+            const r = await fetch(`${u}/api/v1/health`, { cache: "no-store" });
+            if (r.ok) {
+              const j = await r.json().catch(() => ({}));
+              if ($("gsSyncMsg")) $("gsSyncMsg").textContent = `OK (${j.display_label || "online"})`;
+            } else {
+              if ($("gsSyncMsg")) $("gsSyncMsg").textContent = `HTTP ${r.status}`;
+            }
+          } catch (err) {
+            if ($("gsSyncMsg")) $("gsSyncMsg").textContent = `Non raggiungibile: ${err.message || err}`;
+          }
+        });
+      }
       if ($("gsVerCheckBtn")) $("gsVerCheckBtn").addEventListener("click", () => _loadReleasesUI(true));
+      const _syncGhCfg = async () => {
+        try {
+          const gc = await api(`/api/v1/updates/config?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
+          if ($("gsGhRepo")) $("gsGhRepo").value = gc.repo_slug || "";
+          if ($("gsGhTokBadge")) {
+            $("gsGhTokBadge").textContent = gc.has_token ? "Configurato" : "Assente";
+            $("gsGhTokBadge").classList.toggle("ok", Boolean(gc.has_token));
+          }
+        } catch (_) {}
+      };
+      _syncGhCfg();
+      if ($("gsGhSaveBtn")) {
+        $("gsGhSaveBtn").addEventListener("click", async () => {
+          const repo_slug = ($("gsGhRepo") && $("gsGhRepo").value || "").trim();
+          const token = ($("gsGhToken") && $("gsGhToken").value || "").trim();
+          const body = { repo_slug };
+          if (token) body.token = token;
+          try {
+            const res = await api("/api/v1/updates/config", { method: "PATCH", body: JSON.stringify(body) });
+            if ($("gsGhToken")) $("gsGhToken").value = "";
+            if ($("gsGhTokBadge")) {
+              $("gsGhTokBadge").textContent = res.has_token ? "Configurato" : "Assente";
+              $("gsGhTokBadge").classList.toggle("ok", Boolean(res.has_token));
+            }
+            if ($("gsGhMsg")) $("gsGhMsg").textContent = "Salvato.";
+            toast("Sorgente GitHub salvata");
+          } catch (err) {
+            if ($("gsGhMsg")) $("gsGhMsg").textContent = `Errore: ${err.message || err}`;
+          }
+        });
+      }
+      if ($("gsGhClearTokBtn")) {
+        $("gsGhClearTokBtn").addEventListener("click", async () => {
+          try {
+            const res = await api("/api/v1/updates/config", { method: "PATCH", body: JSON.stringify({ clear_token: true }) });
+            if ($("gsGhTokBadge")) {
+              $("gsGhTokBadge").textContent = res.has_token ? "Configurato" : "Assente";
+              $("gsGhTokBadge").classList.toggle("ok", Boolean(res.has_token));
+            }
+            if ($("gsGhMsg")) $("gsGhMsg").textContent = "Token rimosso.";
+          } catch (err) {
+            if ($("gsGhMsg")) $("gsGhMsg").textContent = `Errore: ${err.message || err}`;
+          }
+        });
+      }
+      if (window.AppHubHost && typeof window.AppHubHost.openNativeSettings === "function" && $("gsOpenNativeAndroidBtn")) {
+        $("gsOpenNativeAndroidBtn").classList.remove("hidden");
+        $("gsOpenNativeAndroidBtn").addEventListener("click", () => window.AppHubHost.openNativeSettings());
+      }
       if ($("gsVerRollbackBtn")) {
         $("gsVerRollbackBtn").addEventListener("click", async () => {
           if (!confirm("Tornare alla versione precedente salvata?")) return;

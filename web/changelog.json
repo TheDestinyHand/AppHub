@@ -1,7 +1,41 @@
 {
-  "version": "1.14.0-beta.11",
+  "version": "1.14.0-beta.15",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.15",
+      "title": "APK v1.14.0-beta.15 (versionCode 3) & Cache WebView",
+      "summary": "Ricompilazione APK con bridge AppHubHost.openNativeSettings(), pulizia automatica cache WebView al cambio versione e version_code reale su /api/v1/apk/latest.",
+      "highlights": [
+        {
+          "label": "Bridge Android & auto-clear",
+          "detail": "Cache WebView pulita una sola volta al cambio di BuildConfig.VERSION_CODE.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "version_code reale",
+          "detail": "Letto direttamente da android_wrapper/app/build.gradle.kts.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
+    {
+      "version": "1.14.0-beta.14",
+      "title": "Fix Installa da tag GitHub & Rollback pulito",
+      "summary": "Download zipball con Authorization: Bearer + Accept: application/vnd.github+json e salvataggio di previous_version.json solo dopo estrazione riuscita.",
+      "highlights": [
+        {
+          "label": "Installa da tag GitHub",
+          "detail": "Funziona anche su repository privati usando il token locale configurato.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Rollback sicuro",
+          "detail": "Nessun falso rollback dopo un tentativo di aggiornamento fallito.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.11",
       "title": "Nuovo APK senza chiave inglese & icona Focus",

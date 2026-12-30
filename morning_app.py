@@ -1595,14 +1595,28 @@ def make_handler(state: AppState):
                 local_apk = mc.BASE_DIR / "android_wrapper" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
                 if local_apk.is_file():
                     cur_v = version_manager.read_current_version(mc.BASE_DIR, mc.DATA_DIR)
+                    apk_vc = 0
+                    apk_vn = str(cur_v["version"])
+                    gradle_f = mc.BASE_DIR / "android_wrapper" / "app" / "build.gradle.kts"
+                    if gradle_f.is_file():
+                        try:
+                            gt = gradle_f.read_text(encoding="utf-8", errors="replace")
+                            m_vc = re.search(r"\bversionCode\s*=\s*(\d+)", gt)
+                            m_vn = re.search(r'\bversionName\s*=\s*"([^"]+)"', gt)
+                            if m_vc:
+                                apk_vc = int(m_vc.group(1))
+                            if m_vn:
+                                apk_vn = m_vn.group(1).strip()
+                        except Exception:
+                            pass
                     self._send_json(
                         HTTPStatus.OK,
                         {
                             "ok": True,
                             "available": True,
                             "source": "local_apk",
-                            "version_code": 0,
-                            "version_name": cur_v["version"],
+                            "version_code": apk_vc,
+                            "version_name": apk_vn,
                             "download_url": "/api/v1/apk/download",
                             "size_bytes": local_apk.stat().st_size,
                             "notes": "APK locale pronta in android_wrapper/app/build/outputs/apk/debug/app-debug.apk.",
@@ -1685,6 +1699,23 @@ def make_handler(state: AppState):
                 raw_v = version_manager._read_json(mc.BASE_DIR / "version.json", {}) or {}
                 out_v = {**raw_v, **cur_v, "ok": True}
                 self._send_json(HTTPStatus.OK, out_v)
+                return
+
+            if path == "/api/v1/sync/config":
+                ps = cfg.get("pc_sync") if isinstance(cfg.get("pc_sync"), dict) else {}
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "base_url": str(ps.get("base_url") or "").strip().rstrip("/"),
+                        "has_token": bool(str(ps.get("token") or "").strip()),
+                        "enabled": bool(ps.get("enabled", bool(ps.get("base_url")))),
+                    },
+                )
+                return
+
+            if path == "/api/v1/updates/config":
+                self._send_json(HTTPStatus.OK, version_manager.get_updates_config(mc.BASE_DIR, mc.DATA_DIR))
                 return
 
             if path == "/api/v1/updates/check":
@@ -5446,6 +5477,69 @@ def make_handler(state: AppState):
                 plan = gps_router.resolve_gps_plan(goal=prefs.get("gps_goal"), override=prefs.get("gps_override"), cfg=cfg, probe=False)
                 gps_router.record_gps_event(plan["goal"], plan["primary_engine"], outcome="config", note=plan["pill_label"])
                 self._send_json(HTTPStatus.OK, {"ok": True, **plan})
+                return
+
+            if parsed.path == "/api/v1/sync/config":
+                if not self._require_auth(mutating=True):
+                    return
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                cfg = state.reload_cfg()
+                ps = dict(cfg.get("pc_sync") or {}) if isinstance(cfg.get("pc_sync"), dict) else {}
+                if "base_url" in body:
+                    u = str(body.get("base_url") or "").strip().rstrip("/")
+                    if u and not u.lower().startswith(("http://", "https://")):
+                        u = f"http://{u}"
+                    ps["base_url"] = u
+                if "enabled" in body:
+                    ps["enabled"] = bool(body["enabled"])
+                else:
+                    ps["enabled"] = bool(ps.get("base_url"))
+                if body.get("clear_token"):
+                    ps.pop("token", None)
+                elif "token" in body and str(body.get("token") or "").strip():
+                    ps["token"] = str(body["token"]).strip()
+                cfg["pc_sync"] = ps
+                cfg_path = state.config_path
+                if cfg_path.exists():
+                    import shutil as _sh
+                    _sh.copyfile(cfg_path, cfg_path.with_suffix(".json.bak"))
+                tmp = cfg_path.with_suffix(".json.tmp")
+                tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+                tmp.replace(cfg_path)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "base_url": str(ps.get("base_url") or ""),
+                        "has_token": bool(str(ps.get("token") or "").strip()),
+                        "enabled": bool(ps.get("enabled", False)),
+                    },
+                )
+                return
+
+            if parsed.path == "/api/v1/updates/config":
+                if not self._require_auth(mutating=True):
+                    return
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                try:
+                    res = version_manager.patch_updates_config(
+                        mc.BASE_DIR,
+                        mc.DATA_DIR,
+                        repo_slug=body.get("repo_slug") if "repo_slug" in body else None,
+                        token=body.get("token") if "token" in body else None,
+                        clear_token=bool(body.get("clear_token", False)),
+                    )
+                    self._send_json(HTTPStatus.OK, res)
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
                 return
 
             if parsed.path == "/api/v1/updates/channel":

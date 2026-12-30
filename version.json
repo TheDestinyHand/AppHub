@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.11",
+  "version": "1.14.0-beta.15",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-30",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Nuovo APK Android senza chiave inglese flottante e con icona gatto nero Focus.",
+  "notes_summary": "APK v1.14.0-beta.15 (versionCode 3) con bridge AppHubHost, auto-clear cache WebView e version_code reale.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.11",
+    "version": "1.14.0-beta.15",
     "branch": "beta",
-    "notes": "Nuovo APK Android senza chiave inglese flottante e con icona gatto nero Focus."
+    "notes": "APK v1.14.0-beta.15 (versionCode 3) con bridge AppHubHost, auto-clear cache WebView e version_code reale."
   }
 }

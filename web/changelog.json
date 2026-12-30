@@ -1,7 +1,29 @@
 {
-  "version": "1.14.0-beta.6",
+  "version": "1.14.0-beta.7",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.7",
+      "title": "M3 Expressive reale, Header 1 riga & Mascotte viva",
+      "summary": "Header mobile compatto su una riga con pallino stato, chiavetta 🔧 nascosta in Basica, nuovo ordine Focus, gatto nero animato e icone Android adaptive.",
+      "highlights": [
+        {
+          "label": "Header 1 riga",
+          "detail": "Pallino stato discreto al posto del testo tecnico su più righe.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Focus riordinato",
+          "detail": "Gatto nero 48px, Dove eri rimasto, Meteo, Plugin, Riepilogo/Domani, Notizie.",
+          "route": "#/focus"
+        },
+        {
+          "label": "M3 Expressive reale",
+          "detail": "Superfici tonali 22px senza bordi 1px duri e accento morbido.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.6",
       "title": "Store dei Temi dichiarativi (apphub_theme_v1)",

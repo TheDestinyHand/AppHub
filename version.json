@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.6",
+  "version": "1.14.0-beta.7",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-30",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Store dei Temi dichiarativi applicabili a tutta l'app o per singolo plugin/Studio.",
+  "notes_summary": "Grafica M3 Expressive visibile, header 1 riga, ordine Focus, mascotte viva, Studio empty state e icona Android.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.6",
+    "version": "1.14.0-beta.7",
     "branch": "beta",
-    "notes": "Store dei Temi dichiarativi applicabili a tutta l'app o per singolo plugin/Studio."
+    "notes": "Grafica M3 Expressive visibile, header 1 riga, ordine Focus, mascotte viva, Studio empty state e icona Android."
   }
 }

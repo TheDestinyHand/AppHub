@@ -749,30 +749,24 @@
   };
 
   function _updateInstanceBadge() {
+    const dot = $("instanceStatusDot");
     const el = $("instanceStatusBadge");
-    if (!el) return;
-    if (!navigator.onLine || state.online === false) {
-      el.textContent = "Offline";
-      return;
+    const online = Boolean(navigator.onLine !== false && state.online !== false);
+    const pcOn = Boolean(state.health && state.health.pc_local_enabled);
+    const tmOn = Boolean(state.health && state.health.android_phone_enabled);
+    if (dot) {
+      if (!online) {
+        dot.style.background = "var(--text-muted)";
+        dot.title = "Offline";
+      } else if (pcOn || tmOn) {
+        dot.style.background = "var(--ok, #3FB950)";
+        dot.title = pcOn && tmOn ? "Online · Ibrido (PC → Android)" : (pcOn ? "Online · PC Locale" : "Online · Termux");
+      } else {
+        dot.style.background = "var(--warn, #D29922)";
+        dot.title = "Solo Algoritmo";
+      }
     }
-    const cm = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
-    const macro = localStorage.getItem("apphub_ai_macro") || "";
-    const pcOn = state.health && state.health.pc_local_enabled !== undefined ? Boolean(state.health.pc_local_enabled) : (macro === "hybrid" || macro === "external_pc");
-    const tmOn = state.health && state.health.android_phone_enabled !== undefined ? Boolean(state.health.android_phone_enabled) : (macro === "hybrid" || macro === "android_phone");
-    let label = (state.health && state.health.ai_mode_label) ? String(state.health.ai_mode_label) : "PC LOCALE";
-    if (!(state.health && state.health.ai_mode_label)) {
-      if (pcOn && tmOn) label = "IBRIDO (PC → ANDROID)";
-      else if (!pcOn && !tmOn && (cm === "algo_only" || macro === "zero_ai" || (state.health && state.health.ai_mode === "zero_ai"))) label = "ZERO-IA";
-      else if (tmOn && !pcOn) label = "ANDROID (TERMUX)";
-      else if (pcOn && !tmOn) label = "PC LOCALE";
-      else if (cm === "both" || macro === "hybrid") label = "IBRIDO (PC → ANDROID)";
-    }
-    const ramVal = state.health && state.health.pc_ram_free_gb != null ? state.health.pc_ram_free_gb : null;
-    const ramSrc = state.health && state.health.ram_source;
-    const ramSuffix = ramVal != null
-      ? (ramSrc === "local_fallback" ? ` · ${ramVal} GB (locale)` : ` · ${ramVal} GB liberi`)
-      : "";
-    el.textContent = `${label}${ramSuffix}`;
+    if (el) el.textContent = "";
   }
 
   async function openTuttiPluginsView() {
@@ -4510,10 +4504,15 @@
 
   function _applyUxPrefs(pr) {
     const mode = pr && pr.ui_mode === "expert" ? "expert" : "basic";
+    const dbgOn = Boolean(pr && pr.debug_mode);
     document.body.classList.toggle("ui-basic", mode === "basic");
     document.body.classList.toggle("ui-expert", mode === "expert");
     const wb = $("debugWrenchBtn");
-    if (wb) wb.classList.toggle("hidden", !(pr && pr.debug_mode));
+    if (wb) {
+      const showDbg = dbgOn && mode === "expert";
+      wb.classList.toggle("hidden", !showDbg);
+      wb.style.display = showDbg ? "inline-flex" : "none";
+    }
     try { localStorage.setItem("apphub_haptics", (pr && pr.haptics_enabled) ? "1" : "0"); } catch (_) {}
   }
   api(`/api/v1/preferences?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then(_applyUxPrefs).catch(() => _applyUxPrefs({ ui_mode: "basic", debug_mode: false }));
@@ -4738,113 +4737,135 @@
   }
 
   window.renderFocusView = async function (timeOverride = window._focusTimeTravel) {
-    const box = $("focusContainer");
-    if (!box) return;
+    const topSlot = $("focusTopSlot") || $("focusContainer");
+    const primSlot = $("focusContainer");
+    const secSlot = $("focusSecondarySlot");
+    if (!primSlot) return;
     const band = _getTimeBand(timeOverride);
     const bandLabel = band === "morning" ? "Mattina" : (band === "afternoon" ? "Pomeriggio" : "Sera");
-    const verLbl = (state.health && state.health.display_label) || "1.14.0-beta.4 · Beta";
+    const verLbl = (state.health && state.health.display_label) || "1.14.0-beta.7 · Beta";
     const jobLine = (Array.isArray(_activeJobList) && _activeJobList.length)
-      ? `<div class="focus-card" style="border-color:var(--accent);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;"><span><strong>⚙ ${esc(_activeJobList[0].label || "Job attivo")}</strong></span><button type="button" class="btn sm ghost" data-focus-nav="news">Vedi Notizie</button></div>`
+      ? `<div class="focus-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;"><span><strong>⚙ ${esc(_activeJobList[0].label || "Job attivo")}</strong></span><button type="button" class="btn sm ghost" data-focus-nav="news">Vedi Notizie</button></div>`
       : "";
 
-    let blocksHtml = "";
-    if (band === "morning") {
-      blocksHtml = `
-        <div class="focus-grid">
-          <div class="focus-card focus-primary">
-            <div class="focus-card-kicker">Rassegna Notizie</div>
-            <div id="focusNewsSlot" class="muted" style="font-size:12.5px;">Caricamento notizie…</div>
-            <div style="margin-top:8px;"><button type="button" class="btn sm" data-focus-nav="news">Apri Notizie</button></div>
-          </div>
-          <div class="focus-card">
-            <div class="focus-card-kicker">Menu di oggi</div>
-            <div style="display:flex;gap:6px;margin-bottom:8px;">
-              <button type="button" class="btn sm ${state.selectedEnergy === "scarico" ? "primary" : ""}" data-focus-en="scarico">Scarico</button>
-              <button type="button" class="btn sm ${state.selectedEnergy === "normale" ? "primary" : ""}" data-focus-en="normale">Normale</button>
-              <button type="button" class="btn sm ${state.selectedEnergy === "carico" ? "primary" : ""}" data-focus-en="carico">Carico</button>
+    const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 48 }) : "";
+    if (topSlot && topSlot !== primSlot) {
+      topSlot.innerHTML = `
+        <div class="focus-head">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="focusMascotBtn" title="Tap per reazione · Doppio tap o pressione lunga per azioni rapide" style="cursor:pointer;display:inline-flex;align-items:center;">${catHtml}</span>
+            <div>
+              <div style="display:flex;align-items:baseline;gap:8px;">
+                <h1 class="focus-title">Focus</h1>
+                <span class="muted" style="font-size:12px;">${bandLabel}${timeOverride !== "real" ? " · anteprima" : ""}</span>
+              </div>
             </div>
-            <button type="button" class="btn sm ghost" data-focus-nav="menu">Apri Menu →</button>
           </div>
+          <button type="button" class="focus-ver-badge" id="focusVerBtn">${esc(verLbl)}</button>
+        </div>
+        ${jobLine}`;
+    }
+
+    if (band === "morning") {
+      primSlot.innerHTML = `
+        <div class="focus-card">
+          <div class="focus-card-kicker">Menu di oggi</div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button type="button" class="btn sm ${state.selectedEnergy === "scarico" ? "primary" : ""}" data-focus-en="scarico">Scarico</button>
+            <button type="button" class="btn sm ${state.selectedEnergy === "normale" ? "primary" : ""}" data-focus-en="normale">Normale</button>
+            <button type="button" class="btn sm ${state.selectedEnergy === "carico" ? "primary" : ""}" data-focus-en="carico">Carico</button>
+          </div>
+          <button type="button" class="btn sm ghost" data-focus-nav="menu">Apri Menu →</button>
+        </div>`;
+      if (secSlot) {
+        secSlot.innerHTML = `
           <div class="focus-card">
             <div class="focus-card-kicker">Azione rapida</div>
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn sm primary" id="focusQuickBucket">+ Secchio</button>
               <button type="button" class="btn sm" data-focus-nav="hub">Hub →</button>
             </div>
+          </div>`;
+      }
+    } else if (band === "afternoon") {
+      primSlot.innerHTML = `
+        <div class="focus-card">
+          <div class="focus-card-kicker">Prossimo passo attivo</div>
+          <div style="font-size:13px;margin-bottom:8px;">Riprendi il piatto principale o contorno dal tuo Menu di oggi.</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn sm primary" data-focus-nav="menu">Apri Menu</button>
+            <button type="button" class="btn sm" id="focusResetPmBtn">Reset pomeriggio</button>
           </div>
         </div>`;
-    } else if (band === "afternoon") {
-      blocksHtml = `
-        <div class="focus-grid">
-          <div class="focus-card focus-primary">
-            <div class="focus-card-kicker">Prossimo passo attivo</div>
-            <div style="font-size:13px;margin-bottom:8px;">Riprendi il piatto principale o contorno dal tuo Menu di oggi.</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn sm primary" data-focus-nav="menu">Apri Menu</button>
-              <button type="button" class="btn sm" id="focusResetPmBtn">Reset pomeriggio</button>
-            </div>
-          </div>
+      if (secSlot) {
+        secSlot.innerHTML = `
           <div class="focus-card">
             <div class="focus-card-kicker">Alert leggeri</div>
             <div class="muted" style="font-size:12px;">Nessuna urgenza bloccante al momento.</div>
-          </div>
-          <div class="focus-card">
-            <div class="focus-card-kicker">Vai rapido</div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="btn sm" data-focus-nav="news">Notizie</button>
-              <button type="button" class="btn sm" data-focus-nav="hub">Hub</button>
-            </div>
-          </div>
-        </div>`;
+          </div>`;
+      }
     } else {
-      blocksHtml = `
-        <div class="focus-grid">
-          <div class="focus-card focus-primary">
-            <div class="focus-card-kicker">Dove eri rimasto?</div>
-            <div style="font-size:13px;margin-bottom:8px;">Lascia una nota di chiusura veloce così domani riparti senza attrito.</div>
-            <button type="button" class="btn sm primary" id="focusEveningStopBtn">Sto staccando</button>
-          </div>
-          <div class="focus-card">
-            <div class="focus-card-kicker">Riepilogo leggero</div>
-            <div class="muted" style="font-size:12px;">Giornata registrata senza ansia da volume.</div>
-          </div>
-          <div class="focus-card">
-            <div class="focus-card-kicker">Preparazione domani</div>
-            <div class="muted" style="font-size:12px;margin-bottom:6px;">Scheduler sintesi notturna/mattutina gestito da Notizie → ⋮.</div>
-            <button type="button" class="btn sm" data-focus-nav="menu">Prepara Menu</button>
-          </div>
+      primSlot.innerHTML = `
+        <div class="focus-card">
+          <div class="focus-card-kicker">Dove eri rimasto?</div>
+          <div style="font-size:13px;margin-bottom:8px;">Lascia una nota di chiusura veloce così domani riparti senza attrito.</div>
+          <button type="button" class="btn sm primary" id="focusEveningStopBtn">Sto staccando</button>
         </div>`;
+      if (secSlot) {
+        secSlot.innerHTML = `
+          <div style="display:grid;gap:10px;">
+            <div class="focus-card">
+              <div class="focus-card-kicker">Riepilogo leggero</div>
+              <div class="muted" style="font-size:12px;">Giornata registrata senza ansia da volume.</div>
+            </div>
+            <div class="focus-card">
+              <div class="focus-card-kicker">Preparazione domani</div>
+              <div class="muted" style="font-size:12px;margin-bottom:6px;">Scheduler sintesi gestito da Notizie → ⋮.</div>
+              <button type="button" class="btn sm" data-focus-nav="menu">Prepara Menu</button>
+            </div>
+          </div>`;
+      }
     }
-
-    const catHtml = window.FocusMascot ? window.FocusMascot.render(window.AppHubPlatform && navigator.onLine === false ? "offline" : "idle", { size: 28 }) : "";
-    box.innerHTML = `
-      <div class="focus-head">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span id="focusMascotBtn" title="Doppio tap o pressione lunga per azioni rapide" style="cursor:pointer;display:inline-flex;align-items:center;">${catHtml}</span>
-          <h1 class="focus-title">Focus</h1>
-          <span class="muted" style="font-size:12px;">${bandLabel}${timeOverride !== "real" ? " · anteprima" : ""}</span>
-        </div>
-        <button type="button" class="focus-ver-badge" id="focusVerBtn">${esc(verLbl)}</button>
-      </div>
-      ${jobLine}
-      ${blocksHtml}`;
 
     const _openMascotQuick = () => {
       if (window.AppHubPlatform) window.AppHubPlatform.triggerHaptic(18);
+      const gpsLbl = _gpsPlan ? `${_gpsPlan.goal_label || _gpsPlan.goal} (${_gpsPlan.pill_label || "Auto"})` : "Bilanciato";
+      const isExp = document.body.classList.contains("ui-expert");
+      const dbgBtn = $("debugWrenchBtn");
+      const dbgOn = Boolean(dbgBtn && dbgBtn.style.display !== "none");
       window.AppHubSheet.open({
         title: "Focus · Azioni rapide",
         subtitle: "Scorciatoie dal gatto nero",
-        actions: [
-          { label: "Obiettivo GPS", className: "btn sm primary block", onClick: () => { window.AppHubSheet.close(); _openGpsSheet(false); } },
-          { label: "Modalità Basica / Esperto", className: "btn sm block", onClick: () => { window.AppHubSheet.close(); openGlobalSettings(); } },
-          { label: "Debug 🔧", className: "btn sm block", onClick: () => { window.AppHubSheet.close(); if ($("debugWrenchBtn")) $("debugWrenchBtn").click(); } },
-          { label: "Versione & Aggiornamenti", className: "btn sm ghost block", onClick: () => { window.AppHubSheet.close(); openGlobalSettings(); } },
-        ],
+        contentHtml: `
+          <div style="display:grid;gap:8px;">
+            <button type="button" class="btn sm primary" id="mqGps" style="text-align:left;padding:9px 12px;">
+              <div><strong>Obiettivo GPS</strong></div>
+              <div style="font-size:11px;opacity:.85;">Ora: ${esc(gpsLbl)}</div>
+            </button>
+            <button type="button" class="btn sm" id="mqMode" style="text-align:left;padding:9px 12px;">
+              <div><strong>Modalità interfaccia</strong></div>
+              <div class="muted" style="font-size:11px;">Ora: ${isExp ? "Esperto" : "Basica"}</div>
+            </button>
+            <button type="button" class="btn sm" id="mqDbg" style="text-align:left;padding:9px 12px;">
+              <div><strong>Debug 🔧</strong></div>
+              <div class="muted" style="font-size:11px;">Ora: ${dbgOn ? "Attivo" : "Spento"}</div>
+            </button>
+            <button type="button" class="btn sm ghost" id="mqVer" style="text-align:left;padding:9px 12px;">
+              <div><strong>Versione &amp; Aggiornamenti</strong></div>
+              <div class="muted" style="font-size:11px;">${esc(verLbl)}</div>
+            </button>
+          </div>`,
+        actions: [{ label: "Chiudi", className: "btn sm ghost block", onClick: () => window.AppHubSheet.close() }],
       });
+      $("mqGps").addEventListener("click", () => { window.AppHubSheet.close(); _openGpsSheet(false); });
+      $("mqMode").addEventListener("click", () => { window.AppHubSheet.close(); openGlobalSettings(); });
+      $("mqDbg").addEventListener("click", () => { window.AppHubSheet.close(); if ($("debugWrenchBtn") && $("debugWrenchBtn").style.display !== "none") $("debugWrenchBtn").click(); else openGlobalSettings(); });
+      $("mqVer").addEventListener("click", () => { window.AppHubSheet.close(); openGlobalSettings(); });
     };
     const mBtn = $("focusMascotBtn");
     if (mBtn) {
       let _lpTimer = null;
+      mBtn.addEventListener("click", () => { if (window.FocusMascot) window.FocusMascot.react(mBtn); });
       mBtn.addEventListener("dblclick", _openMascotQuick);
       mBtn.addEventListener("pointerdown", () => { _lpTimer = setTimeout(_openMascotQuick, 500); });
       const _cancelLp = () => { if (_lpTimer) { clearTimeout(_lpTimer); _lpTimer = null; } };
@@ -4855,31 +4876,19 @@
 
     const vb = $("focusVerBtn");
     if (vb) vb.addEventListener("click", () => openGlobalSettings());
-    box.querySelectorAll("[data-focus-nav]").forEach((b) => {
+    document.querySelectorAll("[data-focus-nav]").forEach((b) => {
       b.addEventListener("click", () => switchTab(b.dataset.focusNav, true));
     });
-    box.querySelectorAll("[data-focus-en]").forEach((b) => {
+    document.querySelectorAll("[data-focus-en]").forEach((b) => {
       b.addEventListener("click", () => {
         state.selectedEnergy = b.dataset.focusEn;
         localStorage.setItem("mai_energy", state.selectedEnergy);
         window.renderFocusView(timeOverride);
       });
     });
-    if ($("focusQuickBucket")) $("focusQuickBucket").addEventListener("click", () => { const f = $("fabBucket"); if (f) f.click(); });
+    if ($("focusQuickBucket")) $("focusQuickBucket").addEventListener("click", () => { const f = $("floatingBucketBtn"); if (f) f.click(); });
     if ($("focusResetPmBtn")) $("focusResetPmBtn").addEventListener("click", () => toast("Reset pomeriggio pronto su Menu"));
     if ($("focusEveningStopBtn")) $("focusEveningStopBtn").addEventListener("click", () => toast("Briciola serale salvata. Buona serata!"));
-
-    if (band === "morning" && $("focusNewsSlot")) {
-      try {
-        const nr = await api(`/api/v1/news?filter=unread&limit=3&offset=0&_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true, timeoutMs: 6000 });
-        const its = nr.items || [];
-        $("focusNewsSlot").innerHTML = its.length
-          ? `<div style="font-size:12px;margin-bottom:4px;"><strong>${nr.total || its.length}</strong> non lette</div>` + its.map((it) => `<div style="font-size:12px;padding:3px 0;border-top:1px solid var(--line);">${esc(stripHtml(it.title))}</div>`).join("")
-          : `Nessuna notizia non letta al momento.`;
-      } catch (_) {
-        if ($("focusNewsSlot")) $("focusNewsSlot").textContent = "Notizie non raggiungibili (offline).";
-      }
-    }
   };
   setTimeout(() => { if (typeof window.renderFocusView === "function") window.renderFocusView(); }, 500);
 

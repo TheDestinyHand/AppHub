@@ -804,3 +804,68 @@ body.ui-basic .expert-only { display: none !important; }
     transition: none !important;
   }
 }
+
+/* [v1.14.0-beta.7] Restyling reale Material 3 Expressive & Animazioni vive Mascotte Focus */
+:root:not([data-style="swiss"]) {
+  --accent: #7B8CDE;
+  --accent-text: #B4BFF5;
+  --accent-soft: rgba(123, 140, 222, 0.16);
+  --mascot-accent: #7B8CDE;
+  --mascot-eye: #C5CEFA;
+}
+:root:not([data-style="swiss"]) .brand::before {
+  content: none !important;
+  display: none !important;
+}
+:root:not([data-style="swiss"]) .panel,
+:root:not([data-style="swiss"]) .home-meteo-card,
+:root:not([data-style="swiss"]) .home-news-panel,
+:root:not([data-style="swiss"]) .focus-card,
+:root:not([data-style="swiss"]) .home-grid-tile,
+:root:not([data-style="swiss"]) .list-item {
+  border: none !important;
+  border-radius: 22px !important;
+  background: var(--surface-low, #131318) !important;
+  box-shadow: none !important;
+}
+:root:not([data-style="swiss"]) .btn {
+  border-radius: 999px;
+}
+:root:not([data-style="swiss"]) .home-fab-bucket {
+  border-radius: 999px !important;
+  border: none !important;
+}
+
+/* Animazioni leggere Mascotte Focus (respiro, blink, tap reaction) */
+.focus-mascot .mascot-body-grp {
+  transform-origin: 32px 46px;
+  animation: mascotBreath 3.8s ease-in-out infinite;
+}
+.focus-mascot .mascot-eyes {
+  transform-origin: 32px 34px;
+  animation: mascotBlink 5.6s ease-in-out infinite;
+}
+.focus-mascot.mascot-tap-react .mascot-body-grp {
+  animation: mascotTapTilt 0.42s cubic-bezier(0.22, 1, 0.36, 1) 1 !important;
+}
+@keyframes mascotBreath {
+  0%, 100% { transform: scaleY(1) translateY(0); }
+  50% { transform: scaleY(1.028) translateY(-1px); }
+}
+@keyframes mascotBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.12); }
+}
+@keyframes mascotTapTilt {
+  0% { transform: rotate(0deg) scale(1); }
+  35% { transform: rotate(-9deg) scale(1.07); }
+  70% { transform: rotate(5deg) scale(1.03); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-mascot .mascot-body-grp,
+  .focus-mascot .mascot-eyes,
+  .focus-mascot.mascot-tap-react .mascot-body-grp {
+    animation: none !important;
+  }
+}

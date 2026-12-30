@@ -192,8 +192,35 @@ def resolve_llm_target(
     - entrambi (ibrido) -> rispetta preferred_llm_target / target_engine ('auto' | 'pc_local' | 'android_phone')
     """
     ai_cfg = resolve_ai_config(cfg, data_dir)
-    pc = ai_cfg["pc_local"]
-    ap = ai_cfg["android_phone"]
+    pc = dict(ai_cfg["pc_local"])
+    ap = dict(ai_cfg["android_phone"])
+
+    # Su PC, non instradare MAI pc_local attraverso il proxy Tailscale Serve della PWA (*.ts.net -> :8765):
+    # punta direttamente a llama.exe locale (models.fast :8082 oppure models.deep :8080).
+    def _prefer_local_llama(eng: dict[str, Any]) -> dict[str, Any]:
+        u = _engine_url(eng)
+        models_cfg = cfg.get("models") or {}
+        fast_u = str((models_cfg.get("fast") or {}).get("base_url") or "http://127.0.0.1:8082").strip().rstrip("/")
+        deep_u = str((models_cfg.get("deep") or {}).get("base_url") or "http://127.0.0.1:8080").strip().rstrip("/")
+        is_ts_proxy = ".ts.net" in u.lower()
+        if is_ts_proxy or not u:
+            candidates = [c for c in (fast_u, deep_u) if c and ".ts.net" not in c.lower()]
+            if probe_live:
+                for cand in candidates:
+                    test_e = {**eng, "base_url": cand, "port": ""}
+                    ok_c, _, _ = _is_engine_alive(test_e, timeout=1.5)
+                    if ok_c:
+                        return test_e
+            chosen = candidates[0] if candidates else "http://127.0.0.1:8082"
+            return {**eng, "base_url": chosen, "port": ""}
+        return eng
+
+    if os_compat.detect_env() in ("windows", "linux", "macos"):
+        pc = _prefer_local_llama(pc)
+    elif ".ts.net" in _engine_url(pc).lower():
+        # Anche se gira altrove, non inviare mai /v1/chat/completions al proxy PWA *.ts.net di morning_app (:8765)
+        pc = _prefer_local_llama(pc)
+
     pc_on = bool(pc.get("enabled"))
     ap_on = bool(ap.get("enabled"))
     req_t = str(target_engine or ai_cfg.get("preferred_llm_target") or "auto").strip().lower()

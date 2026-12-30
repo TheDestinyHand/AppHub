@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.10",
+  "version": "1.14.0-beta.11",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.11",
+      "title": "Nuovo APK senza chiave inglese & icona Focus",
+      "summary": "Rimosso il pulsante fabSettings trascinabile nativo Android, aggiunta l'icona adaptive Gatto Nero Focus e ricompilato app-debug.apk (versionCode 2).",
+      "highlights": [
+        {
+          "label": "Zero chiave inglese flottante",
+          "detail": "Rimossa dal wrapper Android (activity_main.xml e MainActivity.kt).",
+          "route": "#/focus"
+        },
+        {
+          "label": "Icona launcher Focus",
+          "detail": "Fondo #0F1014, gatto nero e occhi indaco-viola #8B7CF6.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.10",
       "title": "Unificazione Temi, Chiara/Colore segnale & Basica/Esperto",

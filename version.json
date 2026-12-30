@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.17",
+  "version": "1.14.0-beta.18",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-30",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Fix PermissionError su .gitignore e file sola lettura durante l'aggiornamento zipball.",
+  "notes_summary": "Proxy server-side POST /api/v1/sync/test per evitare errori CORS / Failed to fetch in Sincronizzazione PC.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.17",
+    "version": "1.14.0-beta.18",
     "branch": "beta",
-    "notes": "Fix PermissionError su .gitignore e file sola lettura durante l'aggiornamento zipball."
+    "notes": "Proxy server-side POST /api/v1/sync/test per evitare errori CORS / Failed to fetch in Sincronizzazione PC."
   }
 }

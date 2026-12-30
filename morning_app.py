@@ -5156,6 +5156,75 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, {"ok": True, "example": out})
                 return
 
+            if path == "/api/v1/sync/test":
+                ps = cfg.get("pc_sync") if isinstance(cfg.get("pc_sync"), dict) else {}
+                raw_url = str(body.get("base_url") if "base_url" in body else (ps.get("base_url") or "")).strip().rstrip("/")
+                if not raw_url:
+                    self._send_json(HTTPStatus.OK, {"ok": False, "error": "Inserisci prima un indirizzo PC."})
+                    return
+                if not raw_url.lower().startswith(("http://", "https://")):
+                    raw_url = f"http://{raw_url}"
+                # Rimuovi eventuale :8765 su URL Tailscale *.ts.net
+                try:
+                    _p = urllib.parse.urlsplit(raw_url)
+                    if _p.hostname and _p.hostname.endswith(".ts.net") and _p.port == 8765:
+                        raw_url = urllib.parse.urlunsplit((_p.scheme, _p.hostname, _p.path.rstrip("/"), "", ""))
+                except Exception:
+                    pass
+                tok_in = str(body.get("token") or "").strip()
+                tok = tok_in or str(ps.get("token") or (cfg.get("sync") or {}).get("token") or "").strip()
+                hdrs = {"User-Agent": "AppHub/1.0"}
+                if tok:
+                    hdrs["Authorization"] = f"Bearer {tok}"
+                test_url = f"{raw_url}/api/v1/health?_t={int(time.time() * 1000)}"
+                t0 = time.monotonic()
+                try:
+                    req = urllib.request.Request(test_url, headers=hdrs, method="GET")
+                    with urllib.request.urlopen(req, timeout=5.0) as resp:
+                        latency_ms = int((time.monotonic() - t0) * 1000)
+                        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                        rem_ver = str((data or {}).get("display_label") or (data or {}).get("version") or "online")
+                        self._send_json(
+                            HTTPStatus.OK,
+                            {
+                                "ok": True,
+                                "latency_ms": latency_ms,
+                                "remote_version": str((data or {}).get("version") or ""),
+                                "display_label": rem_ver,
+                                "url": raw_url,
+                                "error": "",
+                            },
+                        )
+                except urllib.error.HTTPError as exc:
+                    latency_ms = int((time.monotonic() - t0) * 1000)
+                    err_body = ""
+                    try:
+                        err_body = exc.read().decode("utf-8", errors="replace").strip()[:200]
+                    except Exception:
+                        pass
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "ok": False,
+                            "latency_ms": latency_ms,
+                            "status_code": exc.code,
+                            "url": raw_url,
+                            "error": f"HTTP {exc.code}" + (f": {err_body}" if err_body else ""),
+                        },
+                    )
+                except Exception as exc:
+                    latency_ms = int((time.monotonic() - t0) * 1000)
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "ok": False,
+                            "latency_ms": latency_ms,
+                            "url": raw_url,
+                            "error": f"{type(exc).__name__}: {exc}",
+                        },
+                    )
+                return
+
             if path == "/api/v1/sync":
                 events = body.get("events") or []
                 if not isinstance(events, list):

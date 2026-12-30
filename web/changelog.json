@@ -1,7 +1,19 @@
 {
-  "version": "1.14.0-beta.17",
+  "version": "1.14.0-beta.18",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.18",
+      "title": "Fix Failed to fetch in Sincronizzazione PC",
+      "summary": "Il pulsante Test connessione passa ora dal proxy locale POST /api/v1/sync/test eliminando gli errori CORS della WebView verso Tailscale/LAN.",
+      "highlights": [
+        {
+          "label": "Test connessione server-side",
+          "detail": "Mostra latenza in ms, versione remota o errore reale HTTP/rete.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.17",
       "title": "Fix PermissionError su .gitignore in aggiornamento zipball",

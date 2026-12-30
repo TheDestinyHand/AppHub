@@ -1874,19 +1874,30 @@
       }
       if ($("gsSyncTestBtn")) {
         $("gsSyncTestBtn").addEventListener("click", async () => {
+          const btn = $("gsSyncTestBtn");
+          const origLabel = btn.textContent;
           const u = (($("gsSyncUrl") && $("gsSyncUrl").value) || "").trim().replace(/\/+$/, "");
+          const token = (($("gsSyncToken") && $("gsSyncToken").value) || "").trim();
           if (!u) { if ($("gsSyncMsg")) $("gsSyncMsg").textContent = "Inserisci prima un indirizzo PC."; return; }
+          btn.disabled = true;
+          btn.textContent = "Test…";
           if ($("gsSyncMsg")) $("gsSyncMsg").textContent = "Test in corso…";
           try {
-            const r = await fetch(`${u}/api/v1/health`, { cache: "no-store" });
-            if (r.ok) {
-              const j = await r.json().catch(() => ({}));
-              if ($("gsSyncMsg")) $("gsSyncMsg").textContent = `OK (${j.display_label || "online"})`;
+            const payload = { base_url: u };
+            if (token) payload.token = token;
+            const res = await api("/api/v1/sync/test", { method: "POST", body: JSON.stringify(payload), noCircuitBreak: true });
+            if (res && res.ok) {
+              const lat = typeof res.latency_ms === "number" ? ` · ${res.latency_ms}ms` : "";
+              const lbl = res.display_label || res.remote_version || "online";
+              if ($("gsSyncMsg")) $("gsSyncMsg").textContent = `OK (${lbl}${lat})`;
             } else {
-              if ($("gsSyncMsg")) $("gsSyncMsg").textContent = `HTTP ${r.status}`;
+              if ($("gsSyncMsg")) $("gsSyncMsg").textContent = `Non raggiungibile: ${(res && res.error) || "errore sconosciuto"}`;
             }
           } catch (err) {
             if ($("gsSyncMsg")) $("gsSyncMsg").textContent = `Non raggiungibile: ${err.message || err}`;
+          } finally {
+            btn.disabled = false;
+            btn.textContent = origLabel;
           }
         });
       }

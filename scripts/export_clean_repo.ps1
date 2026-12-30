@@ -19,6 +19,7 @@ New-Item -ItemType Directory -Path $OutFull -Force | Out-Null
 $RootFiles = @(
     "*.py",
     "presets.json",
+    "version.json",
     "starter_feeds.json",
     "registry.example.json",
     "blueprints.example.json",

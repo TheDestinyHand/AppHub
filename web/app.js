@@ -1196,6 +1196,27 @@
         <div id="gsNewsFbStatsBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Qualità sintesi: caricamento…</div>
       </div>
       <div class="panel">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Versione &amp; Aggiornamenti</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.1 · Beta</div>
+            <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Schema DB —</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="gsVerChannel" style="width:auto;min-width:105px;">
+              <option value="stable">Stabile</option>
+              <option value="beta">Beta</option>
+            </select>
+            <button type="button" class="btn sm primary" id="gsVerCheckBtn">Controlla ora</button>
+          </div>
+        </div>
+        <div id="gsVerRollbackWrap" class="hidden" style="margin-bottom:8px;">
+          <button type="button" class="btn sm danger" id="gsVerRollbackBtn">Torna alla versione precedente</button>
+        </div>
+        <div id="gsVerStatus" class="muted" style="font-size:12px;margin-bottom:6px;"></div>
+        <div id="gsVerList" class="muted" style="font-size:12px;">Premi “Controlla ora” per caricare la lista release Git.</div>
+      </div>
+      <div class="panel">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Notizie · Manutenzione dati</div>
         <div class="muted" style="font-size:12px;margin-bottom:8px;">Utile sul telefono per ripulire gli articoli e fare prove pulite.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1540,6 +1561,82 @@
       if ($("gsAiWhisper")) $("gsAiWhisper").value = aic.whisper_enabled === true ? "true" : (aic.whisper_enabled === false ? "false" : "auto");
       updateDerivedBadge();
       if ($("gsAiTarget")) $("gsAiTarget").value = aic.preferred_llm_target || "auto";
+      const _loadReleasesUI = async (force = false) => {
+        const ch = ($("gsVerChannel") && $("gsVerChannel").value) || "stable";
+        if ($("gsVerStatus")) $("gsVerStatus").textContent = force ? "Controllo su GitHub…" : "Caricamento cache…";
+        try {
+          const r = await api(`/api/v1/updates/check?channel=${encodeURIComponent(ch)}&force=${force ? 1 : 0}&_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true, timeoutMs: 12000 });
+          if (r.current && $("gsVerLabel")) {
+            $("gsVerLabel").textContent = r.current.display_label || r.current.version;
+            $("gsVerMeta").textContent = `Schema DB ${r.current.schema_version ?? "—"}${r.current.commit ? ` · ${r.current.commit}` : ""}`;
+            if ($("gsVerRollbackWrap")) $("gsVerRollbackWrap").classList.toggle("hidden", !r.current.previous_version);
+          }
+          if ($("gsVerStatus")) {
+            $("gsVerStatus").textContent = r.offline_error
+              ? `Offline / limite rete (${r.offline_error})`
+              : (r.update_available && r.latest_for_channel ? `Disponibile: ${r.latest_for_channel.version}` : (r.cached ? `Aggiornato (cache · ${r.checked_at || ""})` : "Sei sull'ultima versione."));
+          }
+          const listEl = $("gsVerList");
+          if (listEl) {
+            const rels = Array.isArray(r.releases) ? r.releases : [];
+            listEl.innerHTML = rels.length
+              ? rels.map((rel) => `
+                <div class="upd-rel-row">
+                  <div>
+                    <strong>${esc(rel.version)}</strong>
+                    <span class="badge" style="margin-left:4px;">${esc(rel.channel_label || rel.channel)}</span>
+                    ${rel.is_current ? `<span class="badge ok" style="margin-left:4px;">Attuale</span>` : ""}
+                    <div class="muted" style="font-size:11px;">${esc(rel.published_at || "—")} · DB: ${rel.schema_compatible === true ? "compatibile" : (rel.schema_compatible === false ? "attento" : "n/d")}</div>
+                  </div>
+                  ${rel.is_current ? "" : `<button type="button" class="btn sm" data-upd-install="${esc(rel.tag)}">${rel.is_older ? "Torna a questa" : "Installa"}</button>`}
+                </div>`).join("")
+              : `<span class="muted">Nessuna release pubblicata per il canale ${esc(ch)}.</span>`;
+            listEl.querySelectorAll("[data-upd-install]").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                const tag = btn.dataset.updInstall;
+                if (!confirm(`Installare la versione ${tag}?`)) return;
+                btn.disabled = true;
+                btn.textContent = "Installazione…";
+                try {
+                  const ar = await api("/api/v1/updates/apply", { method: "POST", body: JSON.stringify({ tag, confirmed: true }) });
+                  toast(ar.ok ? `Versione ${tag} installata. Riavvia per applicare.` : (ar.error || "Errore installazione"));
+                } catch (err) {
+                  toast(`Errore: ${err.message || err}`);
+                } finally {
+                  btn.disabled = false;
+                  _loadReleasesUI(true);
+                }
+              });
+            });
+          }
+        } catch (err) {
+          if ($("gsVerStatus")) $("gsVerStatus").textContent = `Errore: ${err.message || err}`;
+        }
+      };
+      api(`/api/v1/version?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then((v) => {
+        if ($("gsVerLabel")) $("gsVerLabel").textContent = v.display_label || v.version || "—";
+        if ($("gsVerMeta")) $("gsVerMeta").textContent = `Schema DB ${v.schema_version ?? "—"}${v.commit ? ` · ${v.commit}` : ""}`;
+        if ($("gsVerChannel")) $("gsVerChannel").value = v.update_channel_preference || "stable";
+        if ($("gsVerRollbackWrap")) $("gsVerRollbackWrap").classList.toggle("hidden", !v.previous_version);
+      }).catch(() => {});
+      if ($("gsVerChannel")) {
+        $("gsVerChannel").addEventListener("change", async () => {
+          await api("/api/v1/updates/channel", { method: "PATCH", body: JSON.stringify({ channel: $("gsVerChannel").value }) }).catch(() => {});
+          _loadReleasesUI(true);
+        });
+      }
+      if ($("gsVerCheckBtn")) $("gsVerCheckBtn").addEventListener("click", () => _loadReleasesUI(true));
+      if ($("gsVerRollbackBtn")) {
+        $("gsVerRollbackBtn").addEventListener("click", async () => {
+          if (!confirm("Tornare alla versione precedente salvata?")) return;
+          try {
+            const rr = await api("/api/v1/updates/rollback", { method: "POST", body: "{}" });
+            toast(rr.ok ? `Rollback eseguito${rr.schema_warning ? ` (${rr.schema_warning})` : ""}` : (rr.error || "Errore rollback"));
+          } catch (err) {
+            toast(`Errore rollback: ${err.message || err}`);
+          }
+        });
+      }
       if ($("gsAiAutoUpgrade")) $("gsAiAutoUpgrade").checked = Boolean(aic.auto_upgrade_algo);
       const roleTxt = (state.health && state.health.runtime_role === "android_termux") ? "Telefono (Termux)" : "PC";
       $("gsAiEnv").textContent = `Ambiente: ${roleTxt} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
@@ -4141,6 +4238,68 @@
     }
     _renderActiveJobBanner();
   }
+  function _openUpdateBottomSheet(info) {
+    if (!info || !info.latest_for_channel || document.getElementById("updateBottomSheetBackdrop")) return;
+    const lat = info.latest_for_channel;
+    const cur = info.current || {};
+    const hl = Array.isArray(lat.highlights) && lat.highlights.length ? lat.highlights.slice(0, 4) : (lat.notes_short ? [lat.notes_short] : []);
+    const bd = document.createElement("div");
+    bd.id = "updateBottomSheetBackdrop";
+    bd.className = "update-bs-backdrop";
+    bd.innerHTML = `
+      <div class="update-bs" role="dialog" aria-label="Aggiornamento disponibile">
+        <div class="update-bs-handle"></div>
+        <div style="font-size:15px;font-weight:700;">Nuova versione ${esc(lat.version)} · ${esc(lat.channel_label || lat.channel)}</div>
+        <div class="muted" style="font-size:12px;margin-top:2px;">Attuale: ${esc(cur.version || "—")}</div>
+        ${hl.length ? `<ul style="margin:10px 0;padding-left:18px;font-size:12.5px;line-height:1.45;">${hl.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <button type="button" class="btn sm primary" id="bsUpdNow" style="flex:1;">Aggiorna ora</button>
+          <button type="button" class="btn sm" id="bsUpdAll">Vedi tutte le versioni</button>
+          <button type="button" class="btn sm ghost" id="bsUpdLater">Più tardi</button>
+        </div>
+      </div>`;
+    document.body.appendChild(bd);
+    const closeBs = () => bd.remove();
+    bd.addEventListener("click", (e) => { if (e.target === bd) closeBs(); });
+    $("bsUpdLater").addEventListener("click", () => {
+      sessionStorage.setItem("apphub_upd_dismissed", String(lat.version));
+      closeBs();
+    });
+    $("bsUpdAll").addEventListener("click", () => {
+      closeBs();
+      openGlobalSettings();
+    });
+    $("bsUpdNow").addEventListener("click", async () => {
+      const b = $("bsUpdNow");
+      b.disabled = true;
+      b.textContent = "Installazione…";
+      try {
+        const ar = await api("/api/v1/updates/apply", { method: "POST", body: JSON.stringify({ tag: lat.tag, confirmed: true }) });
+        toast(ar.ok ? `Installata ${lat.version}. Riavvia per applicare.` : (ar.error || "Errore aggiornamento"));
+      } catch (err) {
+        toast(`Errore: ${err.message || err}`);
+      } finally {
+        closeBs();
+      }
+    });
+  }
+
+  async function _checkUpdatesOnStartup() {
+    if (navigator.onLine === false) return;
+    try {
+      const last = Number(localStorage.getItem("apphub_upd_check_ts") || "0");
+      if (Date.now() - last < 6 * 3600 * 1000) return;
+      localStorage.setItem("apphub_upd_check_ts", String(Date.now()));
+      const r = await api(`/api/v1/updates/check?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true, timeoutMs: 10000 });
+      if (r && r.update_available && r.latest_for_channel) {
+        if (sessionStorage.getItem("apphub_upd_dismissed") !== String(r.latest_for_channel.version)) {
+          _openUpdateBottomSheet(r);
+        }
+      }
+    } catch (_) {}
+  }
+  setTimeout(_checkUpdatesOnStartup, 4000);
+
   setInterval(_renderActiveJobBanner, 1000);
   setInterval(_pollActiveJobs, 5000);
   _pollActiveJobs();

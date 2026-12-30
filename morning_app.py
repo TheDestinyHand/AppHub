@@ -44,6 +44,7 @@ import blueprint_manager
 import catalog_lifecycle
 import decision_engine
 import demo_loader
+import version_manager
 import feasibility
 import intent_router
 import morning_core as mc
@@ -1508,6 +1509,7 @@ def make_handler(state: AppState):
                         "status": "ok",
                         "env": ai_cfg["env"],
                         "runtime_role": ai_provider.get_runtime_role(),
+                        **{k: v for k, v in version_manager.read_current_version(mc.BASE_DIR, mc.DATA_DIR).items() if k in ("version", "channel", "display_label", "schema_version", "commit", "previous_version", "update_channel_preference")},
                         "ai_mode": ai_cfg["mode"],
                         "ai_mode_label": ai_mode_label,
                         "ai_model_label": ai_cfg["model_label"],
@@ -1604,11 +1606,17 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/version":
-                vf = mc.BASE_DIR / "version.json"
-                if vf.is_file():
-                    self._send_json(HTTPStatus.OK, json.loads(vf.read_text(encoding="utf-8")))
-                else:
-                    self._send_json(HTTPStatus.OK, {"stable": {"version": "1.0.0", "branch": "main"}, "beta": {"version": "1.1.0-beta.1", "branch": "beta"}})
+                cur_v = version_manager.read_current_version(mc.BASE_DIR, mc.DATA_DIR)
+                raw_v = version_manager._read_json(mc.BASE_DIR / "version.json", {}) or {}
+                out_v = {**raw_v, **cur_v, "ok": True}
+                self._send_json(HTTPStatus.OK, out_v)
+                return
+
+            if path == "/api/v1/updates/check":
+                ch = (qs.get("channel") or [""])[0].strip().lower() or None
+                force = str((qs.get("force") or ["0"])[0]).strip() in ("1", "true", "yes")
+                res = version_manager.check_updates(mc.BASE_DIR, mc.DATA_DIR, channel=ch, force=force)
+                self._send_json(HTTPStatus.OK, res)
                 return
 
             if path == "/api/v1/appearance":
@@ -3628,6 +3636,18 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "running", "progress": _get_algo_fetch_snapshot()})
                 return
 
+            if path == "/api/v1/updates/apply":
+                tag = str((body or {}).get("tag") or "").strip()
+                confirmed = bool((body or {}).get("confirmed", False))
+                res = version_manager.apply_update(mc.BASE_DIR, mc.DATA_DIR, tag=tag, confirmed=confirmed)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+                return
+
+            if path == "/api/v1/updates/rollback":
+                res = version_manager.rollback_update(mc.BASE_DIR, mc.DATA_DIR)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+                return
+
             if path == "/api/v1/news/clear":
                 scope = str((body or {}).get("scope") or "algo_only").strip().lower()
                 if scope not in ("algo_only", "unseen", "all"):
@@ -5220,6 +5240,21 @@ def make_handler(state: AppState):
                 finally:
                     conn.close()
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+                return
+
+            if parsed.path == "/api/v1/updates/channel":
+                if not self._require_auth(mutating=True):
+                    return
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                try:
+                    ch = version_manager.set_channel_preference(mc.DATA_DIR, str(body.get("channel") or "stable"))
+                    self._send_json(HTTPStatus.OK, {"ok": True, "update_channel_preference": ch})
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
                 return
 
             if parsed.path == "/api/v1/news/upgrade-schedule":

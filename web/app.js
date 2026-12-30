@@ -1049,14 +1049,6 @@
     state.activeSubApp = { id: "_impostazioni", cleanup: null, hostedNodes: [] };
     box.innerHTML = `
       <div class="panel">
-        <h3>Aggiornamento APK</h3>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button type="button" id="gsCheckApkBtn" class="btn sm primary">Controlla aggiornamento APK</button>
-          <span id="gsApkOut" class="muted" style="font-size:12px;"></span>
-        </div>
-        <div id="gsApkLinkWrap" style="margin-top:6px;"></div>
-      </div>
-      <div class="panel">
         <h3>Aspetto</h3>
         <div class="muted" style="font-size:11.5px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;">Stile grafico</div>
         <div class="mai-style-grid" id="gsStyleGrid">
@@ -1253,6 +1245,14 @@
         </div>
         <div id="gsVerStatus" class="muted" style="font-size:12px;margin-bottom:6px;"></div>
         <div id="gsVerList" class="muted" style="font-size:12px;">Premi “Controlla ora” per caricare la lista release Git.</div>
+        <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Aggiornamento APK Android</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" id="gsCheckApkBtn" class="btn sm primary">Controlla aggiornamento APK</button>
+            <span id="gsApkOut" class="muted" style="font-size:12px;"></span>
+          </div>
+          <div id="gsApkLinkWrap" style="margin-top:6px;"></div>
+        </div>
       </div>
       <div class="panel">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Notizie · Manutenzione dati</div>
@@ -1747,7 +1747,9 @@
           if ($("gsVerStatus")) {
             $("gsVerStatus").textContent = r.offline_error
               ? `Offline / limite rete (${r.offline_error})`
-              : (r.update_available && r.latest_for_channel ? `Disponibile: ${r.latest_for_channel.version}` : (r.cached ? `Aggiornato (cache · ${r.checked_at || ""})` : "Sei sull'ultima versione."));
+              : (r.update_available && r.latest_for_channel
+                ? `Disponibile: ${r.latest_for_channel.version}`
+                : (r.message || (r.cached ? `Aggiornato (cache · ${r.checked_at || ""})` : "Sei sull'ultima versione.")));
           }
           const listEl = $("gsVerList");
           if (listEl) {

@@ -267,6 +267,7 @@ def check_updates(
     raw_items: list[dict[str, Any]] = []
     from_cache = False
     offline_error = ""
+    info_message = ""
     checked_at = _utc_now_iso()
 
     if (
@@ -280,11 +281,23 @@ def check_updates(
         from_cache = True
     else:
         slug = current["repo_slug"] or "TheDestinyHand/AppHub"
+        gh_404 = False
+        # 1) Prova GitHub Releases
         try:
             rel_data = _fetch_github_json(f"https://api.github.com/repos/{slug}/releases?per_page=30", timeout=8.0)
             if isinstance(rel_data, list):
                 raw_items = [x for x in rel_data if isinstance(x, dict) and not x.get("draft")]
-            if not raw_items:
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                gh_404 = True
+            else:
+                offline_error = f"HTTP {exc.code}"
+        except Exception as exc:
+            offline_error = f"{type(exc).__name__}: {exc}"
+
+        # 2) Fallback automatico su GitHub Tags se releases vuoto o 404
+        if not raw_items:
+            try:
                 tag_data = _fetch_github_json(f"https://api.github.com/repos/{slug}/tags?per_page=30", timeout=8.0)
                 if isinstance(tag_data, list):
                     raw_items = [
@@ -296,17 +309,45 @@ def check_updates(
                         for t in tag_data
                         if isinstance(t, dict) and t.get("name")
                     ]
+                    if raw_items:
+                        offline_error = ""
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404:
+                    gh_404 = True
+                elif not offline_error:
+                    offline_error = f"HTTP {exc.code}"
+            except Exception as exc:
+                if not offline_error:
+                    offline_error = f"{type(exc).__name__}: {exc}"
+
+        # 3) Fallback locale: git tag se presente .git
+        if not raw_items and (base_dir / ".git").exists():
+            try:
+                r = subprocess.run(["git", "tag", "--list"], cwd=str(base_dir), capture_output=True, text=True, timeout=4)
+                if r.returncode == 0:
+                    local_tags = [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+                    if local_tags:
+                        raw_items = [{"tag_name": t, "body": ""} for t in local_tags]
+                        offline_error = ""
+            except Exception:
+                pass
+
+        if raw_items:
             _write_json_utf8(cache_path, {"ts": now, "checked_at": checked_at, "raw_items": raw_items})
-        except Exception as exc:
-            offline_error = f"{type(exc).__name__}: {exc}"
-            if isinstance(cached_obj, dict) and isinstance(cached_obj.get("raw_items"), list):
-                raw_items = cached_obj["raw_items"]
-                checked_at = str(cached_obj.get("checked_at") or checked_at)
-                from_cache = True
+        elif gh_404:
+            # Repo privato o nessuna release pubblicata: non trattare come offline/errore
+            offline_error = ""
+            info_message = f"Nessuna release pubblicata sul canale {ch} su GitHub."
+        elif isinstance(cached_obj, dict) and isinstance(cached_obj.get("raw_items"), list):
+            raw_items = cached_obj["raw_items"]
+            checked_at = str(cached_obj.get("checked_at") or checked_at)
+            from_cache = True
 
     releases = build_releases_list(raw_items, current["version"], current["schema_version"], channel=ch)
     latest = releases[0] if releases else None
     update_available = bool(latest and compare_semver(latest["version"], current["version"]) > 0)
+    if not releases and not info_message and not offline_error:
+        info_message = f"Nessuna release pubblicata sul canale {ch} su GitHub."
 
     return {
         "ok": True,
@@ -318,6 +359,7 @@ def check_updates(
         "cached": from_cache,
         "checked_at": checked_at,
         "offline_error": offline_error,
+        "message": info_message,
     }
 
 

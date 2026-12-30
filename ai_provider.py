@@ -278,7 +278,7 @@ def _is_engine_alive(eng: dict[str, Any], timeout: float = 5.0) -> tuple[bool, s
     if not url:
         return False, "", "URL vuoto"
     prov = str(eng.get("provider") or "llama_cpp")
-    endpoints = [f"{url}/api/tags"] if prov == "ollama" else [f"{url}/v1/models", f"{url}/health"]
+    endpoints = [f"{url}/api/tags"] if prov == "ollama" else [f"{url}/v1/models"]
     last_err = ""
     last_ep = endpoints[0]
     for ep in endpoints:

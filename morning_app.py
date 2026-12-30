@@ -3640,7 +3640,10 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/news/upgrade-algo-to-llm":
-                limit = max(1, min(50, int((body or {}).get("limit") or 10)))
+                try:
+                    limit = max(1, min(50, int((body or {}).get("limit") or 10)))
+                except (TypeError, ValueError):
+                    limit = 10
                 req_target = str((body or {}).get("target_engine") or "").strip().lower() or None
                 with _algo_upgrade_lock:
                     if _algo_upgrade_state.get("status") == "running":
@@ -3648,7 +3651,7 @@ def make_handler(state: AppState):
                         return
                 route = ai_provider.resolve_llm_route(req_target or "pc_local", cfg)
                 if not route.get("reachable"):
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": route.get("reason") or "Motore LLM non raggiungibile", "route": route})
+                    self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": route.get("reason") or "Motore LLM non raggiungibile", "route": route})
                     return
                 if route.get("delegate") and route.get("delegate_base_url"):
                     deleg_url = f"{route['delegate_base_url'].rstrip('/')}/api/v1/news/upgrade-algo-to-llm"
@@ -3656,23 +3659,45 @@ def make_handler(state: AppState):
                     pc_tok = str((cfg.get("pc_sync") or {}).get("token") or (cfg.get("sync") or {}).get("token") or "").strip()
                     if pc_tok:
                         d_hdrs["Authorization"] = f"Bearer {pc_tok}"
+                    d_payload = {
+                        "limit": limit,
+                        "target_engine": "pc_local",
+                        "delegated_from": "android_termux",
+                    }
                     d_req = urllib.request.Request(
                         deleg_url,
-                        data=json.dumps({"limit": limit, "target_engine": "pc_local"}).encode("utf-8"),
+                        data=json.dumps(d_payload).encode("utf-8"),
                         headers=d_hdrs,
                         method="POST",
                     )
                     try:
-                        with urllib.request.urlopen(d_req, timeout=8.0) as d_resp:
+                        with urllib.request.urlopen(d_req, timeout=10.0) as d_resp:
                             d_body = json.loads(d_resp.read().decode("utf-8", errors="replace"))
                             d_body.setdefault("route_label", route.get("route_label"))
                             self._send_json(d_resp.status, d_body)
+                    except urllib.error.HTTPError as exc:
+                        raw_err = ""
+                        try:
+                            raw_err = exc.read().decode("utf-8", errors="replace")
+                        except Exception:
+                            raw_err = ""
+                        err_msg = raw_err[:360] or str(exc.reason)
+                        try:
+                            ej = json.loads(raw_err)
+                            if isinstance(ej, dict) and ej.get("error"):
+                                err_msg = str(ej["error"])
+                        except Exception:
+                            pass
+                        self._send_json(
+                            exc.code if 400 <= exc.code < 600 else HTTPStatus.BAD_GATEWAY,
+                            {"ok": False, "error": f"PC ({deleg_url}) HTTP {exc.code}: {err_msg}", "route": route},
+                        )
                     except Exception as exc:
                         self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": f"Delega al PC fallita su {deleg_url} ({type(exc).__name__}: {exc})", "route": route})
                     return
                 target = ai_provider.resolve_llm_target(cfg, mc.DATA_DIR, target_engine=req_target, probe_live=True)
                 if not target.get("ok"):
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": target.get("error") or "Motore LLM non disponibile", "target": target})
+                    self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": target.get("error") or "Motore LLM non disponibile", "target": target})
                     return
                 conn_q = mc.connect_db(cfg)
                 try:

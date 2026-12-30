@@ -1802,16 +1802,25 @@
               btn.addEventListener("click", async () => {
                 const tag = btn.dataset.updInstall;
                 if (!confirm(`Installare la versione ${tag}?`)) return;
+                const origLabel = btn.textContent;
                 btn.disabled = true;
                 btn.textContent = "Installazione…";
+                let failed = false;
                 try {
                   const ar = await api("/api/v1/updates/apply", { method: "POST", body: JSON.stringify({ tag, confirmed: true }) });
-                  toast(ar.ok ? `Versione ${tag} installata. Riavvia per applicare.` : (ar.error || "Errore installazione"));
+                  if (ar && ar.ok) {
+                    toast(`Versione ${tag} installata. Riavvia per applicare.`);
+                  } else {
+                    failed = true;
+                    toast((ar && ar.error) || "Errore installazione");
+                  }
                 } catch (err) {
+                  failed = true;
                   toast(`Errore: ${err.message || err}`);
                 } finally {
                   btn.disabled = false;
-                  _loadReleasesUI(true);
+                  if (failed) btn.textContent = origLabel;
+                  else _loadReleasesUI(true);
                 }
               });
             });
@@ -4585,15 +4594,24 @@
     });
     $("bsUpdNow").addEventListener("click", async () => {
       const b = $("bsUpdNow");
+      const origLabel = b.textContent;
       b.disabled = true;
       b.textContent = "Installazione…";
+      let ok = false;
       try {
         const ar = await api("/api/v1/updates/apply", { method: "POST", body: JSON.stringify({ tag: lat.tag, confirmed: true }) });
-        toast(ar.ok ? `Installata ${lat.version}. Riavvia per applicare.` : (ar.error || "Errore aggiornamento"));
+        if (ar && ar.ok) {
+          ok = true;
+          toast(`Installata ${lat.version}. Riavvia per applicare.`);
+        } else {
+          toast((ar && ar.error) || "Errore aggiornamento");
+        }
       } catch (err) {
         toast(`Errore: ${err.message || err}`);
       } finally {
-        closeBs();
+        b.disabled = false;
+        b.textContent = origLabel;
+        if (ok) closeBs();
       }
     });
   }

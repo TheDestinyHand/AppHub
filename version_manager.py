@@ -7,6 +7,7 @@ cache locale 6h, aggiornamento controllato e rollback di sicurezza.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -22,6 +23,7 @@ from typing import Any
 CACHE_TTL_SEC = 6 * 3600
 VALID_CHANNELS = ("stable", "beta")
 _PRESERVE_NAMES = {"data", "config.json", "config.json.bak", "Library", "models_gguf", "armadio_media", "media_cache", "logs"}
+_SKIP_COPY_NAMES = {".gitignore", ".gitattributes", ".gitmodules", ".github", ".git"}
 _SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 
 
@@ -466,6 +468,37 @@ def _save_previous_snapshot(base_dir: Path, data_dir: Path, snap: dict[str, Any]
     return obj
 
 
+def _copy_file_robust(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.exists() or dst.is_symlink():
+        try:
+            os.chmod(dst, 0o644)
+        except OSError:
+            pass
+    try:
+        shutil.copy2(src, dst)
+    except PermissionError:
+        if dst.exists() or dst.is_symlink():
+            try:
+                os.chmod(dst, 0o644)
+            except OSError:
+                pass
+            os.unlink(dst)
+        shutil.copyfile(src, dst)
+
+
+def _copy_tree_robust(src: Path, dst: Path) -> None:
+    dst.mkdir(parents=True, exist_ok=True)
+    for child in src.iterdir():
+        if child.name in _SKIP_COPY_NAMES:
+            continue
+        target = dst / child.name
+        if child.is_dir():
+            _copy_tree_robust(child, target)
+        else:
+            _copy_file_robust(child, target)
+
+
 def apply_update(
     base_dir: Path,
     data_dir: Path,
@@ -521,16 +554,13 @@ def apply_update(
         src_root = roots[0] if roots else (tmp_dir / "ext")
         updated_files = 0
         for item in src_root.iterdir():
-            if item.name in _PRESERVE_NAMES:
+            if item.name in _PRESERVE_NAMES or item.name in _SKIP_COPY_NAMES:
                 continue
             dst = base_dir / item.name
             if item.is_dir():
-                if dst.exists():
-                    shutil.copytree(item, dst, dirs_exist_ok=True)
-                else:
-                    shutil.copytree(item, dst)
+                _copy_tree_robust(item, dst)
             else:
-                shutil.copy2(item, dst)
+                _copy_file_robust(item, dst)
             updated_files += 1
         # Salva previous_version.json SOLO dopo estrazione e copia riuscite
         prev = _save_previous_snapshot(base_dir, data_dir, prev_snap)

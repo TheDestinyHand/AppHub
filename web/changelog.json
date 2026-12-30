@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.16",
+  "version": "1.14.0-beta.17",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.17",
+      "title": "Fix PermissionError su .gitignore in aggiornamento zipball",
+      "summary": "Esclusi .gitignore, .gitattributes, .gitmodules, .github/ e .git/ dalla copia zipball; sovrascrittura robusta con chmod/unlink/copyfile e sblocco bottone Installa su errore.",
+      "highlights": [
+        {
+          "label": "Aggiornamento robusto su Android",
+          "detail": "Evita PermissionError sui file sola lettura e sui metadati Git durante l'update.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Ripristino bottone Installa",
+          "detail": "In caso di errore il bottone torna subito cliccabile col testo originale.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.16",
       "title": "Fix /api/v1/apk/latest (PC Sync + GitHub + zero 404)",

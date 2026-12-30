@@ -221,7 +221,7 @@
 
   async function api(path, options = {}) {
     const isMut = options.method && options.method.toUpperCase() !== "GET";
-    if (!isMut && (navigator.onLine === false || Date.now() < _serverDownUntil)) {
+    if (!isMut && !options.noCircuitBreak && (navigator.onLine === false || Date.now() < _serverDownUntil)) {
       throw new Error("offline_circuit_open");
     }
     const headers = {
@@ -229,15 +229,18 @@
       "X-MorningAI-CSRF": "1",
       ...(options.headers || {}),
     };
-    const timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : (isMut ? 12000 : 2200);
+    const timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : (isMut ? 12000 : 10000);
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const timer = setTimeout(() => ctrl.abort("timeout"), timeoutMs);
     let res;
     try {
       res = await fetch(path, { ...options, headers, credentials: "same-origin", signal: options.signal || ctrl.signal });
       _serverDownUntil = 0;
     } catch (err) {
-      if (!isMut) _serverDownUntil = Date.now() + 15000;
+      if (!isMut && !options.noCircuitBreak) _serverDownUntil = Date.now() + 15000;
+      if (err && (err.name === "AbortError" || String(err).includes("aborted"))) {
+        throw new Error(`timeout (${Math.round(timeoutMs / 1000)}s) su ${path.split("?")[0]}`);
+      }
       throw err;
     } finally {
       clearTimeout(timer);
@@ -3811,35 +3814,18 @@
     });
   }
 
-  async function loadNews(filter = "unread", restoreScroll = false) {
-    state.newsFilter = filter;
-    localStorage.setItem("mai_news_filter", filter);
-    document.querySelectorAll("#newsTabs .chip-tab").forEach((t) => t.classList.toggle("active", t.dataset.newsFilter === filter));
-    _maybeAutoSyncNews(false);
-    try {
-      const res = await api(`/api/v1/news?filter=${encodeURIComponent(filter)}&_t=${Date.now()}`, { cache: "no-store" });
-      if (filter === "unread" && (!res.items || !res.items.length) && Number(res.total_count || 0) > 0) {
-        return loadNews("all", restoreScroll);
-      }
-      const pendCnt = Number(res.pending_count || 0);
-      const pendTxt = pendCnt ? ` · ${pendCnt} in attesa di sintesi` : "";
-      $("newsCounter").textContent = `${res.seen_count}/${res.total_count} viste (${res.week_id})${pendTxt}`;
-      const pBar = $("newsPendingBar");
-      const pBtn = $("summarizePendingBtn");
-      if (pBar && pBtn) {
-        pBar.classList.toggle("hidden", pendCnt <= 0);
-        pBtn.textContent = `Sintetizza in coda (${pendCnt})`;
-      }
-      const items = res.items || [];
-      $("newsList").innerHTML = items.length
-        ? items.map((n) => {
-          const useAlgo = _newsViewMode === "algo" && Boolean(n.summary_algo);
-          const dispSum = useAlgo ? n.summary_algo : (n.summary_it || n.summary_algo || "");
-          const dispPro = useAlgo ? (n.pro_algo || "") : (n.summary_pro || "");
-          const dispCon = useAlgo ? (n.contro_algo || "") : (n.summary_con || "");
-          const dispFeas = useAlgo ? (n.feasible_algo || n.feasibility_label || "") : (n.feasibility_label || n.feasible_algo || "");
-          const modeLabel = (useAlgo || n.summary_mode === "algo" || n.summary_mode === "extractive") ? "Algoritmo" : "LLM";
-          return `
+  const NEWS_PAGE_SIZE = 30;
+  let _newsLoadedItems = [];
+  let _newsOffset = 0;
+
+  function _renderNewsCardHtml(n) {
+    const useAlgo = _newsViewMode === "algo" && Boolean(n.summary_algo);
+    const dispSum = useAlgo ? n.summary_algo : (n.summary_it || n.summary_algo || "");
+    const dispPro = useAlgo ? (n.pro_algo || "") : (n.summary_pro || "");
+    const dispCon = useAlgo ? (n.contro_algo || "") : (n.summary_con || "");
+    const dispFeas = useAlgo ? (n.feasible_algo || n.feasibility_label || "") : (n.feasibility_label || n.feasible_algo || "");
+    const modeLabel = (useAlgo || n.summary_mode === "algo" || n.summary_mode === "extractive") ? "Algoritmo" : "LLM";
+    return `
           <div class="list-item">
             <div class="card-badges" style="margin-bottom:4px;">
               <span class="badge">${esc(n.source)}</span>
@@ -3858,8 +3844,54 @@
               <button class="btn sm primary" data-n-today="${esc(n.id)}">Usa per oggi</button>
             </div>
           </div>`;
-        }).join("")
+  }
+
+  async function loadNews(filter = "unread", restoreScroll = false, append = false) {
+    state.newsFilter = filter;
+    localStorage.setItem("mai_news_filter", filter);
+    document.querySelectorAll("#newsTabs .chip-tab").forEach((t) => t.classList.toggle("active", t.dataset.newsFilter === filter));
+    if (!append) {
+      _newsOffset = 0;
+      _newsLoadedItems = [];
+      _maybeAutoSyncNews(false);
+    }
+    try {
+      const res = await api(
+        `/api/v1/news?filter=${encodeURIComponent(filter)}&limit=${NEWS_PAGE_SIZE}&offset=${_newsOffset}&_t=${Date.now()}`,
+        { cache: "no-store", timeoutMs: 12000, noCircuitBreak: true }
+      );
+      if (!append && filter === "unread" && (!res.items || !res.items.length) && Number(res.total_count || 0) > 0) {
+        return loadNews("all", restoreScroll, false);
+      }
+      const pendCnt = Number(res.pending_count || 0);
+      const pendTxt = pendCnt ? ` · ${pendCnt} in attesa di sintesi` : "";
+      $("newsCounter").textContent = `${res.seen_count}/${res.total_count} viste (${res.week_id})${pendTxt}`;
+      const pBar = $("newsPendingBar");
+      const pBtn = $("summarizePendingBtn");
+      if (pBar && pBtn) {
+        pBar.classList.toggle("hidden", pendCnt <= 0);
+        pBtn.textContent = `Sintetizza in coda (${pendCnt})`;
+      }
+      const pageItems = res.items || [];
+      _newsLoadedItems = append ? _newsLoadedItems.concat(pageItems) : pageItems;
+      _newsOffset = _newsLoadedItems.length;
+      const totalFiltered = Number(res.total != null ? res.total : _newsLoadedItems.length);
+      const remaining = Math.max(0, totalFiltered - _newsLoadedItems.length);
+      const moreBtnHtml = (res.has_more && remaining > 0)
+        ? `<div style="margin:12px 0;text-align:center;"><button id="newsLoadMoreBtn" type="button" class="btn block">Carica altre (${remaining})</button></div>`
+        : "";
+      $("newsList").innerHTML = _newsLoadedItems.length
+        ? _newsLoadedItems.map(_renderNewsCardHtml).join("") + moreBtnHtml
         : `<span class="muted">Nessuna notizia pronta in questo filtro.</span>`;
+
+      const loadMoreBtn = $("newsLoadMoreBtn");
+      if (loadMoreBtn) {
+        loadMoreBtn.addEventListener("click", () => {
+          loadMoreBtn.disabled = true;
+          loadMoreBtn.textContent = "Caricamento…";
+          loadNews(state.newsFilter, false, true);
+        });
+      }
 
       $("newsList").querySelectorAll("[data-open-news]").forEach((a) => {
         a.addEventListener("click", (e) => {
@@ -3874,7 +3906,7 @@
             method: "POST",
             body: JSON.stringify({ status: b.dataset.nAct }),
           });
-          loadNews(state.newsFilter);
+          loadNews(state.newsFilter, false, false);
         });
       });
       $("newsList").querySelectorAll("[data-n-today]").forEach((b) => {
@@ -3890,13 +3922,13 @@
             closeModal();
             await api(`/api/v1/news/${encodeURIComponent(id)}/action`, { method: "POST", body: JSON.stringify({ today_slot: "piatto" }) });
             toast("Impostata come Piatto principale (premi Rigenera Subito sul Menu)");
-            loadNews(state.newsFilter);
+            loadNews(state.newsFilter, false, false);
           });
           $("nContorno").addEventListener("click", async () => {
             closeModal();
             await api(`/api/v1/news/${encodeURIComponent(id)}/action`, { method: "POST", body: JSON.stringify({ today_slot: "contorno" }) });
             toast("Impostata come Contorno (premi Rigenera Subito sul Menu)");
-            loadNews(state.newsFilter);
+            loadNews(state.newsFilter, false, false);
           });
           $("mCancel").addEventListener("click", closeModal);
         });
@@ -3906,7 +3938,9 @@
         if (y > 0) setTimeout(() => window.scrollTo(0, y), 50);
       }
     } catch (e) {
-      $("newsList").textContent = e.message;
+      $("newsList").innerHTML = `<div class="list-item"><div class="muted" style="margin-bottom:8px;">Errore caricamento notizie: ${esc(e.message || String(e))}</div><button id="newsRetryBtn" type="button" class="btn sm primary">Riprova</button></div>`;
+      const rb = $("newsRetryBtn");
+      if (rb) rb.addEventListener("click", () => loadNews(state.newsFilter, false, false));
     }
   }
 
@@ -3970,7 +4004,10 @@
       const src = (snap && snap.current_source) ? ` (${esc(snap.current_source)})` : "";
       const ins = (snap && snap.inserted_count) || 0;
       const progressTxt = ft > 0 ? `Feed ${fd}/${ft}${src}` : ((snap && snap.last_message) ? esc(snap.last_message) : "Avvio…");
-      const pct = ft > 0 ? Math.min(100, Math.round((fd / ft) * 100)) : 5;
+      const rawPct = snap && typeof snap.progress_pct === "number"
+        ? snap.progress_pct
+        : (ft > 0 ? Math.round((fd / ft) * 100) : 2);
+      const pct = Math.max(2, Math.min(99, rawPct));
       _setAlgoBanner(
         `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">` +
         `<span><strong>⏳ ${progressTxt}</strong> · +${ins} nuove</span>` +

@@ -515,77 +515,19 @@ def run(ctx) -> list[dict[str, Any]]:
     feeds_done = 0
     if progress_cb:
         progress_cb(
+            phase="starting",
+            progress_pct=0,
             feeds_total=feeds_total,
             feeds_done=0,
             current_source="",
             fetched_count=0,
+            inserted_count=0,
+            skipped_count=0,
             last_message=f"Avvio scansione di {feeds_total} feed…" if feeds_total else "Nessun feed attivo",
         )
 
-    for radar_key, card_type, f, boost, mute in active_feeds:
-        fname = str(f.get("name") or f.get("url") or "feed")
-        if progress_cb:
-            progress_cb(
-                feeds_total=feeds_total,
-                feeds_done=feeds_done,
-                current_source=fname,
-                fetched_count=len(pool_selected),
-                last_message=f"Scarico {fname}…",
-            )
-        src_items: list[dict[str, Any]] = []
-        feed_errs_local: list[str] = []
-        for entry in _fetch_feed_entries(f["url"], fname, limit=max(1, per_source_limit), timeout=5.0, errors_out=feed_errs_local):
-            norm_url = entry["url"].strip().lower().rstrip("/")
-            if norm_url in seen_urls:
-                continue
-            seen_urls.add(norm_url)
-            score, muted = _score_entry(entry, boost, mute, pref_boost, pref_mute)
-            if muted:
-                continue
-            item = {**entry, "score": score, "topic": radar_key, "card_type": card_type}
-            src_items.append(item)
-            if (min_score - 1.5) <= score < min_score:
-                borderline_rejects.append(item)
-        if feed_errs_local:
-            feed_errors.extend(feed_errs_local)
-
-        src_items.sort(key=lambda x: x["score"], reverse=True)
-        for idx, it in enumerate(src_items[:per_source_limit]):
-            it["summary_tier"] = "full" if idx < full_per_source else "brief"
-            pool_selected.append(it)
-        feeds_done += 1
-        if progress_cb:
-            progress_cb(
-                feeds_total=feeds_total,
-                feeds_done=feeds_done,
-                current_source=fname,
-                fetched_count=len(pool_selected),
-                errors=feed_errors[:12],
-                last_message=f"Feed {feeds_done}/{feeds_total}: {fname} ({len(src_items)} articoli)",
-            )
-
-    pool_selected.sort(key=lambda x: (0 if x.get("summary_tier") == "full" else 1, -x["score"]))
-
-    # Sceglie un unico motore LLM: mimo (se Ollama acceso) -> Qwen4 (se deep_ok)
-    llm_profile: str | None = None
-    max_new_llm_per_run = 0
-    if not ctx.dry_run and not algo_only:
-        f_url = ctx.cfg["models"]["fast"].get("base_url", "http://127.0.0.1:11434").rstrip("/")
-        if morning_llm._is_url_alive(f"{f_url}/api/tags", timeout=1.5):
-            llm_profile = "fast"
-            max_new_llm_per_run = 36
-        else:
-            ok_deep, _, _ = mc.can_run_model(ctx.cfg, "deep")
-            if ok_deep:
-                llm_profile = "deep"
-                max_new_llm_per_run = 12
-
-    llm_calls_done = 0
-    topic_card_counts: dict[str, int] = {}
-    inserted_new = 0
-    skipped_existing = 0
-
-    for c in pool_selected:
+    def _process_and_save_item(c: dict[str, Any], use_prof: str | None) -> tuple[str, bool, bool]:
+        """Elabora e salva subito un singolo articolo. Ritorna (sum_status, is_new, used_llm)."""
         nid = mc.stable_item_id("news", c["url"])
         existing = ctx.conn.execute(
             """
@@ -595,13 +537,8 @@ def run(ctx) -> list[dict[str, Any]]:
             """,
             (nid,),
         ).fetchone()
-        if existing:
-            skipped_existing += 1
-        else:
-            inserted_new += 1
-
+        is_new = existing is None
         tier = str(c.get("summary_tier") or "full")
-        # Passaggio 1 (SEMPRE): calcola riassunto estrattivo + Pro/Contro/Fattibilità algoritmici
         raw_for_algo = clean_html_text(c.get("summary", ""))
         algo_res = _extractive_summary_zero_llm(c["title"], raw_for_algo or c["title"], tier=tier) if len(raw_for_algo) >= 120 else {
             "summary_status": "insufficient",
@@ -615,8 +552,7 @@ def run(ctx) -> list[dict[str, Any]]:
             "feasibility_note": "",
             "full_source_text": raw_for_algo,
         }
-
-        # Passaggio 2 (solo se LLM disponibile e nel budget): overlay LLM senza cancellare *_algo
+        used_llm = False
         if existing and existing["summary_status"] == "ready" and existing["summary_it"] and (tier == "brief" or existing["summary_pro"]):
             enriched = {
                 "summary_status": "ready",
@@ -631,18 +567,16 @@ def run(ctx) -> list[dict[str, Any]]:
                 "full_source_text": trim_sentence_boundary(c.get("summary", ""), 2800 if tier == "brief" else 4500),
             }
         else:
-            use_prof = llm_profile if llm_calls_done < max_new_llm_per_run else None
             enriched = _summarize_news_llm(ctx, c, llm_profile=use_prof, tier=tier)
             if use_prof and enriched["summary_status"] == "ready" and enriched.get("summary_mode") != "algo":
                 enriched["summary_mode"] = "llm"
-                llm_calls_done += 1
+                used_llm = True
             elif enriched.get("summary_mode") == "algo":
                 algo_res = enriched
 
         sum_status = enriched["summary_status"]
-        sum_mode = str(enriched.get("summary_mode") or ("llm" if llm_profile else "algo"))
+        sum_mode = str(enriched.get("summary_mode") or ("llm" if use_prof else "algo"))
         item_status = "unread" if sum_status in {"ready", "insufficient"} else "pending_summary"
-
         ctx.conn.execute(
             """
             INSERT INTO news_items(
@@ -672,66 +606,175 @@ def run(ctx) -> list[dict[str, Any]]:
                 score=excluded.score
             """,
             (
-                nid,
-                week_id,
-                c["url"],
-                enriched["title_it"],
-                enriched["riassunto"],
-                c["source"],
-                c["topic"],
-                c["score"],
-                item_status,
-                enriched["pro"],
-                enriched["contro"],
-                enriched["feasibility_label"],
-                enriched["feasibility_note"],
-                sum_status,
-                tier,
-                algo_res["riassunto"],
-                algo_res["pro"],
-                algo_res["contro"],
-                algo_res["feasibility_label"],
-                sum_mode,
-                mc.utc_now_iso(),
+                nid, week_id, c["url"], enriched["title_it"], enriched["riassunto"],
+                c["source"], c["topic"], c["score"], item_status,
+                enriched["pro"], enriched["contro"], enriched["feasibility_label"], enriched["feasibility_note"],
+                sum_status, tier, algo_res["riassunto"], algo_res["pro"], algo_res["contro"],
+                algo_res["feasibility_label"], sum_mode, mc.utc_now_iso(),
             ),
         )
         ctx.conn.commit()
-        if progress_cb:
-            progress_cb(
-                inserted_count=inserted_new,
-                skipped_count=skipped_existing,
-                fetched_count=len(pool_selected),
-                last_message=f"Analizzate {inserted_new + skipped_existing}/{len(pool_selected)} (+{inserted_new} nuove)",
-            )
-
         cnt = topic_card_counts.get(c["topic"], 0)
         if sum_status == "ready" and c["score"] >= min_score and cnt < max_cards_per_topic:
             topic_card_counts[c["topic"]] = cnt + 1
             card = mc.make_card(
-                card_id=nid,
-                card_type=c["card_type"],
-                title=enriched["title_it"],
-                hook=enriched["riassunto"],
-                source=c["source"],
-                url=c["url"],
-                body_md="",
-                score=c["score"],
-                topic=c["topic"],
+                card_id=nid, card_type=c["card_type"], title=enriched["title_it"],
+                hook=enriched["riassunto"], source=c["source"], url=c["url"],
+                body_md="", score=c["score"], topic=c["topic"],
                 tags=[c["topic"], c["source"].lower().replace(" ", "-")],
-                priority=40,
-                intent_bucket="utile",
+                priority=40, intent_bucket="utile",
                 meta={
-                    "original_title": c["title"],
-                    "pro": enriched["pro"],
-                    "contro": enriched["contro"],
-                    "feasibility_label": enriched["feasibility_label"],
+                    "original_title": c["title"], "pro": enriched["pro"],
+                    "contro": enriched["contro"], "feasibility_label": enriched["feasibility_label"],
                     "feasibility_note": enriched["feasibility_note"],
                     "full_source_text": enriched["full_source_text"],
                 },
             )
             mc.upsert_card(ctx.conn, card)
             cards.append(card)
+        return sum_status, is_new, used_llm
 
+    llm_calls_done = 0
+    topic_card_counts: dict[str, int] = {}
+    inserted_new = 0
+    skipped_existing = 0
+
+    if algo_only:
+        # Pipeline unificata per singolo feed: scarica -> elabora -> salva subito
+        for i, (radar_key, card_type, f, boost, mute) in enumerate(active_feeds):
+            fname = str(f.get("name") or f.get("url") or "feed")
+            pct_start = round((i / max(1, feeds_total)) * 100)
+            if progress_cb:
+                progress_cb(
+                    phase="fetching",
+                    progress_pct=min(99, pct_start),
+                    feeds_total=feeds_total,
+                    feeds_done=i,
+                    current_source=fname,
+                    fetched_count=len(pool_selected),
+                    inserted_count=inserted_new,
+                    skipped_count=skipped_existing,
+                    last_message=f"Feed {i}/{feeds_total} ({fname}): scarico…",
+                )
+            src_items: list[dict[str, Any]] = []
+            feed_errs_local: list[str] = []
+            for entry in _fetch_feed_entries(f["url"], fname, limit=max(1, per_source_limit), timeout=5.0, errors_out=feed_errs_local):
+                norm_url = entry["url"].strip().lower().rstrip("/")
+                if norm_url in seen_urls:
+                    continue
+                seen_urls.add(norm_url)
+                score, muted = _score_entry(entry, boost, mute, pref_boost, pref_mute)
+                if muted:
+                    continue
+                item = {**entry, "score": score, "topic": radar_key, "card_type": card_type}
+                src_items.append(item)
+                if (min_score - 1.5) <= score < min_score:
+                    borderline_rejects.append(item)
+            if feed_errs_local:
+                feed_errors.extend(feed_errs_local)
+
+            src_items.sort(key=lambda x: x["score"], reverse=True)
+            chosen = src_items[:per_source_limit]
+            for idx, it in enumerate(chosen):
+                it["summary_tier"] = "full" if idx < full_per_source else "brief"
+                pool_selected.append(it)
+
+            if chosen and progress_cb:
+                progress_cb(
+                    phase="processing",
+                    progress_pct=min(99, pct_start),
+                    feeds_total=feeds_total,
+                    feeds_done=i,
+                    current_source=fname,
+                    fetched_count=len(pool_selected),
+                    inserted_count=inserted_new,
+                    skipped_count=skipped_existing,
+                    errors=feed_errors[:12],
+                    last_message=f"Feed {i}/{feeds_total} ({fname}): elaboro {len(chosen)} articoli…",
+                )
+
+            for it in chosen:
+                _st, is_new, _u = _process_and_save_item(it, use_prof=None)
+                if is_new:
+                    inserted_new += 1
+                else:
+                    skipped_existing += 1
+                if progress_cb:
+                    progress_cb(
+                        phase="processing",
+                        fetched_count=len(pool_selected),
+                        inserted_count=inserted_new,
+                        skipped_count=skipped_existing,
+                        current_source=fname,
+                        last_message=f"Feed {i}/{feeds_total} ({fname}) · +{inserted_new} nuove",
+                    )
+
+            feeds_done = i + 1
+            pct_done = min(99, round((feeds_done / max(1, feeds_total)) * 100))
+            if progress_cb:
+                progress_cb(
+                    phase="fetching" if feeds_done < feeds_total else "finishing",
+                    progress_pct=pct_done,
+                    feeds_total=feeds_total,
+                    feeds_done=feeds_done,
+                    current_source=fname,
+                    fetched_count=len(pool_selected),
+                    inserted_count=inserted_new,
+                    skipped_count=skipped_existing,
+                    errors=feed_errors[:12],
+                    last_message=f"Feed {feeds_done}/{feeds_total} ({fname}) · +{inserted_new} nuove",
+                )
+    else:
+        for i, (radar_key, card_type, f, boost, mute) in enumerate(active_feeds):
+            fname = str(f.get("name") or f.get("url") or "feed")
+            src_items = []
+            feed_errs_local = []
+            for entry in _fetch_feed_entries(f["url"], fname, limit=max(1, per_source_limit), timeout=5.0, errors_out=feed_errs_local):
+                norm_url = entry["url"].strip().lower().rstrip("/")
+                if norm_url in seen_urls:
+                    continue
+                seen_urls.add(norm_url)
+                score, muted = _score_entry(entry, boost, mute, pref_boost, pref_mute)
+                if muted:
+                    continue
+                item = {**entry, "score": score, "topic": radar_key, "card_type": card_type}
+                src_items.append(item)
+                if (min_score - 1.5) <= score < min_score:
+                    borderline_rejects.append(item)
+            if feed_errs_local:
+                feed_errors.extend(feed_errs_local)
+            src_items.sort(key=lambda x: x["score"], reverse=True)
+            for idx, it in enumerate(src_items[:per_source_limit]):
+                it["summary_tier"] = "full" if idx < full_per_source else "brief"
+                pool_selected.append(it)
+            feeds_done = i + 1
+
+        pool_selected.sort(key=lambda x: (0 if x.get("summary_tier") == "full" else 1, -x["score"]))
+
+        llm_profile: str | None = None
+        max_new_llm_per_run = 0
+        if not ctx.dry_run:
+            f_url = ctx.cfg["models"]["fast"].get("base_url", "http://127.0.0.1:11434").rstrip("/")
+            if morning_llm._is_url_alive(f"{f_url}/api/tags", timeout=1.5):
+                llm_profile = "fast"
+                max_new_llm_per_run = 36
+            else:
+                ok_deep, _, _ = mc.can_run_model(ctx.cfg, "deep")
+                if ok_deep:
+                    llm_profile = "deep"
+                    max_new_llm_per_run = 12
+
+        for c in pool_selected:
+            use_prof = llm_profile if llm_calls_done < max_new_llm_per_run else None
+            _st, is_new, used_llm = _process_and_save_item(c, use_prof=use_prof)
+            if used_llm:
+                llm_calls_done += 1
+            if is_new:
+                inserted_new += 1
+            else:
+                skipped_existing += 1
+
+    llm_profile = locals().get("llm_profile", None)
     if borderline_rejects:
         ctx.exports["borderline_rejects"] = borderline_rejects[:4]
 

@@ -1118,6 +1118,8 @@ def _record_sync_event(conn, event_id: str, kind: str) -> bool:
 _algo_fetch_lock = threading.Lock()
 _algo_fetch_state: dict[str, Any] = {
     "status": "idle",
+    "phase": "idle",
+    "progress_pct": 0,
     "started_at": "",
     "started_mono": None,
     "elapsed_sec": 0,
@@ -2479,27 +2481,41 @@ def make_handler(state: AppState):
 
             if path == "/api/v1/news":
                 flt = (qs.get("filter") or ["unread"])[0].lower().strip()
-                lim_raw = (qs.get("limit") or [""])[0].strip()
+                lim_raw = (qs.get("limit") or ["30"])[0].strip()
                 off_raw = (qs.get("offset") or ["0"])[0].strip()
-                lim = int(lim_raw) if lim_raw.isdigit() and int(lim_raw) > 0 else None
-                off = int(off_raw) if off_raw.isdigit() else 0
+                try:
+                    lim = int(lim_raw) if lim_raw else 30
+                except ValueError:
+                    lim = 30
+                lim = max(1, min(100, lim))
+                try:
+                    off = int(off_raw) if off_raw else 0
+                except ValueError:
+                    off = 0
+                off = max(0, off)
                 wid = mc.current_week_id()
+                compact_cols = (
+                    "id, week_id, url, title, summary_it, source, group_tag, score, status, "
+                    "today_slot, created_at, summary_pro, summary_con, feasibility_label, "
+                    "feasibility_note, summary_status, summary_tier, summary_algo, pro_algo, "
+                    "contro_algo, feasible_algo, summary_mode"
+                )
                 conn = mc.connect_db(cfg)
                 try:
                     mc.reset_old_week_news(conn, wid)
                     if flt == "today":
                         rows = conn.execute(
-                            "SELECT * FROM news_items WHERE week_id=? AND today_slot != 'none' ORDER BY score DESC, created_at DESC",
+                            f"SELECT {compact_cols} FROM news_items WHERE week_id=? AND today_slot != 'none' ORDER BY score DESC, created_at DESC",
                             (wid,),
                         ).fetchall()
                     elif flt == "all":
                         rows = conn.execute(
-                            "SELECT * FROM news_items WHERE week_id=? AND status NOT IN ('discarded', 'pending_summary') AND summary_status != 'pending' ORDER BY score DESC, created_at DESC",
+                            f"SELECT {compact_cols} FROM news_items WHERE week_id=? AND status NOT IN ('discarded', 'pending_summary') AND summary_status != 'pending' ORDER BY score DESC, created_at DESC",
                             (wid,),
                         ).fetchall()
                     else:
                         rows = conn.execute(
-                            "SELECT * FROM news_items WHERE week_id=? AND status = 'unread' AND summary_status != 'pending' ORDER BY score DESC, created_at DESC",
+                            f"SELECT {compact_cols} FROM news_items WHERE week_id=? AND status = 'unread' AND summary_status != 'pending' ORDER BY score DESC, created_at DESC",
                             (wid,),
                         ).fetchall()
                     total = conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=? AND status NOT IN ('discarded', 'pending_summary') AND summary_status != 'pending'", (wid,)).fetchone()["c"]
@@ -2507,30 +2523,34 @@ def make_handler(state: AppState):
                     pend_cnt = conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=? AND (status='pending_summary' OR summary_status='pending')", (wid,)).fetchone()["c"]
                 finally:
                     conn.close()
-                items_out = [dict(r) for r in rows]
+                items_all = [dict(r) for r in rows]
                 nb = cfg.get("news_budget") or {}
-                if nb.get("enable_clustering", True) and items_out:
-                    items_out = algo_engine.cluster_similar_items(items_out, threshold=0.45)
+                if nb.get("enable_clustering", True) and items_all:
+                    items_all = algo_engine.cluster_similar_items(items_all, threshold=0.45)
                 if nb.get("enable_extractive_fallback", True):
-                    for it in items_out:
+                    for it in items_all:
                         if not str(it.get("summary_it") or "").strip():
-                            it["summary_it"] = algo_engine.extractive_summary(str(it.get("raw_snippet") or it.get("title") or ""))
+                            it["summary_it"] = algo_engine.extractive_summary(str(it.get("summary_algo") or it.get("title") or ""))
                             it["summary_mode"] = "extractive"
                         else:
                             it.setdefault("summary_mode", "llm")
-                if lim is not None:
-                    items_out = items_out[off : off + lim]
+                filtered_total = len(items_all)
+                items_page = items_all[off : off + lim]
+                has_more = (off + len(items_page)) < filtered_total
                 self._send_json(
                     HTTPStatus.OK,
                     {
+                        "ok": True,
                         "week_id": wid,
                         "filter": flt,
                         "seen_count": int(seen_cnt),
                         "total_count": int(total),
+                        "total": int(filtered_total),
                         "pending_count": int(pend_cnt),
                         "limit": lim,
                         "offset": off,
-                        "items": items_out,
+                        "has_more": bool(has_more),
+                        "items": items_page,
                     },
                 )
                 return
@@ -3406,6 +3426,8 @@ def make_handler(state: AppState):
                     _algo_fetch_state.clear()
                     _algo_fetch_state.update({
                         "status": "running",
+                        "phase": "starting",
+                        "progress_pct": 0,
                         "started_at": now_iso,
                         "started_mono": now_ts,
                         "elapsed_sec": 0,
@@ -3463,6 +3485,8 @@ def make_handler(state: AppState):
                             elapsed = max(0, int(time.monotonic() - (_algo_fetch_state.get("started_mono") or time.monotonic())))
                             _algo_fetch_state.update({
                                 "status": "done",
+                                "phase": "done",
+                                "progress_pct": 100,
                                 "elapsed_sec": elapsed,
                                 "fetched_count": fetched_cnt,
                                 "inserted_count": inserted_cnt,

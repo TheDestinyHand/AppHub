@@ -174,16 +174,26 @@ def jaccard_similarity(text_a: str, text_b: str, *, use_trigrams: bool = False) 
 def cluster_similar_items(items: list[dict[str, Any]], threshold: float = 0.42) -> list[dict[str, Any]]:
     """
     Raggruppa articoli simili sotto una card principale con `related_sources: [...]`.
+    Pre-calcola i token set una sola volta per restare veloce anche su 250+ articoli.
     """
     clusters: list[dict[str, Any]] = []
-    texts: list[str] = []
+    tok_sets: list[set[str]] = []
     for it in items:
         t = f"{it.get('title') or ''} {it.get('summary') or it.get('summary_it') or ''}"
+        sa = set(tokenize(t))
         matched_idx = -1
-        for i, ref_t in enumerate(texts):
-            if jaccard_similarity(t, ref_t) >= threshold:
-                matched_idx = i
-                break
+        if sa:
+            len_a = len(sa)
+            for i, sb in enumerate(tok_sets):
+                if not sb:
+                    continue
+                inter = len(sa & sb)
+                if not inter:
+                    continue
+                union = len_a + len(sb) - inter
+                if (inter / union) >= threshold:
+                    matched_idx = i
+                    break
         if matched_idx >= 0:
             lead = clusters[matched_idx]
             lead.setdefault("related_sources", []).append({
@@ -195,7 +205,7 @@ def cluster_similar_items(items: list[dict[str, Any]], threshold: float = 0.42) 
             copy_it = dict(it)
             copy_it.setdefault("related_sources", [])
             clusters.append(copy_it)
-            texts.append(t)
+            tok_sets.append(sa)
     return clusters
 
 

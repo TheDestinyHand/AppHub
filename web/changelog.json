@@ -1,7 +1,29 @@
 {
-  "version": "1.14.0-beta.1",
+  "version": "1.14.0-beta.2",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.2",
+      "title": "Basica/Esperto, Debug 🔧 & Bottom Sheet",
+      "summary": "Bottom sheet riutilizzabile con drag/Esc, modalità Basica/Esperto, icona Debug diagnostica e conferma scheduler a 3 vie.",
+      "highlights": [
+        {
+          "label": "Modalità Basica / Esperto",
+          "detail": "Nasconde porte e controlli tecnici in Basica; li mostra tutti in Esperto.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Debug 🔧",
+          "detail": "Snapshot porte, RAM, versione e ultime 20 righe di log sicuro.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Scheduler a 3 vie",
+          "detail": "Salta solo la prossima volta, disattiva lo scheduler o annulla.",
+          "route": "#/news"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.1",
       "title": "Versioning semantico, Release Git & Bottom Sheet",

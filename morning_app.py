@@ -1197,6 +1197,25 @@ def _get_algo_upgrade_snapshot() -> dict[str, Any]:
         return _get_algo_upgrade_snapshot_unlocked()
 
 
+def consume_schedule_skip_if_due(cfg: dict[str, Any], cfg_path: Path, today_str: str | None = None) -> bool:
+    """
+    Se `news_upgrade_schedule.skip_next_date` coincide con oggi (YYYY-MM-DD),
+    azzera `skip_next_date = None`, salva `config.json` e ritorna True (salta questo giro).
+    """
+    today = today_str or datetime.now().strftime("%Y-%m-%d")
+    sched = cfg.get("news_upgrade_schedule")
+    if not isinstance(sched, dict):
+        return False
+    if str(sched.get("skip_next_date") or "").strip() == today:
+        sched["skip_next_date"] = None
+        cfg["news_upgrade_schedule"] = sched
+        tmp = cfg_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(cfg_path)
+        return True
+    return False
+
+
 class AppState:
     def __init__(self, config_path: Path):
         self.config_path = config_path
@@ -2194,8 +2213,61 @@ def make_handler(state: AppState):
                 self.wfile.write(raw)
                 return
 
+            if path == "/api/v1/debug/snapshot":
+                import socket as _sock
+                def _port_open(p: int) -> bool:
+                    try:
+                        with _sock.create_connection(("127.0.0.1", p), timeout=0.35):
+                            return True
+                    except Exception:
+                        return False
+                ram_info = os_compat.get_ram_info() if hasattr(os_compat, "get_ram_info") else {}
+                cur_v = version_manager.read_current_version(mc.BASE_DIR, mc.DATA_DIR)
+                log_dir = mc.resolve_path(cfg["paths"]["logs_dir"])
+                uw_log = log_dir / "urgent_worker.log"
+                safe_lines: list[str] = []
+                if uw_log.is_file():
+                    raw_lines = uw_log.read_text(encoding="utf-8", errors="replace").splitlines()[-20:]
+                    for ln in raw_lines:
+                        s = re.sub(r"(?i)(bearer\s+|token[=:\s]+|api[_-]?key[=:\s]+)[^\s,;\"']+", r"\1[REDACTED]", ln)
+                        s = re.sub(r"https?://[a-zA-Z0-9.-]+\.ts\.net[^\s\"']*", "[TS_URL]", s)
+                        safe_lines.append(s[:220])
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "runtime_role": ai_provider.get_runtime_role(),
+                        "env": os_compat.detect_env(),
+                        "version": cur_v["version"],
+                        "display_label": cur_v["display_label"],
+                        "schema_version": cur_v["schema_version"],
+                        "ports": {str(p): _port_open(p) for p in (8765, 8082, 8080, 8081)},
+                        "ram": {
+                            "free_gb": ram_info.get("free_gb"),
+                            "total_gb": ram_info.get("total_gb"),
+                        },
+                        "algo_fetch": {
+                            "status": _algo_fetch_state.get("status"),
+                            "feeds_done": _algo_fetch_state.get("feeds_done"),
+                            "feeds_total": _algo_fetch_state.get("feeds_total"),
+                        },
+                        "algo_upgrade": {
+                            "status": _algo_upgrade_state.get("status"),
+                            "done": _algo_upgrade_state.get("done"),
+                            "total": _algo_upgrade_state.get("total"),
+                            "engine_used": _algo_upgrade_state.get("engine_used"),
+                        },
+                        "log_tail": safe_lines,
+                    },
+                )
+                return
+
             if path == "/api/v1/preferences":
-                self._send_json(HTTPStatus.OK, mc.load_preferences(cfg))
+                pr = mc.load_preferences(cfg)
+                pr.setdefault("ui_mode", "basic")
+                pr.setdefault("debug_mode", False)
+                pr.setdefault("haptics_enabled", False)
+                self._send_json(HTTPStatus.OK, pr)
                 return
 
             if path == "/api/v1/memory":
@@ -2358,6 +2430,7 @@ def make_handler(state: AppState):
                         "limit": sched.get("limit", "all"),
                         "target_engine": str(sched.get("target_engine") or "auto"),
                         "last_run_date": sched.get("last_run_date"),
+                        "skip_next_date": sched.get("skip_next_date"),
                     },
                 )
                 return
@@ -5285,6 +5358,12 @@ def make_handler(state: AppState):
                             cur["limit"] = "all"
                 if "target_engine" in body and str(body["target_engine"]) in ai_provider.VALID_LLM_TARGETS:
                     cur["target_engine"] = str(body["target_engine"])
+                if "skip_next_date" in body:
+                    sv = body["skip_next_date"]
+                    if sv is None or str(sv).strip() == "":
+                        cur["skip_next_date"] = None
+                    elif re.match(r"^\d{4}-\d{2}-\d{2}$", str(sv).strip()):
+                        cur["skip_next_date"] = str(sv).strip()
                 cfg["news_upgrade_schedule"] = cur
                 cfg_path = state.config_path
                 if cfg_path.exists():
@@ -5815,9 +5894,14 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
                 return
             prefs = mc.load_preferences(cfg)
-            for k in ("min_score", "boost_topics", "mute_topics", "disabled_feeds", "force_audit", "module_overrides"):
+            for k in ("min_score", "boost_topics", "mute_topics", "disabled_feeds", "force_audit", "module_overrides", "ui_mode", "debug_mode", "haptics_enabled"):
                 if k in body:
-                    prefs[k] = body[k]
+                    if k == "ui_mode":
+                        prefs[k] = "expert" if str(body[k]).lower() == "expert" else "basic"
+                    elif k in ("debug_mode", "haptics_enabled"):
+                        prefs[k] = bool(body[k])
+                    else:
+                        prefs[k] = body[k]
             mc.save_preferences(cfg, prefs)
             self._send_json(HTTPStatus.OK, prefs)
 

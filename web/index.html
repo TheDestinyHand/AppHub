@@ -7,6 +7,7 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>AppHub</title>
+  <script src="/platform.js"></script>
   <script src="/appearance.js"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
@@ -33,6 +34,7 @@
         <span id="instanceStatusBadge" class="badge" style="font-size:10px;padding:2px 7px;letter-spacing:.03em;">…</span>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
+        <button id="debugWrenchBtn" class="btn sm ghost hidden" style="padding:4px 7px;display:inline-flex;align-items:center;" title="Diagnostica Debug" aria-label="Diagnostica Debug">🔧</button>
         <button id="openGlobalSearchBtn" class="btn sm ghost" style="padding:4px 8px;display:inline-flex;align-items:center;" title="Cerca ovunque (Ctrl+K)" aria-label="Cerca ovunque">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         </button>

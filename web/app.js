@@ -1196,6 +1196,24 @@
         <div id="gsNewsFbStatsBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Qualità sintesi: caricamento…</div>
       </div>
       <div class="panel">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Esperienza &amp; Diagnostica</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;">
+          <span><strong>Modalità interfaccia</strong></span>
+          <select id="gsUiMode" style="width:auto;min-width:130px;">
+            <option value="basic">Basica</option>
+            <option value="expert">Esperto</option>
+          </select>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;">
+          <input type="checkbox" id="gsDebugMode" />
+          Modalità Debug (icona 🔧 in header)
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;">
+          <input type="checkbox" id="gsHaptics" />
+          Feedback tattile (mobile)
+        </label>
+      </div>
+      <div class="panel">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Versione &amp; Aggiornamenti</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
@@ -1561,6 +1579,22 @@
       if ($("gsAiWhisper")) $("gsAiWhisper").value = aic.whisper_enabled === true ? "true" : (aic.whisper_enabled === false ? "false" : "auto");
       updateDerivedBadge();
       if ($("gsAiTarget")) $("gsAiTarget").value = aic.preferred_llm_target || "auto";
+      api(`/api/v1/preferences?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then((pr) => {
+        if ($("gsUiMode")) $("gsUiMode").value = pr.ui_mode === "expert" ? "expert" : "basic";
+        if ($("gsDebugMode")) $("gsDebugMode").checked = Boolean(pr.debug_mode);
+        if ($("gsHaptics")) $("gsHaptics").checked = Boolean(pr.haptics_enabled);
+      }).catch(() => {});
+      const _saveUxPref = async () => {
+        const ui_mode = ($("gsUiMode") && $("gsUiMode").value) || "basic";
+        const debug_mode = Boolean($("gsDebugMode") && $("gsDebugMode").checked);
+        const haptics_enabled = Boolean($("gsHaptics") && $("gsHaptics").checked);
+        _applyUxPrefs({ ui_mode, debug_mode, haptics_enabled });
+        await api("/api/v1/preferences", { method: "PATCH", body: JSON.stringify({ ui_mode, debug_mode, haptics_enabled }) }).catch(() => {});
+        toast("Preferenze salvate");
+      };
+      if ($("gsUiMode")) $("gsUiMode").addEventListener("change", _saveUxPref);
+      if ($("gsDebugMode")) $("gsDebugMode").addEventListener("change", _saveUxPref);
+      if ($("gsHaptics")) $("gsHaptics").addEventListener("change", _saveUxPref);
       const _loadReleasesUI = async (force = false) => {
         const ch = ($("gsVerChannel") && $("gsVerChannel").value) || "stable";
         if ($("gsVerStatus")) $("gsVerStatus").textContent = force ? "Controllo su GitHub…" : "Caricamento cache…";
@@ -4298,6 +4332,119 @@
       }
     } catch (_) {}
   }
+  // AppHubSheet riutilizzabile (Bottom Sheet mobile / Drawer desktop)
+  let _activeSheetCleanup = null;
+  function _closeAppHubSheet() {
+    if (_activeSheetCleanup) {
+      const fn = _activeSheetCleanup;
+      _activeSheetCleanup = null;
+      fn();
+    }
+  }
+  window.AppHubSheet = {
+    close: _closeAppHubSheet,
+    open({ title = "", subtitle = "", contentHtml = "", actions = [], onClose = null, dismissible = true } = {}) {
+      _closeAppHubSheet();
+      const bd = document.createElement("div");
+      bd.className = "ah-sheet-backdrop";
+      const sheet = document.createElement("div");
+      sheet.className = "ah-sheet";
+      sheet.setAttribute("role", "dialog");
+      sheet.innerHTML = `
+        <div class="ah-sheet-handle"></div>
+        ${title ? `<div style="font-size:15px;font-weight:700;">${esc(title)}</div>` : ""}
+        ${subtitle ? `<div class="muted" style="font-size:12px;margin-top:2px;">${esc(subtitle)}</div>` : ""}
+        <div class="ah-sheet-body" style="margin-top:10px;">${contentHtml}</div>
+        <div class="ah-sheet-actions" style="display:grid;gap:6px;margin-top:12px;"></div>`;
+      const actBox = sheet.querySelector(".ah-sheet-actions");
+      actions.forEach((a) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = a.className || "btn sm";
+        btn.textContent = a.label || "OK";
+        btn.addEventListener("click", () => { if (a.onClick) a.onClick(); });
+        actBox.appendChild(btn);
+      });
+      bd.appendChild(sheet);
+      document.body.appendChild(bd);
+      requestAnimationFrame(() => bd.classList.add("open"));
+
+      let unregEsc = () => {};
+      const cleanup = () => {
+        unregEsc();
+        bd.classList.remove("open");
+        setTimeout(() => bd.remove(), 180);
+        if (typeof onClose === "function") onClose();
+      };
+      _activeSheetCleanup = cleanup;
+      if (dismissible) {
+        bd.addEventListener("click", (e) => { if (e.target === bd) _closeAppHubSheet(); });
+        if (window.AppHubPlatform) unregEsc = window.AppHubPlatform.registerEscapeHandler(_closeAppHubSheet);
+        let sy = 0;
+        sheet.addEventListener("touchstart", (e) => { sy = e.touches[0].clientY; }, { passive: true });
+        sheet.addEventListener("touchmove", (e) => {
+          const dy = e.touches[0].clientY - sy;
+          if (dy > 0 && sheet.scrollTop <= 0) sheet.style.transform = `translateY(${dy}px)`;
+        }, { passive: true });
+        sheet.addEventListener("touchend", (e) => {
+          const dy = (e.changedTouches[0] ? e.changedTouches[0].clientY : sy) - sy;
+          sheet.style.transform = "";
+          if (dy > 90 && sheet.scrollTop <= 0) _closeAppHubSheet();
+        }, { passive: true });
+      }
+    },
+  };
+
+  function _applyUxPrefs(pr) {
+    const mode = pr && pr.ui_mode === "expert" ? "expert" : "basic";
+    document.body.classList.toggle("ui-basic", mode === "basic");
+    document.body.classList.toggle("ui-expert", mode === "expert");
+    const wb = $("debugWrenchBtn");
+    if (wb) wb.classList.toggle("hidden", !(pr && pr.debug_mode));
+    try { localStorage.setItem("apphub_haptics", (pr && pr.haptics_enabled) ? "1" : "0"); } catch (_) {}
+  }
+  api(`/api/v1/preferences?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then(_applyUxPrefs).catch(() => _applyUxPrefs({ ui_mode: "basic", debug_mode: false }));
+
+  const _dbgBtn = $("debugWrenchBtn");
+  if (_dbgBtn) {
+    _dbgBtn.addEventListener("click", async () => {
+      window.AppHubSheet.open({
+        title: "Diagnostica Debug",
+        subtitle: "Caricamento snapshot in corso…",
+        contentHtml: `<div class="muted" style="font-size:12px;">Interrogo /api/v1/debug/snapshot…</div>`,
+        actions: [{ label: "Chiudi", className: "btn sm ghost block", onClick: () => window.AppHubSheet.close() }],
+      });
+      try {
+        const snap = await api(`/api/v1/debug/snapshot?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
+        const portsHtml = Object.entries(snap.ports || {}).map(([p, ok]) => `<span class="badge ${ok ? "ok" : ""}" style="margin-right:4px;">:${p} ${ok ? "ON" : "OFF"}</span>`).join("");
+        const logsHtml = (snap.log_tail || []).length
+          ? `<pre style="margin:6px 0 0;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:10.5px;max-height:180px;overflow:auto;white-space:pre-wrap;">${esc((snap.log_tail || []).join("\n"))}</pre>`
+          : `<div class="muted" style="font-size:11.5px;margin-top:6px;">Nessuna riga recente in urgent_worker.log.</div>`;
+        window.AppHubSheet.open({
+          title: "Diagnostica Debug",
+          subtitle: `${snap.display_label || snap.version} · ${snap.runtime_role} · Schema ${snap.schema_version}`,
+          contentHtml: `
+            <div style="font-size:12px;margin-bottom:6px;"><strong>RAM:</strong> ${snap.ram && snap.ram.free_gb != null ? `${snap.ram.free_gb} / ${snap.ram.total_gb} GB` : "n/d"}</div>
+            <div style="margin-bottom:6px;">${portsHtml}</div>
+            <div style="font-size:11.5px;" class="muted">Fetch algo: ${esc(snap.algo_fetch && snap.algo_fetch.status || "idle")} · Upgrade LLM: ${esc(snap.algo_upgrade && snap.algo_upgrade.status || "idle")}</div>
+            ${logsHtml}`,
+          actions: [
+            { label: "Copia snapshot", className: "btn sm primary block", onClick: () => { navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(snap, null, 2)); toast("Snapshot copiato"); } },
+            { label: "Ricarica app (no cache)", className: "btn sm block", onClick: () => { location.reload(); } },
+            { label: "Apri Impostazioni → Versione", className: "btn sm ghost block", onClick: () => { window.AppHubSheet.close(); openGlobalSettings(); } },
+          ],
+        });
+      } catch (err) {
+        window.AppHubSheet.open({
+          title: "Diagnostica Debug",
+          subtitle: "Errore snapshot",
+          contentHtml: `<div style="font-size:12px;">${esc(err.message || String(err))}</div>`,
+          actions: [{ label: "Chiudi", className: "btn sm ghost block", onClick: () => window.AppHubSheet.close() }],
+        });
+      }
+    });
+  }
+
   setTimeout(_checkUpdatesOnStartup, 4000);
 
   setInterval(_renderActiveJobBanner, 1000);
@@ -4517,6 +4664,7 @@
               <input type="checkbox" id="mSchedEn" ${sc.enabled ? "checked" : ""} /> Attiva ogni giorno alle
               <input type="time" id="mSchedTime" value="${esc(sc.time || "08:30")}" style="width:auto;" />
             </label>
+            ${sc.skip_next_date ? `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-bottom:6px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;"><span>Prossimo giro saltato (${esc(sc.skip_next_date)})</span><button type="button" class="btn sm ghost" id="mSchedRestore">Ripristina</button></div>` : ""}
             <div style="display:flex;gap:6px;margin-bottom:6px;">
               <input type="text" id="mSchedLim" value="${esc(String(sc.limit ?? "all"))}" placeholder="all o numero" style="flex:1;" />
               <select id="mSchedEng" style="flex:1;">
@@ -4529,6 +4677,53 @@
           </div>
           <button type="button" class="btn ghost block" id="mNewsClose" style="margin-top:8px;">Chiudi</button>
         `);
+        if ($("mSchedRestore")) {
+          $("mSchedRestore").addEventListener("click", async () => {
+            await api("/api/v1/news/upgrade-schedule", { method: "PATCH", body: JSON.stringify({ skip_next_date: null }) }).catch(() => {});
+            toast("Prossimo giro ripristinato");
+            closeModal();
+          });
+        }
+        $("mSchedEn").addEventListener("change", () => {
+          if (sc.enabled && !$("mSchedEn").checked) {
+            const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+            window.AppHubSheet.open({
+              title: "Vuoi davvero fermare lo scheduler?",
+              subtitle: `Attivo ogni giorno alle ${sc.time || "08:30"}`,
+              contentHtml: `<div class="muted" style="font-size:12px;">Puoi saltare solo la prossima esecuzione lasciando attivo lo scheduler per il giorno dopo.</div>`,
+              actions: [
+                {
+                  label: "Salta solo la prossima volta",
+                  className: "btn sm primary block",
+                  onClick: async () => {
+                    await api("/api/v1/news/upgrade-schedule", { method: "PATCH", body: JSON.stringify({ enabled: true, skip_next_date: tomorrow }) });
+                    if ($("mSchedEn")) $("mSchedEn").checked = true;
+                    toast(`Prossimo giro saltato (${tomorrow})`);
+                    window.AppHubSheet.close();
+                  },
+                },
+                {
+                  label: "Disattiva scheduler",
+                  className: "btn sm danger block",
+                  onClick: async () => {
+                    await api("/api/v1/news/upgrade-schedule", { method: "PATCH", body: JSON.stringify({ enabled: false, skip_next_date: null }) });
+                    sc.enabled = false;
+                    toast("Scheduler disattivato");
+                    window.AppHubSheet.close();
+                  },
+                },
+                {
+                  label: "Annulla",
+                  className: "btn sm ghost block",
+                  onClick: () => {
+                    if ($("mSchedEn")) $("mSchedEn").checked = true;
+                    window.AppHubSheet.close();
+                  },
+                },
+              ],
+            });
+          }
+        });
         $("mNewsSources").addEventListener("click", () => { closeModal(); if ($("newsSourcesBtn")) $("newsSourcesBtn").click(); });
         $("mNewsCircle").addEventListener("click", () => { closeModal(); if ($("newsCircleBtn")) $("newsCircleBtn").click(); });
         $("mNewsForce").addEventListener("click", () => { closeModal(); if ($("newsForceBatchBtn")) $("newsForceBatchBtn").click(); });

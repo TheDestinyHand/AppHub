@@ -544,3 +544,49 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* AppHubSheet (Bottom Sheet mobile / Drawer compatto desktop) - solo token CSS */
+body.ui-basic .expert-only { display: none !important; }
+.ah-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg, transparent) 55%, transparent);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.ah-sheet-backdrop.open { opacity: 1; }
+.ah-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: var(--surface, var(--bg-elevated));
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  padding: 12px 16px 20px;
+  transform: translateY(28px);
+  transition: transform 0.2s ease;
+}
+.ah-sheet-backdrop.open .ah-sheet { transform: translateY(0); }
+.ah-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong, var(--line));
+  margin: 0 auto 10px;
+}
+@media (min-width: 900px) {
+  .ah-sheet-backdrop { align-items: center; }
+  .ah-sheet {
+    border-bottom: 1px solid var(--line);
+    border-radius: 12px;
+    max-width: 480px;
+  }
+}

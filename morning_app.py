@@ -1469,16 +1469,27 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/apk/latest":
-                vf = mc.BASE_DIR / "version.json"
-                if vf.is_file():
-                    try:
-                        vdata = json.loads(vf.read_text(encoding="utf-8"))
-                        apk_blk = vdata.get("apk") if isinstance(vdata, dict) else None
-                        if isinstance(apk_blk, dict) and apk_blk.get("download_url"):
-                            self._send_json(HTTPStatus.OK, {"ok": True, "source": "version.json", **apk_blk})
-                            return
-                    except Exception:
-                        pass
+                for vf in (mc.BASE_DIR / "dist" / "apk" / "version.json", mc.BASE_DIR / "version.json"):
+                    if vf.is_file():
+                        try:
+                            vdata = json.loads(vf.read_text(encoding="utf-8"))
+                            apk_blk = vdata.get("apk") if isinstance(vdata, dict) and isinstance(vdata.get("apk"), dict) else (vdata if vf.parent.name == "apk" and isinstance(vdata, dict) else None)
+                            if isinstance(apk_blk, dict) and (apk_blk.get("download_url") or apk_blk.get("version_name")):
+                                self._send_json(
+                                    HTTPStatus.OK,
+                                    {
+                                        "ok": True,
+                                        "source": str(vf.relative_to(mc.BASE_DIR)).replace("\\", "/"),
+                                        "version_code": int(apk_blk.get("version_code") or 0),
+                                        "version_name": str(apk_blk.get("version_name") or ""),
+                                        "download_url": str(apk_blk.get("download_url") or ""),
+                                        "sha256": str(apk_blk.get("sha256") or ""),
+                                        "notes": str(apk_blk.get("notes") or ""),
+                                    },
+                                )
+                                return
+                        except Exception:
+                            pass
                 # Fallback: GitHub Releases API latest
                 headers = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub/1.0"}
                 tok_file = mc.DATA_DIR / "plugins" / "github_token.txt"

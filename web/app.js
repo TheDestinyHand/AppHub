@@ -3745,6 +3745,9 @@
     document.querySelectorAll("#newsTabs .chip-tab").forEach((t) => t.classList.toggle("active", t.dataset.newsFilter === filter));
     try {
       const res = await api(`/api/v1/news?filter=${encodeURIComponent(filter)}&_t=${Date.now()}`, { cache: "no-store" });
+      if (filter === "unread" && (!res.items || !res.items.length) && Number(res.total_count || 0) > 0) {
+        return loadNews("all", restoreScroll);
+      }
       const pendCnt = Number(res.pending_count || 0);
       const pendTxt = pendCnt ? ` · ${pendCnt} in attesa di sintesi` : "";
       $("newsCounter").textContent = `${res.seen_count}/${res.total_count} viste (${res.week_id})${pendTxt}`;

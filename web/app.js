@@ -3946,22 +3946,110 @@
 
   const newsFetchAlgoBtn = $("newsFetchAlgoBtn");
   if (newsFetchAlgoBtn) {
-    newsFetchAlgoBtn.addEventListener("click", async () => {
-      newsFetchAlgoBtn.disabled = true;
-      newsFetchAlgoBtn.textContent = "Scarico (Algo)…";
+    let _algoPollTimer = null;
+    let _algoTickTimer = null;
+    let _algoLocalStartMs = 0;
+    let _algoLastSnap = null;
+    const _stopAlgoTimers = () => {
+      if (_algoPollTimer) { clearInterval(_algoPollTimer); _algoPollTimer = null; }
+      if (_algoTickTimer) { clearInterval(_algoTickTimer); _algoTickTimer = null; }
+    };
+    const _setAlgoBanner = (html, isErr = false) => {
+      const b = $("newsAlgoBanner");
+      if (!b) return;
+      b.classList.remove("hidden");
+      b.style.borderLeftColor = isErr ? "#D52B1E" : "var(--accent, #D52B1E)";
+      b.innerHTML = html;
+    };
+    const _renderAlgoRunning = (snap) => {
+      const elapsed = snap && typeof snap.elapsed_sec === "number"
+        ? Math.max(snap.elapsed_sec, _algoLocalStartMs ? Math.floor((Date.now() - _algoLocalStartMs) / 1000) : 0)
+        : (_algoLocalStartMs ? Math.floor((Date.now() - _algoLocalStartMs) / 1000) : 0);
+      const ft = (snap && snap.feeds_total) || 0;
+      const fd = (snap && snap.feeds_done) || 0;
+      const src = (snap && snap.current_source) ? ` (${esc(snap.current_source)})` : "";
+      const ins = (snap && snap.inserted_count) || 0;
+      const progressTxt = ft > 0 ? `Feed ${fd}/${ft}${src}` : ((snap && snap.last_message) ? esc(snap.last_message) : "Avvio…");
+      const pct = ft > 0 ? Math.min(100, Math.round((fd / ft) * 100)) : 5;
+      _setAlgoBanner(
+        `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">` +
+        `<span><strong>⏳ ${progressTxt}</strong> · +${ins} nuove</span>` +
+        `<span class="muted">${_fmtMMSS(elapsed)}</span>` +
+        `</div>` +
+        `<div style="height:3px;background:var(--border,#2a2a2a);border-radius:2px;margin-top:6px;overflow:hidden;">` +
+        `<div style="height:100%;width:${pct}%;background:var(--accent,#D52B1E);transition:width .25s ease;"></div>` +
+        `</div>`,
+        false
+      );
+    };
+    const _pollAlgoStatus = async () => {
       try {
-        const r = await api("/api/v1/news/fetch-algo", { method: "POST", body: "{}", timeoutMs: 60000 });
-        if (r.ok) {
-          toast(`Algoritmo: ${r.inserted || 0} nuove (${r.total_week || 0} totali)`);
-          await loadNews(state.newsFilter);
-        } else {
-          toast(r.error || "Errore fetch algoritmo");
+        const st = await api(`/api/v1/news/fetch-algo/status?_t=${Date.now()}`, { cache: "no-store", timeoutMs: 8000 });
+        _algoLastSnap = st;
+        if (st.status === "running") {
+          _renderAlgoRunning(st);
+          return;
         }
-      } catch (err) {
-        toast(`Errore fetch algoritmo: ${err.message}`);
-      } finally {
+        _stopAlgoTimers();
         newsFetchAlgoBtn.disabled = false;
         newsFetchAlgoBtn.textContent = "↓ Scarica (Algoritmo)";
+        if (st.status === "done") {
+          const tStr = _fmtMMSS(st.elapsed_sec || 0);
+          const fetched = st.fetched_count || 0;
+          const ins = st.inserted_count || 0;
+          const errs = Array.isArray(st.errors) ? st.errors : [];
+          const errNote = errs.length ? ` · <span class="muted">${errs.length} feed non raggiungibili</span>` : "";
+          _setAlgoBanner(`✓ Completato in ${tStr} · ${fetched} analizzate, +${ins} nuove${errNote}`, false);
+          toast(`Algoritmo: +${ins} nuove in ${tStr}`);
+          await loadNews(state.newsFilter);
+        } else if (st.status === "error") {
+          const msg = st.last_message || (Array.isArray(st.errors) && st.errors[0]) || "Errore sconosciuto";
+          _setAlgoBanner(`✕ Errore: ${esc(msg)}`, true);
+          toast(`Errore fetch algoritmo: ${msg}`);
+        }
+      } catch (err) {
+        _stopAlgoTimers();
+        newsFetchAlgoBtn.disabled = false;
+        newsFetchAlgoBtn.textContent = "↓ Scarica (Algoritmo)";
+        _setAlgoBanner(`✕ Errore controllo stato: ${esc(err.message || String(err))}`, true);
+      }
+    };
+    const _startAlgoPolling = () => {
+      _stopAlgoTimers();
+      _algoTickTimer = setInterval(() => _renderAlgoRunning(_algoLastSnap), 1000);
+      _algoPollTimer = setInterval(_pollAlgoStatus, 1000);
+    };
+    newsFetchAlgoBtn.addEventListener("click", async () => {
+      _stopAlgoTimers();
+      _algoLocalStartMs = Date.now();
+      _algoLastSnap = null;
+      newsFetchAlgoBtn.disabled = true;
+      newsFetchAlgoBtn.textContent = "⏳ Avvio...";
+      _setAlgoBanner(`<span><strong>⏳ Avvio...</strong> preparazione scansione feed algoritmica</span>`, false);
+      try {
+        const res = await fetch("/api/v1/news/fetch-algo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-MorningAI-CSRF": "1" },
+          body: "{}",
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 202 || res.status === 409) {
+          _algoLastSnap = data.progress || null;
+          _renderAlgoRunning(_algoLastSnap);
+          _startAlgoPolling();
+          return;
+        }
+        newsFetchAlgoBtn.disabled = false;
+        newsFetchAlgoBtn.textContent = "↓ Scarica (Algoritmo)";
+        const msg = data.error || data.last_message || `HTTP ${res.status}`;
+        _setAlgoBanner(`✕ Errore avvio: ${esc(msg)}`, true);
+        toast(`Errore fetch algoritmo: ${msg}`);
+      } catch (err) {
+        newsFetchAlgoBtn.disabled = false;
+        newsFetchAlgoBtn.textContent = "↓ Scarica (Algoritmo)";
+        _setAlgoBanner(`✕ Errore rete: ${esc(err.message || String(err))}`, true);
+        toast(`Errore fetch algoritmo: ${err.message}`);
       }
     });
   }

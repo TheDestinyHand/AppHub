@@ -26,6 +26,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import traceback
 import urllib.parse
@@ -1112,6 +1113,37 @@ def _record_sync_event(conn, event_id: str, kind: str) -> bool:
         (event_id, kind, mc.utc_now_iso()),
     )
     return cur.rowcount > 0
+
+
+_algo_fetch_lock = threading.Lock()
+_algo_fetch_state: dict[str, Any] = {
+    "status": "idle",
+    "started_at": "",
+    "started_mono": None,
+    "elapsed_sec": 0,
+    "feeds_total": 0,
+    "feeds_done": 0,
+    "current_source": "",
+    "fetched_count": 0,
+    "inserted_count": 0,
+    "skipped_count": 0,
+    "errors": [],
+    "last_message": "",
+    "finished_at": "",
+}
+
+
+def _get_algo_fetch_snapshot_unlocked() -> dict[str, Any]:
+    snap = {k: v for k, v in _algo_fetch_state.items() if k != "started_mono"}
+    if snap.get("status") == "running" and _algo_fetch_state.get("started_mono") is not None:
+        snap["elapsed_sec"] = max(0, int(time.monotonic() - _algo_fetch_state["started_mono"]))
+    snap["ok"] = snap.get("status") != "error"
+    return snap
+
+
+def _get_algo_fetch_snapshot() -> dict[str, Any]:
+    with _algo_fetch_lock:
+        return _get_algo_fetch_snapshot_unlocked()
 
 
 class AppState:
@@ -2210,6 +2242,10 @@ def make_handler(state: AppState):
                         "max_llm_summaries_per_day": int(nb.get("max_llm_summaries_per_day", 8)),
                     },
                 )
+                return
+
+            if path == "/api/v1/news/fetch-algo/status":
+                self._send_json(HTTPStatus.OK, _get_algo_fetch_snapshot())
                 return
 
             if path == "/api/v1/batch/status":
@@ -3360,50 +3396,101 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/news/fetch-algo":
-                from morning_modules import radar as _radar
-                conn = mc.connect_db(cfg)
-                try:
-                    mc.migrate_db(conn)
-                    wid = mc.current_week_id()
-                    before_cnt = int(conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=?", (wid,)).fetchone()["c"])
-                    class _AlgoOnlyCtx:
-                        def __init__(self, c, cf):
-                            self.conn = c
-                            self.cfg = cf
-                            self.prefs = mc.load_preferences(cf)
-                            self.dry_run = False
-                            self.no_news_day = False
-                            self.llm = None
-                            self.exports: dict[str, Any] = {}
-                        def enabled(self, _k: str) -> bool:
-                            return True
-                    # Forza modalità algo_only: nessuna chiamata LLM
-                    orig_alive = _radar.morning_llm._is_url_alive
-                    orig_can_run = mc.can_run_model
-                    _radar.morning_llm._is_url_alive = lambda *a, **kw: False
-                    mc.can_run_model = lambda *a, **kw: (False, "algo_only", 0)
+                with _algo_fetch_lock:
+                    if _algo_fetch_state.get("status") == "running":
+                        snap = _get_algo_fetch_snapshot_unlocked()
+                        self._send_json(HTTPStatus.CONFLICT, {"ok": False, "status": "already_running", "progress": snap})
+                        return
+                    now_ts = time.monotonic()
+                    now_iso = datetime.now(timezone.utc).isoformat()
+                    _algo_fetch_state.clear()
+                    _algo_fetch_state.update({
+                        "status": "running",
+                        "started_at": now_iso,
+                        "started_mono": now_ts,
+                        "elapsed_sec": 0,
+                        "feeds_total": 0,
+                        "feeds_done": 0,
+                        "current_source": "",
+                        "fetched_count": 0,
+                        "inserted_count": 0,
+                        "skipped_count": 0,
+                        "errors": [],
+                        "last_message": "Avvio scansione algoritmica…",
+                        "finished_at": "",
+                    })
+
+                def _algo_worker(worker_cfg: dict[str, Any]) -> None:
+                    from morning_modules import radar as _radar
+                    conn = mc.connect_db(worker_cfg)
                     try:
-                        _ctx = _AlgoOnlyCtx(conn, cfg)
+                        mc.migrate_db(conn)
+                        wid = mc.current_week_id()
+                        before_cnt = int(conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=?", (wid,)).fetchone()["c"])
+
+                        def _prog(**kw: Any) -> None:
+                            with _algo_fetch_lock:
+                                for k, v in kw.items():
+                                    if k in _algo_fetch_state:
+                                        _algo_fetch_state[k] = v
+                                st_m = _algo_fetch_state.get("started_mono")
+                                if st_m is not None:
+                                    _algo_fetch_state["elapsed_sec"] = max(0, int(time.monotonic() - st_m))
+
+                        class _AlgoOnlyCtx:
+                            def __init__(self, c, cf):
+                                self.conn = c
+                                self.cfg = cf
+                                self.prefs = mc.load_preferences(cf)
+                                self.dry_run = False
+                                self.no_news_day = False
+                                self.llm = None
+                                self.algo_only = True
+                                self.progress_cb = _prog
+                                self.exports: dict[str, Any] = {}
+                            def enabled(self, _k: str) -> bool:
+                                return True
+
+                        _ctx = _AlgoOnlyCtx(conn, worker_cfg)
                         _radar.run(_ctx)
+                        conn.commit()
+                        after_cnt = int(conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=?", (wid,)).fetchone()["c"])
+                        fetched_cnt = int(_ctx.exports.get("news_fetched_count") or _ctx.exports.get("news_pool_count") or 0)
+                        inserted_cnt = int(_ctx.exports.get("news_inserted_count") if "news_inserted_count" in _ctx.exports else max(0, after_cnt - before_cnt))
+                        skipped_cnt = int(_ctx.exports.get("news_skipped_count") or 0)
+                        feed_errs = list(_ctx.exports.get("news_feed_errors") or [])
+                        with _algo_fetch_lock:
+                            elapsed = max(0, int(time.monotonic() - (_algo_fetch_state.get("started_mono") or time.monotonic())))
+                            _algo_fetch_state.update({
+                                "status": "done",
+                                "elapsed_sec": elapsed,
+                                "fetched_count": fetched_cnt,
+                                "inserted_count": inserted_cnt,
+                                "skipped_count": skipped_cnt,
+                                "total_week": after_cnt,
+                                "errors": feed_errs[:12],
+                                "current_source": "",
+                                "finished_at": datetime.now(timezone.utc).isoformat(),
+                                "last_message": f"Completato: {fetched_cnt} analizzate, +{inserted_cnt} nuove",
+                            })
+                    except Exception as exc:
+                        with _algo_fetch_lock:
+                            elapsed = max(0, int(time.monotonic() - (_algo_fetch_state.get("started_mono") or time.monotonic())))
+                            errs = list(_algo_fetch_state.get("errors") or [])
+                            errs.append(f"{type(exc).__name__}: {exc}")
+                            _algo_fetch_state.update({
+                                "status": "error",
+                                "elapsed_sec": elapsed,
+                                "errors": errs[:12],
+                                "current_source": "",
+                                "finished_at": datetime.now(timezone.utc).isoformat(),
+                                "last_message": f"Errore: {exc}",
+                            })
                     finally:
-                        _radar.morning_llm._is_url_alive = orig_alive
-                        mc.can_run_model = orig_can_run
-                    after_cnt = int(conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=?", (wid,)).fetchone()["c"])
-                    fetched_cnt = int(_ctx.exports.get("news_pool_count") or after_cnt)
-                    conn.commit()
-                finally:
-                    conn.close()
-                self._send_json(
-                    HTTPStatus.OK,
-                    {
-                        "ok": True,
-                        "mode": "algo_only",
-                        "llm_calls": 0,
-                        "fetched": fetched_cnt,
-                        "inserted": max(0, after_cnt - before_cnt),
-                        "total_week": after_cnt,
-                    },
-                )
+                        conn.close()
+
+                threading.Thread(target=_algo_worker, args=(cfg,), daemon=True, name="algo-fetch-worker").start()
+                self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "running", "progress": _get_algo_fetch_snapshot()})
                 return
 
             if path == "/api/v1/batch/run":

@@ -65,7 +65,7 @@ def _is_noisy_release(title: str, source: str) -> bool:
     return False
 
 
-def _fetch_page_text(url: str, timeout: float = 10.0) -> str:
+def _fetch_page_text(url: str, timeout: float = 3.0) -> str:
     """Fetch del testo leggibile dalla pagina originale con User-Agent realistico e redirect."""
     if not url or not url.startswith(("http://", "https://")):
         return ""
@@ -102,17 +102,21 @@ def _fetch_page_text(url: str, timeout: float = 10.0) -> str:
     return trim_sentence_boundary(body, 4500)
 
 
-def _fetch_feed_entries(url: str, source_name: str, limit: int = 12) -> list[dict[str, str]]:
+def _fetch_feed_entries(url: str, source_name: str, limit: int = 12, timeout: float = 5.0, errors_out: list[str] | None = None) -> list[dict[str, str]]:
     req = urllib.request.Request(url, headers={"User-Agent": "MorningAI/2.0 (local)"})
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             xml_bytes = resp.read()
-    except (urllib.error.URLError, TimeoutError, OSError):
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        if errors_out is not None:
+            errors_out.append(f"{source_name}: {type(exc).__name__}")
         return []
 
     try:
         root = ET.fromstring(xml_bytes)
     except ET.ParseError:
+        if errors_out is not None:
+            errors_out.append(f"{source_name}: ParseError")
         return []
 
     entries: list[dict[str, str]] = []
@@ -257,7 +261,7 @@ def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None, tie
     is_brief = str(tier or "full").lower() == "brief"
     raw_text = clean_html_text(entry.get("summary", ""))
     if len(raw_text) < 220 and not ctx.dry_run:
-        fetched = _fetch_page_text(entry.get("url", ""), timeout=10.0)
+        fetched = _fetch_page_text(entry.get("url", ""), timeout=3.0)
         if len(fetched) > len(raw_text):
             raw_text = fetched
 
@@ -484,7 +488,11 @@ def run(ctx) -> list[dict[str, Any]]:
     borderline_rejects: list[dict[str, Any]] = []
     seen_urls: set[str] = set()
     pool_selected: list[dict[str, Any]] = []
+    progress_cb = getattr(ctx, "progress_cb", None)
+    algo_only = bool(getattr(ctx, "algo_only", False))
+    feed_errors: list[str] = []
 
+    active_feeds: list[tuple[str, str, dict[str, Any], list[str], list[str]]] = []
     for radar_key, mod_key, card_type in (
         ("ai_hw", "radar_ai_hw", "radar_ai_hw"),
         ("dev_build", "radar_dev_build", "radar_dev_build"),
@@ -495,39 +503,73 @@ def run(ctx) -> list[dict[str, Any]]:
         filters = (ctx.cfg.get("filters") or {}).get(radar_key, {})
         boost = list(filters.get("boost") or [])
         mute = list(filters.get("mute") or [])
-
         if ctx.dry_run:
             ctx.exports.setdefault("radar_dry_run_feeds", {})[radar_key] = len(feed_group.get("rss", []))
             continue
-
         for f in feed_group.get("rss", []):
             if not f.get("enabled", True) or f.get("name", "").lower() in disabled_feeds:
                 continue
-            src_items: list[dict[str, Any]] = []
-            for entry in _fetch_feed_entries(f["url"], f["name"], limit=max(1, per_source_limit)):
-                norm_url = entry["url"].strip().lower().rstrip("/")
-                if norm_url in seen_urls:
-                    continue
-                seen_urls.add(norm_url)
-                score, muted = _score_entry(entry, boost, mute, pref_boost, pref_mute)
-                if muted:
-                    continue
-                item = {**entry, "score": score, "topic": radar_key, "card_type": card_type}
-                src_items.append(item)
-                if (min_score - 1.5) <= score < min_score:
-                    borderline_rejects.append(item)
+            active_feeds.append((radar_key, card_type, f, boost, mute))
 
-            src_items.sort(key=lambda x: x["score"], reverse=True)
-            for idx, it in enumerate(src_items[:per_source_limit]):
-                it["summary_tier"] = "full" if idx < full_per_source else "brief"
-                pool_selected.append(it)
+    feeds_total = len(active_feeds)
+    feeds_done = 0
+    if progress_cb:
+        progress_cb(
+            feeds_total=feeds_total,
+            feeds_done=0,
+            current_source="",
+            fetched_count=0,
+            last_message=f"Avvio scansione di {feeds_total} feed…" if feeds_total else "Nessun feed attivo",
+        )
+
+    for radar_key, card_type, f, boost, mute in active_feeds:
+        fname = str(f.get("name") or f.get("url") or "feed")
+        if progress_cb:
+            progress_cb(
+                feeds_total=feeds_total,
+                feeds_done=feeds_done,
+                current_source=fname,
+                fetched_count=len(pool_selected),
+                last_message=f"Scarico {fname}…",
+            )
+        src_items: list[dict[str, Any]] = []
+        feed_errs_local: list[str] = []
+        for entry in _fetch_feed_entries(f["url"], fname, limit=max(1, per_source_limit), timeout=5.0, errors_out=feed_errs_local):
+            norm_url = entry["url"].strip().lower().rstrip("/")
+            if norm_url in seen_urls:
+                continue
+            seen_urls.add(norm_url)
+            score, muted = _score_entry(entry, boost, mute, pref_boost, pref_mute)
+            if muted:
+                continue
+            item = {**entry, "score": score, "topic": radar_key, "card_type": card_type}
+            src_items.append(item)
+            if (min_score - 1.5) <= score < min_score:
+                borderline_rejects.append(item)
+        if feed_errs_local:
+            feed_errors.extend(feed_errs_local)
+
+        src_items.sort(key=lambda x: x["score"], reverse=True)
+        for idx, it in enumerate(src_items[:per_source_limit]):
+            it["summary_tier"] = "full" if idx < full_per_source else "brief"
+            pool_selected.append(it)
+        feeds_done += 1
+        if progress_cb:
+            progress_cb(
+                feeds_total=feeds_total,
+                feeds_done=feeds_done,
+                current_source=fname,
+                fetched_count=len(pool_selected),
+                errors=feed_errors[:12],
+                last_message=f"Feed {feeds_done}/{feeds_total}: {fname} ({len(src_items)} articoli)",
+            )
 
     pool_selected.sort(key=lambda x: (0 if x.get("summary_tier") == "full" else 1, -x["score"]))
 
     # Sceglie un unico motore LLM: mimo (se Ollama acceso) -> Qwen4 (se deep_ok)
     llm_profile: str | None = None
     max_new_llm_per_run = 0
-    if not ctx.dry_run:
+    if not ctx.dry_run and not algo_only:
         f_url = ctx.cfg["models"]["fast"].get("base_url", "http://127.0.0.1:11434").rstrip("/")
         if morning_llm._is_url_alive(f"{f_url}/api/tags", timeout=1.5):
             llm_profile = "fast"
@@ -540,6 +582,8 @@ def run(ctx) -> list[dict[str, Any]]:
 
     llm_calls_done = 0
     topic_card_counts: dict[str, int] = {}
+    inserted_new = 0
+    skipped_existing = 0
 
     for c in pool_selected:
         nid = mc.stable_item_id("news", c["url"])
@@ -551,6 +595,10 @@ def run(ctx) -> list[dict[str, Any]]:
             """,
             (nid,),
         ).fetchone()
+        if existing:
+            skipped_existing += 1
+        else:
+            inserted_new += 1
 
         tier = str(c.get("summary_tier") or "full")
         # Passaggio 1 (SEMPRE): calcola riassunto estrattivo + Pro/Contro/Fattibilità algoritmici
@@ -648,6 +696,13 @@ def run(ctx) -> list[dict[str, Any]]:
             ),
         )
         ctx.conn.commit()
+        if progress_cb:
+            progress_cb(
+                inserted_count=inserted_new,
+                skipped_count=skipped_existing,
+                fetched_count=len(pool_selected),
+                last_message=f"Analizzate {inserted_new + skipped_existing}/{len(pool_selected)} (+{inserted_new} nuove)",
+            )
 
         cnt = topic_card_counts.get(c["topic"], 0)
         if sum_status == "ready" and c["score"] >= min_score and cnt < max_cards_per_topic:
@@ -684,6 +739,10 @@ def run(ctx) -> list[dict[str, Any]]:
     pend_cnt = ctx.conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=? AND summary_status='pending'", (week_id,)).fetchone()["c"]
     ctx.exports["news_pool_count"] = int(ready_cnt)
     ctx.exports["news_pending_count"] = int(pend_cnt)
+    ctx.exports["news_fetched_count"] = len(pool_selected)
+    ctx.exports["news_inserted_count"] = inserted_new
+    ctx.exports["news_skipped_count"] = skipped_existing
+    ctx.exports["news_feed_errors"] = feed_errors[:12]
     ctx.exports["news_week_id"] = week_id
     ctx.exports["news_llm_profile_used"] = llm_profile or "none"
 

@@ -1825,6 +1825,45 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, {"date": today, "stale": is_stale, "menus": menus, "progress": checks, "live_energy": live_energy})
                 return
 
+            if path == "/api/v1/jobs/active":
+                conn = mc.connect_db(cfg)
+                active_out: list[dict[str, Any]] = []
+                now_utc = datetime.now(timezone.utc)
+                try:
+                    rows = conn.execute(
+                        "SELECT id, lane, profile, job_type, payload_json, started_at, created_at FROM jobs WHERE status='running' ORDER BY started_at ASC"
+                    ).fetchall()
+                    for r in rows:
+                        st_iso = str(r["started_at"] or r["created_at"] or "")
+                        elapsed = 0
+                        if st_iso:
+                            try:
+                                dt = datetime.fromisoformat(st_iso.replace("Z", "+00:00"))
+                                if dt.tzinfo is None:
+                                    dt = dt.replace(tzinfo=timezone.utc)
+                                elapsed = max(0, int((now_utc - dt).total_seconds()))
+                            except Exception:
+                                elapsed = 0
+                        pl = {}
+                        try:
+                            pl = json.loads(r["payload_json"] or "{}")
+                        except Exception:
+                            pl = {}
+                        lbl = str(r["job_type"] or "llm_job").replace("_", " ").capitalize()
+                        active_out.append({
+                            "id": r["id"],
+                            "kind": str(r["job_type"] or ""),
+                            "profile": str(r["profile"] or ""),
+                            "target_id": str(pl.get("news_id") or pl.get("card_id") or ""),
+                            "label": lbl,
+                            "started_at": st_iso,
+                            "elapsed_sec": elapsed,
+                        })
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, {"ok": True, "active_jobs": active_out})
+                return
+
             if path.startswith("/api/v1/jobs/"):
                 raw_id = path.split("/")[-1]
                 if not raw_id.isdigit():
@@ -3318,6 +3357,53 @@ def make_handler(state: AppState):
                 finally:
                     conn.close()
                 self._send_json(HTTPStatus.OK, {"ok": True, "imported": imported})
+                return
+
+            if path == "/api/v1/news/fetch-algo":
+                from morning_modules import radar as _radar
+                conn = mc.connect_db(cfg)
+                try:
+                    mc.migrate_db(conn)
+                    wid = mc.current_week_id()
+                    before_cnt = int(conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=?", (wid,)).fetchone()["c"])
+                    class _AlgoOnlyCtx:
+                        def __init__(self, c, cf):
+                            self.conn = c
+                            self.cfg = cf
+                            self.prefs = mc.load_preferences(cf)
+                            self.dry_run = False
+                            self.no_news_day = False
+                            self.llm = None
+                            self.exports: dict[str, Any] = {}
+                        def enabled(self, _k: str) -> bool:
+                            return True
+                    # Forza modalità algo_only: nessuna chiamata LLM
+                    orig_alive = _radar.morning_llm._is_url_alive
+                    orig_can_run = mc.can_run_model
+                    _radar.morning_llm._is_url_alive = lambda *a, **kw: False
+                    mc.can_run_model = lambda *a, **kw: (False, "algo_only", 0)
+                    try:
+                        _ctx = _AlgoOnlyCtx(conn, cfg)
+                        _radar.run(_ctx)
+                    finally:
+                        _radar.morning_llm._is_url_alive = orig_alive
+                        mc.can_run_model = orig_can_run
+                    after_cnt = int(conn.execute("SELECT COUNT(*) AS c FROM news_items WHERE week_id=?", (wid,)).fetchone()["c"])
+                    fetched_cnt = int(_ctx.exports.get("news_pool_count") or after_cnt)
+                    conn.commit()
+                finally:
+                    conn.close()
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "mode": "algo_only",
+                        "llm_calls": 0,
+                        "fetched": fetched_cnt,
+                        "inserted": max(0, after_cnt - before_cnt),
+                        "total_week": after_cnt,
+                    },
+                )
                 return
 
             if path == "/api/v1/batch/run":

@@ -43,6 +43,9 @@
       </div>
     </header>
 
+    <div id="activeJobBanner" class="hidden" style="background:var(--accent-soft,rgba(213,43,30,0.16));border-bottom:1px solid var(--accent,#D52B1E);padding:5px 12px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums;">
+      <span id="activeJobText">⚙ Elaborazione LLM in corso · 0:00</span>
+    </div>
     <main id="shellMain">
       <!-- Vista 0a: HOME compatta (Meteo+Outfit · Griglia 4+4 · Notizie scroll) -->
       <section id="view-oggi" class="view active">
@@ -88,6 +91,7 @@
             <h3 style="margin:0;">Notizie</h3>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <button id="newsViewModeToggle" type="button" class="btn sm ghost" title="Alterna vista Algoritmo / LLM">LLM</button>
+              <button id="newsFetchAlgoBtn" type="button" class="btn sm" title="Scarica e analizza via Algoritmo (zero LLM)">↓ Scarica (Algoritmo)</button>
               <button id="newsForceBatchBtn" type="button" class="btn sm ghost" title="Forza raccolta e sintesi notizie">↻ Forza notizie</button>
               <button id="newsSourcesBtn" type="button" class="btn sm primary">+ Aggiungi fonti</button>
               <button id="newsCircleBtn" type="button" class="btn sm ghost">Cerchia</button>

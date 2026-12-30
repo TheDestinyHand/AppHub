@@ -1005,6 +1005,14 @@
     state.activeSubApp = { id: "_impostazioni", cleanup: null, hostedNodes: [] };
     box.innerHTML = `
       <div class="panel">
+        <h3>Aggiornamento APK</h3>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" id="gsCheckApkBtn" class="btn sm primary">Controlla aggiornamento APK</button>
+          <span id="gsApkOut" class="muted" style="font-size:12px;"></span>
+        </div>
+        <div id="gsApkLinkWrap" style="margin-top:6px;"></div>
+      </div>
+      <div class="panel">
         <h3>Aspetto</h3>
         <div class="muted" style="font-size:11.5px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;">Stile grafico</div>
         <div class="mai-style-grid" id="gsStyleGrid">
@@ -1135,14 +1143,6 @@
           </select>
         </div>
         <div id="gsVisionBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Verifica Vision…</div>
-      </div>
-      <div class="panel">
-        <h3>Aggiornamento APK</h3>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button type="button" id="gsCheckApkBtn" class="btn sm primary">Controlla aggiornamento APK</button>
-          <span id="gsApkOut" class="muted" style="font-size:12px;"></span>
-        </div>
-        <div id="gsApkLinkWrap" style="margin-top:6px;"></div>
       </div>
       <div class="panel">
         <h3>Cataloghi &amp; Novità</h3>
@@ -3908,6 +3908,62 @@
     } catch (e) {
       $("newsList").textContent = e.message;
     }
+  }
+
+  const _fmtMMSS = (sec) => {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  let _activeJobList = [];
+  let _activeJobSyncAt = 0;
+  function _renderActiveJobBanner() {
+    const el = $("activeJobBanner");
+    const tx = $("activeJobText");
+    if (!el || !tx) return;
+    if (!_activeJobList.length) {
+      el.classList.add("hidden");
+      return;
+    }
+    const j = _activeJobList[0];
+    const extra = Math.max(0, Math.floor((Date.now() - _activeJobSyncAt) / 1000));
+    const totalSec = (Number(j.elapsed_sec) || 0) + extra;
+    tx.textContent = `⚙ ${j.label || "Elaborazione LLM"} in corso · ${_fmtMMSS(totalSec)}${_activeJobList.length > 1 ? ` (+${_activeJobList.length - 1})` : ""}`;
+    el.classList.remove("hidden");
+  }
+  async function _pollActiveJobs() {
+    try {
+      const r = await api(`/api/v1/jobs/active?_t=${Date.now()}`, { cache: "no-store", timeoutMs: 3000 });
+      _activeJobList = Array.isArray(r.active_jobs) ? r.active_jobs : [];
+      _activeJobSyncAt = Date.now();
+    } catch (_) {
+      _activeJobList = [];
+    }
+    _renderActiveJobBanner();
+  }
+  setInterval(_renderActiveJobBanner, 1000);
+  setInterval(_pollActiveJobs, 5000);
+  _pollActiveJobs();
+
+  const newsFetchAlgoBtn = $("newsFetchAlgoBtn");
+  if (newsFetchAlgoBtn) {
+    newsFetchAlgoBtn.addEventListener("click", async () => {
+      newsFetchAlgoBtn.disabled = true;
+      newsFetchAlgoBtn.textContent = "Scarico (Algo)…";
+      try {
+        const r = await api("/api/v1/news/fetch-algo", { method: "POST", body: "{}", timeoutMs: 60000 });
+        if (r.ok) {
+          toast(`Algoritmo: ${r.inserted || 0} nuove (${r.total_week || 0} totali)`);
+          await loadNews(state.newsFilter);
+        } else {
+          toast(r.error || "Errore fetch algoritmo");
+        }
+      } catch (err) {
+        toast(`Errore fetch algoritmo: ${err.message}`);
+      } finally {
+        newsFetchAlgoBtn.disabled = false;
+        newsFetchAlgoBtn.textContent = "↓ Scarica (Algoritmo)";
+      }
+    });
   }
 
   const newsForceBtn = $("newsForceBatchBtn");

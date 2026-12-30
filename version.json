@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.8",
+  "version": "1.14.0-beta.9",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-30",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Rimozione definitiva 🔧 in Basica, vero restyling M3 Expressive, mascotte viva, card Meteo separate e APK locale senza 404.",
+  "notes_summary": "Persistenza Impostazioni, fix tasto Indietro, animazioni SVG WebView, espansione al tap e cache-busting.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.8",
+    "version": "1.14.0-beta.9",
     "branch": "beta",
-    "notes": "Rimozione definitiva 🔧 in Basica, vero restyling M3 Expressive, mascotte viva, card Meteo separate e APK locale senza 404."
+    "notes": "Persistenza Impostazioni, fix tasto Indietro, animazioni SVG WebView, espansione al tap e cache-busting."
   }
 }

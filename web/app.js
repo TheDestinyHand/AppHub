@@ -421,25 +421,30 @@
   if ($("subAppBackBtn")) {
     $("subAppBackBtn").addEventListener("click", () => {
       if (state.activeSubApp && state.activeSubApp.id === "_impostazioni") {
-        const target = lastNonSettingsRoute && !lastNonSettingsRoute.startsWith("#/impostazioni") ? lastNonSettingsRoute : "#/oggi";
-        location.hash = target;
-        if (target === "#/oggi" || target === "#/" || target === "") {
-          closeSubApp();
+        const target = lastNonSettingsRoute && !lastNonSettingsRoute.startsWith("#/impostazioni") ? lastNonSettingsRoute : "#/focus";
+        closeSubApp();
+        if (target === "#/focus" || target === "#/oggi" || target === "#/" || target === "") {
+          location.hash = "#/focus";
           switchTab("oggi", true);
+        } else {
+          location.hash = target;
         }
         return;
       }
       if (routeHistory.length > 1) {
         routeHistory.pop();
-        const prev = routeHistory[routeHistory.length - 1] || "#/oggi";
-        location.hash = prev;
-        if (prev === "#/oggi" || prev === "#/" || prev === "") {
-          closeSubApp();
+        const prev = routeHistory[routeHistory.length - 1] || "#/focus";
+        closeSubApp();
+        if (prev === "#/focus" || prev === "#/oggi" || prev === "#/" || prev === "") {
+          location.hash = "#/focus";
           switchTab("oggi", true);
+        } else {
+          location.hash = prev;
         }
         return;
       }
       closeSubApp();
+      location.hash = "#/focus";
       switchTab("oggi", true);
     });
   }
@@ -1217,10 +1222,11 @@
             <option value="expert">Esperto</option>
           </select>
         </div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:2px;">
           <input type="checkbox" id="gsDebugMode" />
           Modalità Debug (icona 🔧 in header)
         </label>
+        <div id="gsDebugHint" class="muted" style="font-size:10.5px;margin:0 0 6px 22px;">Attiva modalità Esperto per usare Debug.</div>
         <label style="display:flex;align-items:center;gap:8px;font-size:12px;">
           <input type="checkbox" id="gsHaptics" />
           Feedback tattile (mobile)
@@ -1529,7 +1535,9 @@
             if (out) out.textContent = `Disponibile v${r.version_name || "nuova"}${r.notes ? ` · ${r.notes.slice(0, 80)}` : ""}`;
             if (linkWrap) linkWrap.innerHTML = `<a class="btn sm ok" href="${esc(r.download_url)}" target="_blank" rel="noopener" style="text-decoration:none;">Scarica APK</a>`;
           } else {
-            if (out) out.textContent = r.error ? `Nessuna release APK trovata (${r.error}).` : "Nessun aggiornamento APK disponibile.";
+            if (out) out.textContent = r.available === false
+              ? (r.message || r.reason || "Nessuna nuova APK pubblicata per questa versione. Le modifiche web sono già aggiornate.")
+              : (r.error ? `Nessuna nuova APK disponibile (${r.error}).` : "Nessun aggiornamento APK disponibile.");
           }
         } catch (err) {
           if (out) out.textContent = `Errore controllo APK: ${err.message}`;
@@ -1683,18 +1691,44 @@
             .catch((err) => toast(`Errore tema: ${err.message || err}`));
         });
       }
-      api(`/api/v1/preferences?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then((pr) => {
+      const _syncDebugToggleState = () => {
+        const isExp = Boolean($("gsUiMode") && $("gsUiMode").value === "expert");
+        const dbgCb = $("gsDebugMode");
+        const hint = $("gsDebugHint");
+        if (dbgCb) {
+          dbgCb.disabled = !isExp;
+          if (!isExp) dbgCb.checked = false;
+        }
+        if (hint) hint.style.display = isExp ? "none" : "block";
+      };
+      const _applyLocalUxToForm = (pr) => {
+        if (!pr) return;
         if ($("gsUiMode")) $("gsUiMode").value = pr.ui_mode === "expert" ? "expert" : "basic";
-        if ($("gsDebugMode")) $("gsDebugMode").checked = Boolean(pr.debug_mode);
+        if ($("gsDebugMode")) $("gsDebugMode").checked = Boolean(pr.ui_mode === "expert" && pr.debug_mode);
         if ($("gsHaptics")) $("gsHaptics").checked = Boolean(pr.haptics_enabled);
-      }).catch(() => {});
+        _syncDebugToggleState();
+      };
+      try {
+        const cachedUx = JSON.parse(localStorage.getItem("apphub_ux_prefs") || "null");
+        if (cachedUx) _applyLocalUxToForm(cachedUx);
+      } catch (_) {}
+      api(`/api/v1/preferences?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then((pr) => {
+        _applyLocalUxToForm(pr);
+        _applyUxPrefs(pr);
+      }).catch(() => _syncDebugToggleState());
       const _saveUxPref = async () => {
         const ui_mode = ($("gsUiMode") && $("gsUiMode").value) || "basic";
-        const debug_mode = Boolean($("gsDebugMode") && $("gsDebugMode").checked);
+        const debug_mode = ui_mode === "expert" ? Boolean($("gsDebugMode") && $("gsDebugMode").checked) : false;
         const haptics_enabled = Boolean($("gsHaptics") && $("gsHaptics").checked);
-        _applyUxPrefs({ ui_mode, debug_mode, haptics_enabled });
-        await api("/api/v1/preferences", { method: "PATCH", body: JSON.stringify({ ui_mode, debug_mode, haptics_enabled }) }).catch(() => {});
-        toast("Preferenze salvate");
+        _syncDebugToggleState();
+        const nextPr = { ui_mode, debug_mode, haptics_enabled };
+        _applyUxPrefs(nextPr);
+        try {
+          await api("/api/v1/preferences", { method: "PATCH", body: JSON.stringify(nextPr) });
+          toast("Preferenze salvate");
+        } catch (err) {
+          toast(`Errore salvataggio: ${err.message || err}`);
+        }
       };
       if ($("gsUiMode")) $("gsUiMode").addEventListener("change", _saveUxPref);
       if ($("gsDebugMode")) $("gsDebugMode").addEventListener("change", _saveUxPref);
@@ -2501,6 +2535,12 @@
   async function openSubApp(pluginId, tab = "", fromHash = false) {
     const targetHash = tab ? `#/app/${encodeURIComponent(pluginId)}/${encodeURIComponent(tab)}` : `#/app/${encodeURIComponent(pluginId)}`;
     if (!fromHash && location.hash !== targetHash) {
+      const activeTile = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".home-grid-tile, .hub-card, .focus-card") : null;
+      if (activeTile) {
+        activeTile.classList.add("is-launching");
+        await new Promise((r) => setTimeout(r, 130));
+        activeTile.classList.remove("is-launching");
+      }
       location.hash = targetHash;
       return;
     }
@@ -4504,16 +4544,18 @@
 
   function _applyUxPrefs(pr) {
     const mode = pr && pr.ui_mode === "expert" ? "expert" : "basic";
-    const dbgOn = Boolean(pr && pr.debug_mode);
+    const dbgOn = Boolean(mode === "expert" && pr && pr.debug_mode);
     document.body.classList.toggle("ui-basic", mode === "basic");
     document.body.classList.toggle("ui-expert", mode === "expert");
     const wb = $("debugWrenchBtn");
     if (wb) {
-      const showDbg = dbgOn && mode === "expert";
-      wb.classList.toggle("hidden", !showDbg);
-      wb.style.display = showDbg ? "inline-flex" : "none";
+      wb.classList.toggle("hidden", !dbgOn);
+      wb.style.display = dbgOn ? "inline-flex" : "none";
     }
-    try { localStorage.setItem("apphub_haptics", (pr && pr.haptics_enabled) ? "1" : "0"); } catch (_) {}
+    try {
+      localStorage.setItem("apphub_ux_prefs", JSON.stringify({ ui_mode: mode, debug_mode: dbgOn, haptics_enabled: Boolean(pr && pr.haptics_enabled) }));
+      localStorage.setItem("apphub_haptics", (pr && pr.haptics_enabled) ? "1" : "0");
+    } catch (_) {}
   }
   api(`/api/v1/preferences?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then(_applyUxPrefs).catch(() => _applyUxPrefs({ ui_mode: "basic", debug_mode: false }));
 

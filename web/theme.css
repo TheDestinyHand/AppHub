@@ -965,3 +965,37 @@ body.ui-basic #debugWrenchBtn {
     animation: none !important;
   }
 }
+
+/* [v1.14.0-beta.9] Animazioni SVG Android WebView (transform-box: fill-box) & launch expansion */
+.focus-mascot .mascot-body-grp {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: focus-float 2.6s ease-in-out infinite !important;
+}
+.focus-mascot .mascot-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: focus-blink 3.2s ease-in-out infinite !important;
+}
+.focus-mascot.is-poked .mascot-body-grp {
+  animation: focus-poke 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1 !important;
+}
+@keyframes focus-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes focus-blink {
+  0%, 88%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.1); }
+}
+@keyframes focus-poke {
+  0% { transform: rotate(0deg) scale(1); }
+  35% { transform: rotate(-8deg) scale(1.12); }
+  70% { transform: rotate(5deg) scale(1.05); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+.is-launching {
+  transform: scale(1.06) !important;
+  box-shadow: 0 0 0 5px var(--accent-soft) !important;
+  transition: transform 0.13s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.13s ease !important;
+}

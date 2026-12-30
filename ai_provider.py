@@ -23,6 +23,7 @@ import os_compat
 
 VALID_MODES = ("zero_ai", "local_pc", "openai_compat", "android_phone")
 VALID_PROVIDERS = ("none", "llama_cpp", "ollama", "lm_studio", "openai_compat")
+VALID_LLM_TARGETS = ("auto", "pc_local", "android_phone")
 
 
 def api_key_path(data_dir: Path) -> Path:
@@ -104,6 +105,10 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
         "model": str(raw_ap.get("model") or "").strip(),
     }
 
+    raw_target = str((ai.get("preferred_llm_target") if isinstance(ai, dict) else "") or "auto").strip().lower()
+    preferred_llm_target = raw_target if raw_target in VALID_LLM_TARGETS else "auto"
+    auto_upgrade_algo = bool(ai.get("auto_upgrade_algo", False)) if isinstance(ai, dict) else False
+
     label = "Zero AI (deterministico)" if mode == "zero_ai" else (model or provider)
     return {
         "mode": mode,
@@ -116,9 +121,188 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
         "whisper_enabled": whisper_enabled,
         "has_api_key": has_api_key(data_dir),
         "env": os_compat.detect_env(),
+        "preferred_llm_target": preferred_llm_target,
+        "auto_upgrade_algo": auto_upgrade_algo,
         "pc_local": pc_local,
         "android_phone": android_phone,
     }
+
+
+def _engine_url(eng: dict[str, Any]) -> str:
+    url = str(eng.get("base_url") or "").strip().rstrip("/")
+    if not url:
+        return ""
+    if not (url.startswith("http://") or url.startswith("https://")):
+        url = f"http://{url}"
+    return url
+
+
+def _is_engine_alive(eng: dict[str, Any], timeout: float = 1.5) -> bool:
+    url = _engine_url(eng)
+    if not url:
+        return False
+    prov = str(eng.get("provider") or "llama_cpp")
+    if prov == "ollama":
+        return _quick_probe(f"{url}/api/tags", timeout=timeout)
+    return _quick_probe(f"{url}/v1/models", timeout=timeout) or _quick_probe(f"{url}/health", timeout=timeout)
+
+
+def resolve_llm_target(
+    cfg: dict[str, Any],
+    data_dir: Path,
+    target_engine: str | None = None,
+    probe_live: bool = True,
+) -> dict[str, Any]:
+    """
+    Risolve il motore LLM attivo secondo:
+    - solo pc_local.enabled -> sempre pc_local
+    - solo android_phone.enabled -> sempre android_phone
+    - entrambi (ibrido) -> rispetta preferred_llm_target / target_engine ('auto' | 'pc_local' | 'android_phone')
+    """
+    ai_cfg = resolve_ai_config(cfg, data_dir)
+    pc = ai_cfg["pc_local"]
+    ap = ai_cfg["android_phone"]
+    pc_on = bool(pc.get("enabled"))
+    ap_on = bool(ap.get("enabled"))
+    req_t = str(target_engine or ai_cfg.get("preferred_llm_target") or "auto").strip().lower()
+    if req_t not in VALID_LLM_TARGETS:
+        req_t = "auto"
+
+    def _ok(name: str, eng: dict[str, Any], fallback_used: bool = False) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "engine": name,
+            "engine_label": "PC Locale" if name == "pc_local" else "Telefono (Termux)",
+            "provider": str(eng.get("provider") or "llama_cpp"),
+            "base_url": _engine_url(eng),
+            "model": str(eng.get("model") or ""),
+            "requested": req_t,
+            "hybrid": pc_on and ap_on,
+            "fallback_used": fallback_used,
+            "error": "",
+        }
+
+    def _err(msg: str, name: str = "") -> dict[str, Any]:
+        return {
+            "ok": False,
+            "engine": name,
+            "engine_label": "PC Locale" if name == "pc_local" else ("Telefono (Termux)" if name == "android_phone" else ""),
+            "provider": "",
+            "base_url": "",
+            "model": "",
+            "requested": req_t,
+            "hybrid": pc_on and ap_on,
+            "fallback_used": False,
+            "error": msg,
+        }
+
+    if not pc_on and not ap_on:
+        return _err("Nessun motore LLM attivo (abilita PC Locale o Telefono in Impostazioni).")
+
+    if pc_on and not ap_on:
+        if not _engine_url(pc):
+            return _err("PC Locale abilitato ma URL non configurato.", "pc_local")
+        if probe_live and not _is_engine_alive(pc):
+            return _err("PC Locale non raggiungibile.", "pc_local")
+        return _ok("pc_local", pc)
+
+    if ap_on and not pc_on:
+        if not _engine_url(ap):
+            return _err("Telefono (Termux) abilitato ma URL non configurato.", "android_phone")
+        if probe_live and not _is_engine_alive(ap):
+            return _err("Telefono (Termux) non raggiungibile.", "android_phone")
+        return _ok("android_phone", ap)
+
+    # Modalità Ibrida (entrambi attivi)
+    if req_t == "pc_local":
+        if not _engine_url(pc):
+            return _err("PC Locale selezionato ma URL non configurato.", "pc_local")
+        if probe_live and not _is_engine_alive(pc):
+            return _err("PC Locale selezionato ma non raggiungibile.", "pc_local")
+        return _ok("pc_local", pc)
+
+    if req_t == "android_phone":
+        if not _engine_url(ap):
+            return _err("Telefono (Termux) selezionato ma URL non configurato.", "android_phone")
+        if probe_live and not _is_engine_alive(ap):
+            return _err("Telefono (Termux) selezionato ma non raggiungibile.", "android_phone")
+        return _ok("android_phone", ap)
+
+    # auto: preferisci PC Locale se raggiungibile, altrimenti fallback su Telefono
+    if _engine_url(pc) and (not probe_live or _is_engine_alive(pc)):
+        return _ok("pc_local", pc, fallback_used=False)
+    if _engine_url(ap) and (not probe_live or _is_engine_alive(ap)):
+        return _ok("android_phone", ap, fallback_used=True)
+    return _err("Nessun motore LLM raggiungibile (né PC Locale né Telefono).")
+
+
+def call_llm_json(
+    target: dict[str, Any],
+    system_prompt: str,
+    user_prompt: str,
+    api_key: str = "",
+    timeout: float = 45.0,
+) -> dict[str, Any]:
+    """Chiama l'LLM risolto (Ollama /api/chat o OpenAI-compat /v1/chat/completions) e restituisce un dict JSON."""
+    base_url = str(target.get("base_url") or "").rstrip("/")
+    prov = str(target.get("provider") or "llama_cpp")
+    model = str(target.get("model") or "").strip()
+    if not base_url:
+        raise ValueError("URL motore LLM vuoto")
+
+    headers = {"Content-Type": "application/json", "User-Agent": "AppHub/2.0"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    if prov == "ollama":
+        endpoint = f"{base_url}/api/chat"
+        payload: dict[str, Any] = {
+            "model": model or "llama3.2",
+            "stream": False,
+            "format": "json",
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        }
+    else:
+        endpoint = f"{base_url}/v1/chat/completions"
+        payload = {
+            "stream": False,
+            "temperature": 0.2,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        }
+        if model:
+            payload["model"] = model
+
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = json.loads(resp.read().decode("utf-8", errors="replace"))
+
+    if prov == "ollama":
+        content = str(((raw.get("message") or {}).get("content")) or "")
+    else:
+        choices = raw.get("choices") or []
+        content = str((((choices[0] if choices else {}).get("message") or {}).get("content")) or "")
+
+    content = content.strip()
+    if content.startswith("```"):
+        content = content.strip("`").strip()
+        if content.lower().startswith("json"):
+            content = content[4:].strip()
+    s = content.find("{")
+    e = content.rfind("}")
+    if s >= 0 and e > s:
+        return json.loads(content[s : e + 1])
+    return json.loads(content)
 
 
 def _is_remote_base_url(url: str) -> bool:

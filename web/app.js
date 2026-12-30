@@ -1138,6 +1138,18 @@
           <span id="gsAiTestOut" class="muted" style="font-size:12px;font-variant-numeric:tabular-nums;"></span>
         </div>
         <div style="border-top:1px solid var(--line);padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+          <span class="muted"><strong>Motore LLM preferito (Ibrido)</strong></span>
+          <select id="gsAiTarget" style="width:auto;min-width:165px;">
+            <option value="auto">Auto (PC → Telefono)</option>
+            <option value="pc_local">PC Locale</option>
+            <option value="android_phone">Telefono (Termux)</option>
+          </select>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--text-muted);">
+          <input type="checkbox" id="gsAiAutoUpgrade" />
+          Auto-sintetizza bozze algoritmo con LLM quando attivo
+        </label>
+        <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
           <span class="muted"><strong>Voce / Whisper locale</strong></span>
           <select id="gsAiWhisper" style="width:auto;min-width:150px;">
             <option value="auto">Auto</option>
@@ -1146,6 +1158,15 @@
           </select>
         </div>
         <div id="gsVisionBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Verifica Vision…</div>
+      </div>
+      <div class="panel">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Notizie · Manutenzione dati</div>
+        <div class="muted" style="font-size:12px;margin-bottom:8px;">Utile sul telefono per ripulire gli articoli e fare prove pulite.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="gsNewsClearAlgoBtn" type="button" class="btn sm">Elimina solo notizie algoritmo</button>
+          <button id="gsNewsClearAllBtn" type="button" class="btn sm danger">Elimina tutte le notizie (test)</button>
+        </div>
+        <div id="gsNewsClearOut" class="muted" style="font-size:12px;margin-top:6px;"></div>
       </div>
       <div class="panel">
         <h3>Cataloghi &amp; Novità</h3>
@@ -1482,10 +1503,36 @@
       }
       if ($("gsAiWhisper")) $("gsAiWhisper").value = aic.whisper_enabled === true ? "true" : (aic.whisper_enabled === false ? "false" : "auto");
       updateDerivedBadge();
+      if ($("gsAiTarget")) $("gsAiTarget").value = aic.preferred_llm_target || "auto";
+      if ($("gsAiAutoUpgrade")) $("gsAiAutoUpgrade").checked = Boolean(aic.auto_upgrade_algo);
       $("gsAiEnv").textContent = `Ambiente: ${aic.env || "—"} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
     } catch (_) {
       $("gsAiEnv").textContent = "Configurazione AI non raggiungibile.";
     }
+    const _bindClearBtn = (btnId, scope, label) => {
+      const btn = $(btnId);
+      if (!btn) return;
+      btn.onclick = async () => {
+        if (!confirm(`Confermi: ${label}?`)) return;
+        const out = $("gsNewsClearOut");
+        if (out) out.textContent = "Eliminazione in corso…";
+        try {
+          const r = await api("/api/v1/news/clear", {
+            method: "POST",
+            body: JSON.stringify({ scope, preserve_saved: scope === "all" ? false : true }),
+          });
+          const msg = `Eliminati ${r.deleted || 0} articoli (rimanenti: ${r.remaining || 0}).`;
+          if (out) out.textContent = msg;
+          toast(msg);
+          if (typeof loadNews === "function") loadNews(state.newsFilter, false, false);
+        } catch (err) {
+          if (out) out.textContent = `Errore: ${err.message || err}`;
+          toast(`Errore eliminazione: ${err.message || err}`);
+        }
+      };
+    };
+    _bindClearBtn("gsNewsClearAlgoBtn", "algo_only", "Eliminare solo le notizie create via algoritmo");
+    _bindClearBtn("gsNewsClearAllBtn", "all", "Eliminare TUTTE le notizie (test)");
     $("gsAiSaveBtn").onclick = async () => {
       const pcOn = !!($("aiPcEnabled") && $("aiPcEnabled").checked);
       const tmOn = !!($("aiTmEnabled") && $("aiTmEnabled").checked);
@@ -1500,10 +1547,14 @@
       const tmPortVal = ($("aiTmPort").value || "").trim();
       const tmModelVal = ($("aiTmModel").value || "").trim();
       const wVal = $("gsAiWhisper").value;
+      const prefTarget = ($("gsAiTarget") && $("gsAiTarget").value) || "auto";
+      const autoUpg = Boolean($("gsAiAutoUpgrade") && $("gsAiAutoUpgrade").checked);
       const body = {
         mode: derivedMode,
         provider: prov,
         whisper_enabled: wVal === "true" ? true : (wVal === "false" ? false : "auto"),
+        preferred_llm_target: prefTarget,
+        auto_upgrade_algo: autoUpg,
         pc_local: {
           enabled: pcOn,
           provider: pcProv,
@@ -1541,8 +1592,11 @@
           state.health.pc_local_enabled = pcOn;
           state.health.android_phone_enabled = tmOn;
           state.health.ai_mode = derivedMode;
+          state.health.preferred_llm_target = prefTarget;
+          state.health.auto_upgrade_algo = autoUpg;
         }
         _updateInstanceBadge();
+        if (typeof _syncNewsLlmTargetUI === "function") _syncNewsLlmTargetUI();
         $("gsAiEnv").textContent = `Ambiente: ${aic.env || "—"} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
         $("gsAiTestOut").style.color = "var(--ok)";
         $("gsAiTestOut").textContent = "Salvato.";
@@ -3854,6 +3908,7 @@
       _newsOffset = 0;
       _newsLoadedItems = [];
       _maybeAutoSyncNews(false);
+      if (typeof _syncNewsLlmTargetUI === "function") _syncNewsLlmTargetUI();
     }
     try {
       const res = await api(
@@ -3977,6 +4032,172 @@
   setInterval(_renderActiveJobBanner, 1000);
   setInterval(_pollActiveJobs, 5000);
   _pollActiveJobs();
+
+  function _syncNewsLlmTargetUI() {
+    const wrap = $("newsLlmTargetWrap");
+    const sel = $("newsLlmTarget");
+    const badge = $("newsLlmStaticBadge");
+    if (!wrap || !sel || !badge) return;
+    const pcOn = Boolean(state.health && state.health.pc_local_enabled);
+    const apOn = Boolean(state.health && state.health.android_phone_enabled);
+    if (pcOn && apOn) {
+      wrap.classList.remove("hidden");
+      wrap.style.display = "inline-flex";
+      badge.classList.add("hidden");
+      sel.value = (state.health && state.health.preferred_llm_target) || "auto";
+    } else {
+      wrap.classList.add("hidden");
+      wrap.style.display = "none";
+      if (pcOn || apOn) {
+        badge.textContent = pcOn ? "LLM: PC Locale" : "LLM: Telefono";
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+  }
+  const _newsLlmTargetSel = $("newsLlmTarget");
+  if (_newsLlmTargetSel) {
+    _newsLlmTargetSel.addEventListener("change", async () => {
+      const val = _newsLlmTargetSel.value;
+      if (state.health) state.health.preferred_llm_target = val;
+      try {
+        await api("/api/v1/ai/config", { method: "PATCH", body: JSON.stringify({ preferred_llm_target: val }) });
+        toast(`Motore LLM preferito: ${val === "pc_local" ? "PC Locale" : (val === "android_phone" ? "Telefono (Termux)" : "Auto")}`);
+      } catch (err) {
+        toast(`Errore salvataggio preferenza: ${err.message || err}`);
+      }
+    });
+  }
+  const _newsClearMenuBtn = $("newsClearMenuBtn");
+  if (_newsClearMenuBtn) {
+    _newsClearMenuBtn.addEventListener("click", () => {
+      openModal(`
+        <h3 style="margin-top:0;">Pulisci notizie</h3>
+        <div class="muted" style="font-size:12px;margin-bottom:10px;">Utile sul telefono per ripulire gli articoli e fare prove pulite.</div>
+        <button class="btn block" id="mClearAlgo" style="margin-top:6px;">Elimina solo notizie algoritmo</button>
+        <button class="btn danger block" id="mClearAll" style="margin-top:8px;">Elimina tutte le notizie (test)</button>
+        <button class="btn ghost block" id="mClearCancel" style="margin-top:8px;">Annulla</button>
+      `);
+      const _doClear = async (scope, label) => {
+        if (!confirm(`Confermi: ${label}?`)) return;
+        closeModal();
+        try {
+          const r = await api("/api/v1/news/clear", {
+            method: "POST",
+            body: JSON.stringify({ scope, preserve_saved: scope === "all" ? false : true }),
+          });
+          toast(`Eliminati ${r.deleted || 0} articoli`);
+          await loadNews(state.newsFilter, false, false);
+        } catch (err) {
+          toast(`Errore eliminazione: ${err.message || err}`);
+        }
+      };
+      $("mClearAlgo").addEventListener("click", () => _doClear("algo_only", "Eliminare solo le notizie create via algoritmo"));
+      $("mClearAll").addEventListener("click", () => _doClear("all", "Eliminare TUTTE le notizie (test)"));
+      $("mClearCancel").addEventListener("click", closeModal);
+    });
+  }
+  const _newsUpgradeBtn = $("newsUpgradeAlgoBtn");
+  if (_newsUpgradeBtn) {
+    let _upgPoll = null;
+    let _upgTick = null;
+    let _upgStartMs = 0;
+    let _upgSnap = null;
+    const _stopUpg = () => {
+      if (_upgPoll) { clearInterval(_upgPoll); _upgPoll = null; }
+      if (_upgTick) { clearInterval(_upgTick); _upgTick = null; }
+    };
+    const _setUpgBanner = (html, isErr = false) => {
+      const b = $("newsUpgradeBanner");
+      if (!b) return;
+      b.classList.remove("hidden");
+      b.style.borderLeftColor = isErr ? "#D52B1E" : "var(--accent, #D52B1E)";
+      b.innerHTML = html;
+    };
+    const _renderUpgRunning = (snap) => {
+      const elapsed = snap && typeof snap.elapsed_sec === "number"
+        ? Math.max(snap.elapsed_sec, _upgStartMs ? Math.floor((Date.now() - _upgStartMs) / 1000) : 0)
+        : (_upgStartMs ? Math.floor((Date.now() - _upgStartMs) / 1000) : 0);
+      const tot = (snap && snap.total) || 0;
+      const done = (snap && snap.done) || 0;
+      const eng = (snap && snap.engine_label) || "LLM";
+      const pct = tot > 0 ? Math.min(99, Math.round((done / tot) * 100)) : 5;
+      _setUpgBanner(
+        `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">` +
+        `<span><strong>✨ Sintesi LLM (${esc(eng)})</strong> · ${done}/${tot} convertite</span>` +
+        `<span class="muted">${_fmtMMSS(elapsed)}</span></div>` +
+        `<div style="height:3px;background:var(--border,#2a2a2a);border-radius:2px;margin-top:6px;overflow:hidden;">` +
+        `<div style="height:100%;width:${pct}%;background:var(--accent,#D52B1E);transition:width .25s ease;"></div></div>`,
+        false
+      );
+    };
+    const _pollUpg = async () => {
+      try {
+        const st = await api(`/api/v1/news/upgrade-algo-to-llm/status?_t=${Date.now()}`, { cache: "no-store", timeoutMs: 8000, noCircuitBreak: true });
+        _upgSnap = st;
+        if (st.status === "running") { _renderUpgRunning(st); return; }
+        _stopUpg();
+        _newsUpgradeBtn.disabled = false;
+        _newsUpgradeBtn.textContent = "✨ Sintetizza bozze algoritmo";
+        if (st.status === "done") {
+          const eng = st.engine_label || "LLM";
+          _setUpgBanner(`✓ Convertite ${st.done || 0}/${st.total || 0} notizie con ${esc(eng)} in ${_fmtMMSS(st.elapsed_sec || 0)}`, false);
+          toast(`Sintesi LLM completata: ${st.done || 0}/${st.total || 0}`);
+          await loadNews(state.newsFilter, false, false);
+        } else if (st.status === "error") {
+          const msg = st.last_message || (Array.isArray(st.errors) && st.errors[0]) || "Errore LLM";
+          _setUpgBanner(`✕ Errore: ${esc(msg)}`, true);
+          toast(`Errore sintesi LLM: ${msg}`);
+        }
+      } catch (err) {
+        _stopUpg();
+        _newsUpgradeBtn.disabled = false;
+        _newsUpgradeBtn.textContent = "✨ Sintetizza bozze algoritmo";
+        _setUpgBanner(`✕ Errore stato: ${esc(err.message || err)}`, true);
+      }
+    };
+    _newsUpgradeBtn.addEventListener("click", async () => {
+      _stopUpg();
+      _upgStartMs = Date.now();
+      _upgSnap = null;
+      _newsUpgradeBtn.disabled = true;
+      _newsUpgradeBtn.textContent = "⏳ Sintesi…";
+      const tgt = (_newsLlmTargetSel && _newsLlmTargetSel.value) || (state.health && state.health.preferred_llm_target) || "auto";
+      _setUpgBanner(`<strong>✨ Avvio sintesi LLM…</strong>`, false);
+      try {
+        const res = await fetch("/api/v1/news/upgrade-algo-to-llm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-MorningAI-CSRF": "1" },
+          body: JSON.stringify({ limit: 10, target_engine: tgt }),
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 202 || res.status === 409) {
+          _upgSnap = data.progress || null;
+          if (_upgSnap && _upgSnap.status === "done") {
+            _newsUpgradeBtn.disabled = false;
+            _newsUpgradeBtn.textContent = "✨ Sintetizza bozze algoritmo";
+            _setUpgBanner(_upgSnap.last_message || "Nessuna bozza algoritmo da sintetizzare.", false);
+            return;
+          }
+          _renderUpgRunning(_upgSnap);
+          _upgTick = setInterval(() => _renderUpgRunning(_upgSnap), 1000);
+          _upgPoll = setInterval(_pollUpg, 1000);
+          return;
+        }
+        _newsUpgradeBtn.disabled = false;
+        _newsUpgradeBtn.textContent = "✨ Sintetizza bozze algoritmo";
+        const msg = data.error || `HTTP ${res.status}`;
+        _setUpgBanner(`✕ ${esc(msg)}`, true);
+        toast(msg);
+      } catch (err) {
+        _newsUpgradeBtn.disabled = false;
+        _newsUpgradeBtn.textContent = "✨ Sintetizza bozze algoritmo";
+        _setUpgBanner(`✕ Errore rete: ${esc(err.message || err)}`, true);
+      }
+    });
+  }
 
   const newsFetchAlgoBtn = $("newsFetchAlgoBtn");
   if (newsFetchAlgoBtn) {

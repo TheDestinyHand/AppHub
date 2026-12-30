@@ -1148,6 +1148,36 @@ def _get_algo_fetch_snapshot() -> dict[str, Any]:
         return _get_algo_fetch_snapshot_unlocked()
 
 
+_algo_upgrade_lock = threading.Lock()
+_algo_upgrade_state: dict[str, Any] = {
+    "status": "idle",
+    "started_at": "",
+    "started_mono": None,
+    "elapsed_sec": 0,
+    "total": 0,
+    "done": 0,
+    "current_title": "",
+    "engine_used": "",
+    "engine_label": "",
+    "errors": [],
+    "last_message": "",
+    "finished_at": "",
+}
+
+
+def _get_algo_upgrade_snapshot_unlocked() -> dict[str, Any]:
+    snap = {k: v for k, v in _algo_upgrade_state.items() if k != "started_mono"}
+    if snap.get("status") == "running" and _algo_upgrade_state.get("started_mono") is not None:
+        snap["elapsed_sec"] = max(0, int(time.monotonic() - _algo_upgrade_state["started_mono"]))
+    snap["ok"] = snap.get("status") != "error"
+    return snap
+
+
+def _get_algo_upgrade_snapshot() -> dict[str, Any]:
+    with _algo_upgrade_lock:
+        return _get_algo_upgrade_snapshot_unlocked()
+
+
 class AppState:
     def __init__(self, config_path: Path):
         self.config_path = config_path
@@ -1464,6 +1494,8 @@ def make_handler(state: AppState):
                         "ai_model_label": ai_cfg["model_label"],
                         "pc_local_enabled": pc_on_h,
                         "android_phone_enabled": tm_on_h,
+                        "preferred_llm_target": ai_cfg.get("preferred_llm_target", "auto"),
+                        "auto_upgrade_algo": bool(ai_cfg.get("auto_upgrade_algo", False)),
                         "pc_ram_free_gb": ram_free_out,
                         "pc_ram_total_gb": ram_total_out,
                         "ram_source": ram_source,
@@ -2248,6 +2280,10 @@ def make_handler(state: AppState):
 
             if path == "/api/v1/news/fetch-algo/status":
                 self._send_json(HTTPStatus.OK, _get_algo_fetch_snapshot())
+                return
+
+            if path == "/api/v1/news/upgrade-algo-to-llm/status":
+                self._send_json(HTTPStatus.OK, _get_algo_upgrade_snapshot())
                 return
 
             if path == "/api/v1/batch/status":
@@ -3515,6 +3551,145 @@ def make_handler(state: AppState):
 
                 threading.Thread(target=_algo_worker, args=(cfg,), daemon=True, name="algo-fetch-worker").start()
                 self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "running", "progress": _get_algo_fetch_snapshot()})
+                return
+
+            if path == "/api/v1/news/clear":
+                scope = str((body or {}).get("scope") or "algo_only").strip().lower()
+                if scope not in ("algo_only", "unseen", "all"):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "scope non valido (usa algo_only, unseen o all)"})
+                    return
+                preserve_saved = bool(body.get("preserve_saved", True))
+                conn = mc.connect_db(cfg)
+                try:
+                    mc.migrate_db(conn)
+                    if scope == "algo_only":
+                        cur = conn.execute("DELETE FROM news_items WHERE summary_mode = 'algo'")
+                    elif scope == "unseen":
+                        cur = conn.execute("DELETE FROM news_items WHERE status IN ('unread', 'seen')")
+                    else:
+                        if preserve_saved:
+                            cur = conn.execute("DELETE FROM news_items WHERE status != 'saved' AND today_slot = 'none'")
+                        else:
+                            cur = conn.execute("DELETE FROM news_items")
+                    deleted = int(cur.rowcount if cur.rowcount is not None and cur.rowcount >= 0 else 0)
+                    remaining = int(conn.execute("SELECT COUNT(*) AS c FROM news_items").fetchone()["c"])
+                    conn.commit()
+                finally:
+                    conn.close()
+                self._send_json(HTTPStatus.OK, {"ok": True, "scope": scope, "deleted": deleted, "remaining": remaining})
+                return
+
+            if path == "/api/v1/news/upgrade-algo-to-llm":
+                limit = max(1, min(50, int((body or {}).get("limit") or 10)))
+                req_target = str((body or {}).get("target_engine") or "").strip().lower() or None
+                with _algo_upgrade_lock:
+                    if _algo_upgrade_state.get("status") == "running":
+                        self._send_json(HTTPStatus.CONFLICT, {"ok": False, "status": "already_running", "progress": _get_algo_upgrade_snapshot_unlocked()})
+                        return
+                target = ai_provider.resolve_llm_target(cfg, mc.DATA_DIR, target_engine=req_target, probe_live=True)
+                if not target.get("ok"):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": target.get("error") or "Motore LLM non disponibile", "target": target})
+                    return
+                conn_q = mc.connect_db(cfg)
+                try:
+                    mc.migrate_db(conn_q)
+                    rows = conn_q.execute(
+                        """
+                        SELECT id, title, url, source, summary_algo, summary_it
+                        FROM news_items
+                        WHERE summary_mode = 'algo' AND status NOT IN ('discarded')
+                        ORDER BY CASE WHEN status='unread' THEN 0 ELSE 1 END, created_at DESC
+                        LIMIT ?
+                        """,
+                        (limit,),
+                    ).fetchall()
+                    todo = [dict(r) for r in rows]
+                finally:
+                    conn_q.close()
+                now_ts = time.monotonic()
+                now_iso = datetime.now(timezone.utc).isoformat()
+                with _algo_upgrade_lock:
+                    _algo_upgrade_state.clear()
+                    _algo_upgrade_state.update({
+                        "status": "running" if todo else "done",
+                        "started_at": now_iso,
+                        "started_mono": now_ts,
+                        "elapsed_sec": 0,
+                        "total": len(todo),
+                        "done": 0,
+                        "current_title": "",
+                        "engine_used": target["engine"],
+                        "engine_label": target["engine_label"],
+                        "errors": [],
+                        "last_message": f"Avvio sintesi LLM su {len(todo)} bozze ({target['engine_label']})…" if todo else "Nessuna bozza algoritmo da sintetizzare.",
+                        "finished_at": "" if todo else now_iso,
+                    })
+                if not todo:
+                    self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "done", "progress": _get_algo_upgrade_snapshot()})
+                    return
+
+                def _upgrade_worker(worker_cfg: dict[str, Any], worker_target: dict[str, Any], items_todo: list[dict[str, Any]]) -> None:
+                    api_key = ai_provider.get_api_key(mc.DATA_DIR)
+                    sys_p = (
+                        "Sei un assistente editoriale italiano. Rispondi SOLO con JSON valido: "
+                        '{"summary_it":"sintesi chiara in 2-3 frasi","pro":"punto di forza breve","contro":"limite o rischio breve","feasible":"Sì|Forse|No","feasibility_note":"1 frase breve"}.'
+                    )
+                    conn_w = mc.connect_db(worker_cfg)
+                    done_cnt = 0
+                    errs: list[str] = []
+                    try:
+                        for it in items_todo:
+                            title_short = str(it.get("title") or "")[:70]
+                            with _algo_upgrade_lock:
+                                _algo_upgrade_state["current_title"] = title_short
+                                _algo_upgrade_state["elapsed_sec"] = max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic())))
+                            try:
+                                src_txt = str(it.get("summary_algo") or it.get("summary_it") or it.get("title") or "")[:2400]
+                                u_p = f"Titolo: {it.get('title')}\nFonte: {it.get('source')}\nTesto base:\n{src_txt}"
+                                parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=45.0)
+                                s_it = str(parsed_j.get("summary_it") or "").strip()
+                                if not s_it:
+                                    raise ValueError("Risposta LLM priva di summary_it")
+                                pro = str(parsed_j.get("pro") or "").strip()
+                                con = str(parsed_j.get("contro") or "").strip()
+                                feas = str(parsed_j.get("feasible") or "").strip()
+                                fnote = str(parsed_j.get("feasibility_note") or "").strip()
+                                conn_w.execute(
+                                    """
+                                    UPDATE news_items
+                                    SET summary_it=?, summary_pro=?, summary_con=?, feasibility_label=?, feasibility_note=?,
+                                        summary_mode='llm', summary_status='ready'
+                                    WHERE id=?
+                                    """,
+                                    (s_it, pro, con, feas, fnote, it["id"]),
+                                )
+                                conn_w.commit()
+                                done_cnt += 1
+                            except Exception as exc:
+                                errs.append(f"{title_short[:35]}: {type(exc).__name__}")
+                            with _algo_upgrade_lock:
+                                _algo_upgrade_state.update({
+                                    "done": done_cnt,
+                                    "errors": errs[:12],
+                                    "elapsed_sec": max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic()))),
+                                    "last_message": f"{done_cnt}/{len(items_todo)} convertite ({worker_target['engine_label']})",
+                                })
+                        with _algo_upgrade_lock:
+                            elapsed = max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic())))
+                            _algo_upgrade_state.update({
+                                "status": "done" if done_cnt > 0 or not errs else "error",
+                                "done": done_cnt,
+                                "current_title": "",
+                                "elapsed_sec": elapsed,
+                                "errors": errs[:12],
+                                "finished_at": datetime.now(timezone.utc).isoformat(),
+                                "last_message": f"Convertite {done_cnt}/{len(items_todo)} con {worker_target['engine_label']}",
+                            })
+                    finally:
+                        conn_w.close()
+
+                threading.Thread(target=_upgrade_worker, args=(cfg, target, todo), daemon=True, name="algo-upgrade-worker").start()
+                self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "running", "progress": _get_algo_upgrade_snapshot()})
                 return
 
             if path == "/api/v1/batch/run":
@@ -4846,6 +5021,12 @@ def make_handler(state: AppState):
                 if "whisper_enabled" in body:
                     we = body["whisper_enabled"]
                     ai_block["whisper_enabled"] = we if we in ("auto", True, False) else "auto"
+                if "preferred_llm_target" in body:
+                    pt = str(body["preferred_llm_target"] or "auto").strip().lower()
+                    if pt in ai_provider.VALID_LLM_TARGETS:
+                        ai_block["preferred_llm_target"] = pt
+                if "auto_upgrade_algo" in body:
+                    ai_block["auto_upgrade_algo"] = bool(body["auto_upgrade_algo"])
                 if "api_key" in body and body["api_key"] is not None:
                     ai_provider.set_api_key(mc.DATA_DIR, str(body["api_key"]))
                 cfg["ai"] = ai_block

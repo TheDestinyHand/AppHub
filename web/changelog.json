@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.4",
+  "version": "1.14.0-beta.5",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.5",
+      "title": "Material 3 Expressive & Mascotte Focus",
+      "summary": "Nuove superfici tonali M3 Expressive, gatto nero SVG semantico Focus, barra FocusProgress animata, quick sheet da doppio tap e micro-interazioni.",
+      "highlights": [
+        {
+          "label": "Mascotte Focus",
+          "detail": "Gatto nero SVG semantico in 7 stati che si ricolora col tema attivo.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Focus Progress",
+          "detail": "Barra animata a pillola con mini gatto nero e modalità indeterminata per cold boot LLM.",
+          "route": "#/news"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.4",
       "title": "Nuova schermata Focus & Contratto Plugin/Studio",

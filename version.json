@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.4",
+  "version": "1.14.0-beta.5",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-30",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Nuova schermata Focus per fascia oraria, contratto unico plugin/Studio e Hub pulito.",
+  "notes_summary": "Design System Material 3 Expressive, mascotte gatto nero Focus, barra animata e micro-interazioni.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.4",
+    "version": "1.14.0-beta.5",
     "branch": "beta",
-    "notes": "Nuova schermata Focus per fascia oraria, contratto unico plugin/Studio e Hub pulito."
+    "notes": "Design System Material 3 Expressive, mascotte gatto nero Focus, barra animata e micro-interazioni."
   }
 }

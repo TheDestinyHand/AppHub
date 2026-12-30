@@ -1,10 +1,11 @@
-const CACHE_NAME = "morningai-shell-v100";
+const CACHE_NAME = "morningai-shell-v101";
 const NAV_TIMEOUT_MS = 800;
 
 const SHELL_FILES = [
   "/",
   "/index.html",
   "/platform.js",
+  "/mascot.js",
   "/theme.css",
   "/appearance.js",
   "/catalog_ui.js",

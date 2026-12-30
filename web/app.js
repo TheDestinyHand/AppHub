@@ -4562,16 +4562,19 @@
   if (_gpsPillEl) _gpsPillEl.addEventListener("click", () => _openGpsSheet(false));
   setTimeout(() => _refreshGpsPill(false), 600);
 
-  // Stati UI standardizzati (punto unico per collegare la mascotte nella Tappa 5)
+  // Stati UI standardizzati (collegati alla mascotte Focus)
   window.AppHubUIState = {
     loading(msg = "Caricamento…") {
-      return `<div class="focus-card muted" style="text-align:center;font-size:12.5px;" data-ui-state="loading">${esc(msg)}</div>`;
+      const cat = window.FocusMascot ? window.FocusMascot.render("working", { size: 32 }) : "";
+      return `<div class="focus-card muted" style="text-align:center;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:6px;" data-ui-state="loading">${cat}<span>${esc(msg)}</span></div>`;
     },
     empty(msg = "Niente qui per ora.") {
-      return `<div class="focus-card muted" style="text-align:center;font-size:12.5px;" data-ui-state="empty">${esc(msg)}</div>`;
+      const cat = window.FocusMascot ? window.FocusMascot.render("idle", { size: 34 }) : "";
+      return `<div class="focus-card muted" style="text-align:center;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:6px;" data-ui-state="empty">${cat}<span>${esc(msg)}</span></div>`;
     },
     error(msg = "Qualcosa è andato storto.", retryId = "") {
-      return `<div class="focus-card" style="font-size:12.5px;" data-ui-state="error"><div style="margin-bottom:8px;">${esc(msg)}</div>${retryId ? `<button type="button" class="btn sm primary" id="${esc(retryId)}">Riprova</button>` : ""}</div>`;
+      const cat = window.FocusMascot ? window.FocusMascot.render("offline", { size: 34 }) : "";
+      return `<div class="focus-card" style="font-size:12.5px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;" data-ui-state="error">${cat}<div>${esc(msg)}</div>${retryId ? `<button type="button" class="btn sm primary" id="${esc(retryId)}">Riprova</button>` : ""}</div>`;
     },
   };
 
@@ -4704,9 +4707,11 @@
         </div>`;
     }
 
+    const catHtml = window.FocusMascot ? window.FocusMascot.render(window.AppHubPlatform && navigator.onLine === false ? "offline" : "idle", { size: 28 }) : "";
     box.innerHTML = `
       <div class="focus-head">
-        <div style="display:flex;align-items:baseline;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="focusMascotBtn" title="Doppio tap o pressione lunga per azioni rapide" style="cursor:pointer;display:inline-flex;align-items:center;">${catHtml}</span>
           <h1 class="focus-title">Focus</h1>
           <span class="muted" style="font-size:12px;">${bandLabel}${timeOverride !== "real" ? " · anteprima" : ""}</span>
         </div>
@@ -4714,6 +4719,30 @@
       </div>
       ${jobLine}
       ${blocksHtml}`;
+
+    const _openMascotQuick = () => {
+      if (window.AppHubPlatform) window.AppHubPlatform.triggerHaptic(18);
+      window.AppHubSheet.open({
+        title: "Focus · Azioni rapide",
+        subtitle: "Scorciatoie dal gatto nero",
+        actions: [
+          { label: "Obiettivo GPS", className: "btn sm primary block", onClick: () => { window.AppHubSheet.close(); _openGpsSheet(false); } },
+          { label: "Modalità Basica / Esperto", className: "btn sm block", onClick: () => { window.AppHubSheet.close(); openGlobalSettings(); } },
+          { label: "Debug 🔧", className: "btn sm block", onClick: () => { window.AppHubSheet.close(); if ($("debugWrenchBtn")) $("debugWrenchBtn").click(); } },
+          { label: "Versione & Aggiornamenti", className: "btn sm ghost block", onClick: () => { window.AppHubSheet.close(); openGlobalSettings(); } },
+        ],
+      });
+    };
+    const mBtn = $("focusMascotBtn");
+    if (mBtn) {
+      let _lpTimer = null;
+      mBtn.addEventListener("dblclick", _openMascotQuick);
+      mBtn.addEventListener("pointerdown", () => { _lpTimer = setTimeout(_openMascotQuick, 500); });
+      const _cancelLp = () => { if (_lpTimer) { clearTimeout(_lpTimer); _lpTimer = null; } };
+      mBtn.addEventListener("pointerup", _cancelLp);
+      mBtn.addEventListener("pointerleave", _cancelLp);
+      mBtn.addEventListener("pointercancel", _cancelLp);
+    }
 
     const vb = $("focusVerBtn");
     if (vb) vb.addEventListener("click", () => openGlobalSettings());
@@ -4840,16 +4869,31 @@
       const tot = (snap && snap.total) || 0;
       const done = (snap && snap.done) || 0;
       const eng = (snap && (snap.route_label || snap.engine_label)) || "LLM";
-      const pct = tot > 0 ? Math.min(99, Math.round((done / tot) * 100)) : 5;
       const etaTxt = (snap && snap.eta_sec) ? ` · ETA ~${_fmtMMSS(snap.eta_sec)}` : "";
-      _setUpgBanner(
-        `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">` +
-        `<span><strong>✨ Sintesi LLM (${esc(eng)})</strong> · ${done}/${tot} convertite${etaTxt}</span>` +
-        `<span class="muted">${_fmtMMSS(elapsed)}</span></div>` +
-        `<div style="height:3px;background:var(--border,#2a2a2a);border-radius:2px;margin-top:6px;overflow:hidden;">` +
-        `<div style="height:100%;width:${pct}%;background:var(--accent,#D52B1E);transition:width .25s ease;"></div></div>`,
-        false
-      );
+      const isColdBoot = String((snap && snap.current_title) || "").toLowerCase().includes("avvio modello");
+      if (window.FocusProgress) {
+        _setUpgBanner(
+          window.FocusProgress.render({
+            current: done,
+            total: tot,
+            elapsedSec: elapsed,
+            label: isColdBoot ? `Avvio modello (${eng})…` : `Sintesi LLM (${eng})${etaTxt}`,
+            engineState: isColdBoot ? "working" : (String(eng).toLowerCase().includes("termux") ? "termux" : "pc"),
+            indeterminate: isColdBoot || tot <= 0,
+          }),
+          false
+        );
+      } else {
+        const pct = tot > 0 ? Math.min(99, Math.round((done / tot) * 100)) : 5;
+        _setUpgBanner(
+          `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">` +
+          `<span><strong>✨ Sintesi LLM (${esc(eng)})</strong> · ${done}/${tot} convertite${etaTxt}</span>` +
+          `<span class="muted">${_fmtMMSS(elapsed)}</span></div>` +
+          `<div style="height:3px;background:var(--border,#2a2a2a);border-radius:2px;margin-top:6px;overflow:hidden;">` +
+          `<div style="height:100%;width:${pct}%;background:var(--accent,#D52B1E);transition:width .25s ease;"></div></div>`,
+          false
+        );
+      }
     };
     const _pollUpg = async () => {
       try {

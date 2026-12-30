@@ -690,3 +690,117 @@ body.ui-basic .expert-only { display: none !important; }
 }
 .plugin-std-header-titles h2 { margin: 0; font-size: 16px; color: var(--text); }
 .plugin-std-header-titles .muted { font-size: 11.5px; }
+
+/* Material 3 Expressive: superfici tonali, raggi espressivi, motion spring & mascotte Focus */
+:root {
+  --surface-lowest: #08080A;
+  --surface-low: #101014;
+  --surface-high: #1C1C22;
+  --surface-highest: #25252D;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-med: 260ms;
+  --mascot-body: #1C1C20;
+  --mascot-rim: rgba(244, 244, 240, 0.16);
+  --mascot-accent: var(--accent);
+  --mascot-eye: var(--accent-text, var(--accent));
+}
+[data-theme="light"] {
+  --surface-lowest: #F8F8FA;
+  --surface-low: #F1F1F5;
+  --surface-high: #E5E5EC;
+  --surface-highest: #DADAE4;
+  --mascot-body: #1C1C20;
+  --mascot-rim: rgba(20, 20, 26, 0.22);
+}
+[data-style="swiss"] {
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 4px;
+}
+
+/* Mascotte & animazioni dolci */
+.focus-mascot { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+.focus-mascot-working { animation: mascotBob 1.3s var(--ease-spring) infinite; }
+@keyframes mascotBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+/* Barra FocusProgress con gatto nero che avanza fluido */
+.focus-prog { padding: 4px 0; }
+.focus-prog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.focus-prog-label { font-weight: 600; color: var(--text); }
+.focus-prog-meta { color: var(--text-muted); font-size: 11px; }
+.focus-prog-track {
+  position: relative;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-highest);
+  overflow: visible;
+}
+.focus-prog-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: width var(--dur-med) var(--ease-spring);
+}
+.focus-prog-cat {
+  position: absolute;
+  top: -8px;
+  transition: left var(--dur-med) var(--ease-spring);
+  pointer-events: none;
+}
+.focus-prog.is-indeterminate .focus-prog-fill {
+  width: 34%;
+  animation: progSlide 1.6s var(--ease-spring) infinite alternate;
+}
+.focus-prog.is-indeterminate .focus-prog-cat {
+  animation: catSlide 1.6s var(--ease-spring) infinite alternate;
+}
+@keyframes progSlide {
+  from { margin-left: 0%; }
+  to { margin-left: 66%; }
+}
+@keyframes catSlide {
+  from { left: 4%; }
+  to { left: calc(92% - 12px); }
+}
+
+/* Micro-interazioni morphing al tocco */
+.btn, .gps-pill, .gps-goal-card, .nav-btn, .focus-ver-badge {
+  transition: transform var(--dur-fast) var(--ease-spring), opacity var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+.btn:active, .gps-pill:active, .gps-goal-card:active, .nav-btn:active, .focus-ver-badge:active {
+  transform: scale(0.96);
+}
+.focus-card {
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-mascot-working,
+  .focus-prog.is-indeterminate .focus-prog-fill,
+  .focus-prog.is-indeterminate .focus-prog-cat {
+    animation: none !important;
+  }
+  .btn, .gps-pill, .gps-goal-card, .nav-btn, .focus-ver-badge, .focus-prog-fill, .focus-prog-cat, .ah-sheet, .ah-sheet-backdrop {
+    transition: none !important;
+  }
+}

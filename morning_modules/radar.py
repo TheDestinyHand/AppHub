@@ -167,11 +167,13 @@ def _normalize_feasibility(label: str) -> str:
     return "Parziale"
 
 
-def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None) -> dict[str, Any]:
+def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None, tier: str = "full") -> dict[str, Any]:
     """
-    Unico passaggio LLM per riassunto strutturato (max 5 righe + Pro/Contro + Posso farlo?).
-    Se l'RSS ha poco testo, fa un fetch rapido (5s) della pagina originale.
+    Unico passaggio LLM per riassunto strutturato:
+    - tier='full': max 5 righe + Pro/Contro + Posso farlo?
+    - tier='brief': max 3-4 righe + solo Posso farlo? (pro/contro vuoti)
     """
+    is_brief = str(tier or "full").lower() == "brief"
     raw_text = clean_html_text(entry.get("summary", ""))
     if len(raw_text) < 220 and not ctx.dry_run:
         fetched = _fetch_page_text(entry.get("url", ""), timeout=10.0)
@@ -181,6 +183,7 @@ def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None) -> 
     if len(raw_text) < 120:
         return {
             "summary_status": "insufficient",
+            "summary_tier": "brief" if is_brief else "full",
             "title_it": clean_html_text(entry["title"]),
             "riassunto": INSUFFICIENT_MSG,
             "pro": "",
@@ -190,10 +193,11 @@ def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None) -> 
             "full_source_text": raw_text,
         }
 
-    input_text = trim_sentence_boundary(raw_text, 4500)
+    input_text = trim_sentence_boundary(raw_text, 2800 if is_brief else 4500)
     if not llm_profile or ctx.dry_run:
         return {
             "summary_status": "pending",
+            "summary_tier": "brief" if is_brief else "full",
             "title_it": clean_html_text(entry["title"]),
             "riassunto": "",
             "pro": "",
@@ -203,18 +207,30 @@ def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None) -> 
             "full_source_text": input_text,
         }
 
-    system_prompt = (
-        "Riassumi in italiano naturale e diretto (mantieni in inglese solo nomi propri, librerie e sigle tecniche come SQLite, DuckDB, Vulkan, Python, Godot). "
-        "VIETATO nominare chi ha pubblicato la notizia, l'autore, il nome del blog o usare formule come 'In questo articolo', 'Il team racconta', 'Notizia pubblicata da'. Vai dritto al contenuto. "
-        "Setup utente reale: Windows, Ryzen 5 5600, 32GB RAM, Intel Arc B570 10GB VRAM, Python, SQLite, Godot 2D. "
-        "Rispondi SOLO JSON valido:\n"
-        "{\"title_it\":\"titolo chiaro in italiano\","
-        "\"riassunto\":\"massimo 4-5 frasi complete e concrete su cos'è, cosa fa e cosa cambia in pratica\","
-        "\"pro\":\"1 riga concreta sul vantaggio reale\","
-        "\"contro\":\"1 riga concreta su limite, costo o motivo per ignorarlo\","
-        "\"posso_farlo_label\":\"Sì|Parziale|No\","
-        "\"posso_farlo_note\":\"1 riga onesta calibrata sul setup Windows/Arc B570/Python/Godot\"}"
-    )
+    if is_brief:
+        system_prompt = (
+            "Riassumi in italiano naturale e diretto (mantieni in inglese solo nomi propri, librerie e sigle tecniche). "
+            "VIETATO nominare chi ha pubblicato la notizia, l'autore o il blog. Vai dritto al contenuto. "
+            "Setup utente reale: Windows, Ryzen 5 5600, 32GB RAM, Intel Arc B570 10GB VRAM, Python, SQLite, Godot 2D. "
+            "Rispondi SOLO JSON valido (senza pro/contro):\n"
+            "{\"title_it\":\"titolo chiaro in italiano\","
+            "\"riassunto\":\"massimo 3 frasi brevi e concrete su cos'è e cosa fa\","
+            "\"posso_farlo_label\":\"Sì|Parziale|No\","
+            "\"posso_farlo_note\":\"1 riga onesta calibrata sul setup\"}"
+        )
+    else:
+        system_prompt = (
+            "Riassumi in italiano naturale e diretto (mantieni in inglese solo nomi propri, librerie e sigle tecniche come SQLite, DuckDB, Vulkan, Python, Godot). "
+            "VIETATO nominare chi ha pubblicato la notizia, l'autore, il nome del blog o usare formule come 'In questo articolo', 'Il team racconta', 'Notizia pubblicata da'. Vai dritto al contenuto. "
+            "Setup utente reale: Windows, Ryzen 5 5600, 32GB RAM, Intel Arc B570 10GB VRAM, Python, SQLite, Godot 2D. "
+            "Rispondi SOLO JSON valido:\n"
+            "{\"title_it\":\"titolo chiaro in italiano\","
+            "\"riassunto\":\"massimo 4-5 frasi complete e concrete su cos'è, cosa fa e cosa cambia in pratica\","
+            "\"pro\":\"1 riga concreta sul vantaggio reale\","
+            "\"contro\":\"1 riga concreta su limite, costo o motivo per ignorarlo\","
+            "\"posso_farlo_label\":\"Sì|Parziale|No\","
+            "\"posso_farlo_note\":\"1 riga onesta calibrata sul setup Windows/Arc B570/Python/Godot\"}"
+        )
 
     mem_block = mc.get_user_memory_prompt_block(ctx.conn)
     full_system = f"{system_prompt}\n\n{mem_block}" if mem_block else system_prompt
@@ -222,18 +238,19 @@ def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None) -> 
         profile=llm_profile,
         system=full_system,
         prompt=f"Titolo originale: {entry['title']}\n\nTesto:\n{input_text}",
-        task="news_summary_v8",
-        max_tokens=650 if llm_profile == "fast" else 1400,
+        task="news_summary_brief" if is_brief else "news_summary_v8",
+        max_tokens=(380 if is_brief else 650) if llm_profile == "fast" else (700 if is_brief else 1400),
     )
     parsed = morning_llm.extract_json_object(llm_out or "")
     if isinstance(parsed, dict) and parsed.get("riassunto"):
-        riass = trim_sentence_boundary(str(parsed["riassunto"]), 680)
+        riass = trim_sentence_boundary(str(parsed["riassunto"]), 480 if is_brief else 680)
         return {
             "summary_status": "ready",
+            "summary_tier": "brief" if is_brief else "full",
             "title_it": clean_html_text(str(parsed.get("title_it") or entry["title"])),
             "riassunto": riass,
-            "pro": clean_html_text(str(parsed.get("pro") or "")),
-            "contro": clean_html_text(str(parsed.get("contro") or "")),
+            "pro": "" if is_brief else clean_html_text(str(parsed.get("pro") or "")),
+            "contro": "" if is_brief else clean_html_text(str(parsed.get("contro") or "")),
             "feasibility_label": _normalize_feasibility(str(parsed.get("posso_farlo_label") or "")),
             "feasibility_note": clean_html_text(str(parsed.get("posso_farlo_note") or "")),
             "full_source_text": input_text,
@@ -241,6 +258,7 @@ def _summarize_news_llm(ctx, entry: dict[str, str], llm_profile: str | None) -> 
 
     return {
         "summary_status": "pending",
+        "summary_tier": "brief" if is_brief else "full",
         "title_it": clean_html_text(entry["title"]),
         "riassunto": "",
         "pro": "",
@@ -374,10 +392,15 @@ def run(ctx) -> list[dict[str, Any]]:
     pref_boost = list(ctx.prefs.get("boost_topics") or [])
     pref_mute = list(ctx.prefs.get("mute_topics") or [])
 
+    nb_cfg = ctx.cfg.get("news_budget") or {}
+    full_per_source = max(0, min(30, int(nb_cfg.get("full_per_source", 10))))
+    brief_per_source = max(0, min(50, int(nb_cfg.get("brief_per_source", 15))))
+    per_source_limit = full_per_source + brief_per_source
+
     cards: list[dict[str, Any]] = []
     borderline_rejects: list[dict[str, Any]] = []
     seen_urls: set[str] = set()
-    pool_candidates: list[dict[str, Any]] = []
+    pool_selected: list[dict[str, Any]] = []
 
     for radar_key, mod_key, card_type in (
         ("ai_hw", "radar_ai_hw", "radar_ai_hw"),
@@ -394,12 +417,12 @@ def run(ctx) -> list[dict[str, Any]]:
             ctx.exports.setdefault("radar_dry_run_feeds", {})[radar_key] = len(feed_group.get("rss", []))
             continue
 
-        group_cands: list[dict[str, Any]] = []
         for f in feed_group.get("rss", []):
             if not f.get("enabled", True) or f.get("name", "").lower() in disabled_feeds:
                 continue
-            for entry in _fetch_feed_entries(f["url"], f["name"], limit=10):
-                norm_url = entry["url"].strip().lower()
+            src_items: list[dict[str, Any]] = []
+            for entry in _fetch_feed_entries(f["url"], f["name"], limit=max(1, per_source_limit)):
+                norm_url = entry["url"].strip().lower().rstrip("/")
                 if norm_url in seen_urls:
                     continue
                 seen_urls.add(norm_url)
@@ -407,15 +430,16 @@ def run(ctx) -> list[dict[str, Any]]:
                 if muted:
                     continue
                 item = {**entry, "score": score, "topic": radar_key, "card_type": card_type}
-                group_cands.append(item)
+                src_items.append(item)
                 if (min_score - 1.5) <= score < min_score:
                     borderline_rejects.append(item)
 
-        group_cands.sort(key=lambda x: x["score"], reverse=True)
-        pool_candidates.extend(group_cands[:20])
+            src_items.sort(key=lambda x: x["score"], reverse=True)
+            for idx, it in enumerate(src_items[:per_source_limit]):
+                it["summary_tier"] = "full" if idx < full_per_source else "brief"
+                pool_selected.append(it)
 
-    pool_candidates.sort(key=lambda x: x["score"], reverse=True)
-    pool_selected = pool_candidates[:36]
+    pool_selected.sort(key=lambda x: (0 if x.get("summary_tier") == "full" else 1, -x["score"]))
 
     # Sceglie un unico motore LLM: mimo (se Ollama acceso) -> Qwen4 (se deep_ok)
     llm_profile: str | None = None
@@ -445,21 +469,23 @@ def run(ctx) -> list[dict[str, Any]]:
             (nid,),
         ).fetchone()
 
-        # Riusa subito se già riassunta col nuovo formato strutturato (pro/contro/feasibility)
-        if existing and existing["summary_status"] == "ready" and existing["summary_pro"] and existing["summary_it"]:
+        tier = str(c.get("summary_tier") or "full")
+        # Riusa subito se già riassunta col nuovo formato strutturato
+        if existing and existing["summary_status"] == "ready" and existing["summary_it"] and (tier == "brief" or existing["summary_pro"]):
             enriched = {
                 "summary_status": "ready",
+                "summary_tier": tier,
                 "title_it": existing["title"],
                 "riassunto": existing["summary_it"],
-                "pro": existing["summary_pro"],
-                "contro": existing["summary_con"],
+                "pro": "" if tier == "brief" else existing["summary_pro"],
+                "contro": "" if tier == "brief" else existing["summary_con"],
                 "feasibility_label": existing["feasibility_label"],
                 "feasibility_note": existing["feasibility_note"],
-                "full_source_text": trim_sentence_boundary(c.get("summary", ""), 4500),
+                "full_source_text": trim_sentence_boundary(c.get("summary", ""), 2800 if tier == "brief" else 4500),
             }
         else:
             use_prof = llm_profile if llm_calls_done < max_new_llm_per_run else None
-            enriched = _summarize_news_llm(ctx, c, llm_profile=use_prof)
+            enriched = _summarize_news_llm(ctx, c, llm_profile=use_prof, tier=tier)
             if use_prof and enriched["summary_status"] == "ready":
                 llm_calls_done += 1
 
@@ -471,16 +497,17 @@ def run(ctx) -> list[dict[str, Any]]:
             INSERT INTO news_items(
                 id, week_id, url, title, summary_it, source, group_tag,
                 score, status, today_slot, esempio_pratico, dove_applicarlo,
-                summary_pro, summary_con, feasibility_label, feasibility_note, summary_status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'none', '', '', ?, ?, ?, ?, ?, ?)
+                summary_pro, summary_con, feasibility_label, feasibility_note, summary_status, summary_tier, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'none', '', '', ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 title=excluded.title,
                 summary_it=CASE WHEN excluded.summary_it != '' THEN excluded.summary_it ELSE news_items.summary_it END,
-                summary_pro=CASE WHEN excluded.summary_pro != '' THEN excluded.summary_pro ELSE news_items.summary_pro END,
-                summary_con=CASE WHEN excluded.summary_con != '' THEN excluded.summary_con ELSE news_items.summary_con END,
+                summary_pro=CASE WHEN excluded.summary_tier='brief' THEN '' WHEN excluded.summary_pro != '' THEN excluded.summary_pro ELSE news_items.summary_pro END,
+                summary_con=CASE WHEN excluded.summary_tier='brief' THEN '' WHEN excluded.summary_con != '' THEN excluded.summary_con ELSE news_items.summary_con END,
                 feasibility_label=CASE WHEN excluded.feasibility_label != '' THEN excluded.feasibility_label ELSE news_items.feasibility_label END,
                 feasibility_note=CASE WHEN excluded.feasibility_note != '' THEN excluded.feasibility_note ELSE news_items.feasibility_note END,
                 summary_status=excluded.summary_status,
+                summary_tier=excluded.summary_tier,
                 status=CASE
                     WHEN news_items.status IN ('saved', 'discarded', 'seen') THEN news_items.status
                     ELSE excluded.status
@@ -502,6 +529,7 @@ def run(ctx) -> list[dict[str, Any]]:
                 enriched["feasibility_label"],
                 enriched["feasibility_note"],
                 sum_status,
+                tier,
                 mc.utc_now_iso(),
             ),
         )

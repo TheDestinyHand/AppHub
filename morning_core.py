@@ -649,6 +649,7 @@ def migrate_db(conn: sqlite3.Connection) -> list[str]:
             ("feasibility_label", "TEXT NOT NULL DEFAULT ''"),
             ("feasibility_note", "TEXT NOT NULL DEFAULT ''"),
             ("summary_status", "TEXT NOT NULL DEFAULT 'ready'"),
+            ("summary_tier", "TEXT NOT NULL DEFAULT 'full'"),
             ("full_translation_it", "TEXT NOT NULL DEFAULT ''"),
         ],
         "active_projects": [
@@ -733,6 +734,7 @@ def migrate_db(conn: sqlite3.Connection) -> list[str]:
             feasibility_label TEXT NOT NULL DEFAULT '',
             feasibility_note TEXT NOT NULL DEFAULT '',
             summary_status TEXT NOT NULL DEFAULT 'ready',
+            summary_tier TEXT NOT NULL DEFAULT 'full',
             full_translation_it TEXT NOT NULL DEFAULT '',
             source TEXT NOT NULL DEFAULT '',
             group_tag TEXT NOT NULL DEFAULT '',

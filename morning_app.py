@@ -2110,6 +2110,33 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, {"events": morning_plugins.recent_events(cfg, et, limit=25)})
                 return
 
+            if path == "/api/v1/news/settings":
+                nb = cfg.get("news_budget") or {}
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "full_per_source": max(0, min(30, int(nb.get("full_per_source", 10)))),
+                        "brief_per_source": max(0, min(50, int(nb.get("brief_per_source", 15)))),
+                        "max_llm_summaries_per_day": int(nb.get("max_llm_summaries_per_day", 8)),
+                    },
+                )
+                return
+
+            if path == "/api/v1/batch/status":
+                bp = getattr(AppState, "_manual_batch_proc", None)
+                meta = getattr(AppState, "_manual_batch_meta", {"status": "idle", "last_run": ""})
+                if bp is not None:
+                    rc = bp.poll()
+                    if rc is None:
+                        meta = {**meta, "status": "running", "pid": bp.pid}
+                    else:
+                        meta = {**meta, "status": "done" if rc == 0 else "error", "exit_code": rc}
+                        AppState._manual_batch_proc = None
+                        AppState._manual_batch_meta = meta
+                self._send_json(HTTPStatus.OK, {"ok": True, **meta})
+                return
+
             if path == "/api/v1/news/sources-catalog":
                 feeds_dir = mc.BASE_DIR / "catalog_packs" / "news_feeds"
                 categories: list[dict[str, Any]] = []
@@ -3168,6 +3195,32 @@ def make_handler(state: AppState):
                     if found:
                         break
                 self._send_json(HTTPStatus.OK, {"ok": True, "found": found, "checked": checked})
+                return
+
+            if path == "/api/v1/batch/run":
+                bp = getattr(AppState, "_manual_batch_proc", None)
+                if bp is not None and bp.poll() is None:
+                    self._send_json(HTTPStatus.CONFLICT, {"ok": False, "status": "already_running", "pid": bp.pid})
+                    return
+                log_dir = mc.resolve_path(cfg["paths"]["logs_dir"])
+                log_dir.mkdir(parents=True, exist_ok=True)
+                log_file = log_dir / "manual_batch.log"
+                cmd = [sys.executable, str(mc.BASE_DIR / "morning_agent.py"), "--force-news-day", "--skip-pdf"]
+                if mc.DATA_DIR != (mc.BASE_DIR / "data"):
+                    cmd.extend(["--data-dir", str(mc.DATA_DIR)])
+                if mc.CONFIG_PATH != (mc.BASE_DIR / "config.json").resolve():
+                    cmd.extend(["--config", str(mc.CONFIG_PATH)])
+                popen_kw: dict[str, Any] = {
+                    "cwd": str(mc.BASE_DIR),
+                    "stdout": log_file.open("a", encoding="utf-8"),
+                    "stderr": subprocess.STDOUT,
+                }
+                if sys.platform == "win32":
+                    popen_kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                proc = subprocess.Popen(cmd, **popen_kw)
+                AppState._manual_batch_proc = proc
+                AppState._manual_batch_meta = {"status": "running", "last_run": mc.utc_now_iso(), "pid": proc.pid, "log": str(log_file)}
+                self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "running", "pid": proc.pid, "last_run": AppState._manual_batch_meta["last_run"]})
                 return
 
             if path == "/api/v1/news/sources-toggle":
@@ -4245,6 +4298,28 @@ def make_handler(state: AppState):
                 tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
                 tmp.replace(cfg_path)
                 self._send_json(HTTPStatus.OK, {"ok": True, "settings": ccfg})
+                return
+
+            if parsed.path == "/api/v1/news/settings":
+                if not self._require_auth(mutating=True):
+                    return
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                cfg = state.reload_cfg()
+                nb = dict(cfg.get("news_budget") or {})
+                if "full_per_source" in body:
+                    nb["full_per_source"] = max(0, min(30, int(body["full_per_source"])))
+                if "brief_per_source" in body:
+                    nb["brief_per_source"] = max(0, min(50, int(body["brief_per_source"])))
+                if "max_llm_summaries_per_day" in body:
+                    nb["max_llm_summaries_per_day"] = max(0, min(200, int(body["max_llm_summaries_per_day"])))
+                cfg["news_budget"] = nb
+                mc.save_config_with_backup(cfg, state.config_path)
+                state.cfg = mc.load_config(state.config_path)
+                self._send_json(HTTPStatus.OK, {"ok": True, "full_per_source": nb.get("full_per_source", 10), "brief_per_source": nb.get("brief_per_source", 15)})
                 return
 
             if parsed.path == "/api/v1/appearance":

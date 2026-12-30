@@ -1699,6 +1699,18 @@
         </div>
       `);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
       if ($("fxReviewNewBtn")) $("fxReviewNewBtn").onclick = () => maybeShowChangelog(true);
       $("modalSheet").querySelectorAll("[data-fx-go]").forEach((b) => {
         b.onclick = () => { closeModal(); location.hash = b.dataset.fxGo; };
@@ -1706,17 +1718,32 @@
     } catch (err) {
       openModal(`<h3>Esplora funzioni</h3><div class="muted">${esc(err.message)}</div><button id="mCancel" class="btn ghost block" style="margin-top:8px;">Chiudi</button>`);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
     }
   }
 
   async function openNewsSourcesModal() {
     openModal(`<div class="muted">Caricamento catalogo fonti…</div>`);
     try {
-      const [cp, catRes] = await Promise.all([
+      const [cp, nsCfg, catRes] = await Promise.all([
         api("/api/v1/compute-policy").catch(() => ({})),
+        api(`/api/v1/news/settings?_t=${Date.now()}`, { cache: "no-store" }).catch(() => ({ full_per_source: 10, brief_per_source: 15 })),
         api(`/api/v1/news/sources-catalog?_t=${Date.now()}`, { cache: "no-store" }).catch(() => ({ categories: [] })),
       ]);
       const budget = (cp.news_budget || {}).max_llm_summaries_per_day ?? 8;
+      const fullPer = nsCfg.full_per_source ?? 10;
+      const briefPer = nsCfg.brief_per_source ?? 15;
       const cats = catRes.categories || [];
       const catsHtml = cats.map((c) => {
         const inst = c.items.filter((x) => x.installed).length;
@@ -1738,6 +1765,11 @@
       openModal(`
         <h3 style="margin:0 0 6px 0;">Fonti Notizie per Categoria</h3>
         <div class="muted" style="font-size:12px;margin-bottom:8px;">Budget sintesi LLM/giorno: <strong>${esc(budget)}</strong> (0 = solo estrattivo)</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg-elevated);font-size:11.5px;">
+          <label style="display:flex;gap:4px;align-items:center;">Complete/fonte <input id="nsFullPer" type="number" min="0" max="30" value="${esc(fullPer)}" style="width:52px;" /></label>
+          <label style="display:flex;gap:4px;align-items:center;">Solo sintesi/fonte <input id="nsBriefPer" type="number" min="0" max="50" value="${esc(briefPer)}" style="width:52px;" /></label>
+          <button type="button" id="nsSaveLimitsBtn" class="btn sm">Salva limiti</button>
+        </div>
         <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
           <input id="nsFeedUrl" type="url" placeholder="URL RSS/Atom manuale (https://...)" style="flex:1;min-width:160px;" data-no-voice="true" />
           <button type="button" id="nsAddFeedBtn" class="btn sm primary">Aggiungi</button>
@@ -1747,6 +1779,18 @@
         <button type="button" id="mCancel" class="btn ghost block" style="margin-top:10px;">Chiudi</button>
       `);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
       if ($("nsAddFeedBtn")) $("nsAddFeedBtn").onclick = async () => {
         const u = ($("nsFeedUrl").value || "").trim();
         if (!u) return;
@@ -1791,6 +1835,18 @@
     } catch (err) {
       openModal(`<h3>Fonti</h3><div class="muted">${esc(err.message)}</div><button id="mCancel" class="btn ghost block">Chiudi</button>`);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
     }
   }
 
@@ -1814,6 +1870,18 @@
         <button type="button" id="mCancel" class="btn ghost block">Chiudi</button>
       `);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
       if ($("scFollowBtn")) $("scFollowBtn").onclick = async () => {
         const u = ($("scUrlInp").value || "").trim();
         if (!u) return;
@@ -1825,6 +1893,18 @@
     } catch (err) {
       openModal(`<h3>Cerchia</h3><div class="muted">${esc(err.message)}</div><button id="mCancel" class="btn ghost block">Chiudi</button>`);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
     }
   }
 
@@ -1843,12 +1923,36 @@
         </div>
       `);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
       if ($("bpCopyBtn")) $("bpCopyBtn").onclick = () => {
         navigator.clipboard && navigator.clipboard.writeText(jsonStr).then(() => toast("Blueprint copiato"));
       };
     } catch (err) {
       openModal(`<h3>Blueprint</h3><div class="muted">${esc(err.message)}</div><button id="mCancel" class="btn ghost block">Chiudi</button>`);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
     }
   }
 
@@ -1911,6 +2015,18 @@
         </div>
       `);
       if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
       if ($("wizProvLlama")) $("wizProvLlama").onclick = () => { selProv = "llama_cpp"; renderWiz(); };
       if ($("wizProvOllama")) $("wizProvOllama").onclick = () => { selProv = "ollama"; renderWiz(); };
       if ($("aiWizDoneBtn")) $("aiWizDoneBtn").onclick = async () => {
@@ -2375,6 +2491,18 @@
                 <button class="btn ghost block" id="mCancel" style="margin-top:10px;">Chiudi</button>
               `);
               if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
               $("modalSheet").querySelectorAll("[data-store-inst]").forEach((ib) => {
                 ib.onclick = async () => {
                   const msgEl = $("storeInstMsg");
@@ -2414,6 +2542,18 @@
                 </div>
               `);
               if ($("mCancel")) $("mCancel").onclick = closeModal;
+      if ($("nsSaveLimitsBtn")) $("nsSaveLimitsBtn").onclick = async () => {
+        try {
+          const r = await api("/api/v1/news/settings", {
+            method: "PATCH",
+            body: JSON.stringify({
+              full_per_source: Number($("nsFullPer").value || 0),
+              brief_per_source: Number($("nsBriefPer").value || 0),
+            }),
+          });
+          $("nsMsg").textContent = r.ok ? `Limiti salvati: ${r.full_per_source} complete + ${r.brief_per_source} solo sintesi per fonte.` : `Errore: ${r.error}`;
+        } catch (err) { $("nsMsg").textContent = `Errore: ${err.message}`; }
+      };
               if ($("aiPromptCopyBtn")) $("aiPromptCopyBtn").onclick = () => {
                 navigator.clipboard && navigator.clipboard.writeText(r.markdown || "").then(() => toast("Pre-prompt copiato"));
               };
@@ -3604,7 +3744,7 @@
     localStorage.setItem("mai_news_filter", filter);
     document.querySelectorAll("#newsTabs .chip-tab").forEach((t) => t.classList.toggle("active", t.dataset.newsFilter === filter));
     try {
-      const res = await api(`/api/v1/news?filter=${encodeURIComponent(filter)}`);
+      const res = await api(`/api/v1/news?filter=${encodeURIComponent(filter)}&_t=${Date.now()}`, { cache: "no-store" });
       const pendCnt = Number(res.pending_count || 0);
       const pendTxt = pendCnt ? ` · ${pendCnt} in attesa di sintesi` : "";
       $("newsCounter").textContent = `${res.seen_count}/${res.total_count} viste (${res.week_id})${pendTxt}`;
@@ -3625,7 +3765,9 @@
             </div>
             <strong><a class="card-link" href="#/notizia/${esc(n.id)}" data-open-news="${esc(n.id)}">${esc(stripHtml(n.title))}</a></strong>
             <div style="margin:6px 0;font-size:13px;line-height:1.45;color:var(--text);">${renderSafeMd(n.summary_it || "")}</div>
-            ${renderProConFeas(n.summary_pro, n.summary_con, n.feasibility_label, n.feasibility_note)}
+            ${n.summary_tier === "brief"
+              ? (n.feasibility_label ? `<div class="muted" style="font-size:12px;margin-bottom:6px;"><span class="badge ${n.feasibility_label === "Sì" ? "ok" : (n.feasibility_label === "No" ? "danger" : "warn")}">Posso farlo? ${esc(n.feasibility_label)}</span>${n.feasibility_note ? ` ${esc(n.feasibility_note)}` : ""}</div>` : "")
+              : renderProConFeas(n.summary_pro, n.summary_con, n.feasibility_label, n.feasibility_note)}
             <div class="row">
               <button class="btn sm danger" data-n-act="discarded" data-n-id="${esc(n.id)}">Scarta</button>
               <button class="btn sm ok" data-n-act="saved" data-n-id="${esc(n.id)}">Archivio</button>
@@ -3681,6 +3823,34 @@
     } catch (e) {
       $("newsList").textContent = e.message;
     }
+  }
+
+  const newsForceBtn = $("newsForceBatchBtn");
+  if (newsForceBtn) {
+    newsForceBtn.addEventListener("click", async () => {
+      newsForceBtn.disabled = true;
+      newsForceBtn.textContent = "In corso…";
+      try {
+        const r = await api("/api/v1/batch/run", { method: "POST", body: "{}" });
+        if (r.ok) {
+          toast("Raccolta notizie avviata in background");
+          for (let i = 0; i < 40; i++) {
+            await new Promise((res) => setTimeout(res, 2000));
+            const st = await api(`/api/v1/batch/status?_t=${Date.now()}`, { cache: "no-store" }).catch(() => null);
+            if (!st || st.status !== "running") break;
+          }
+          await loadNews(state.newsFilter);
+          toast("Notizie aggiornate");
+        } else {
+          toast(r.status === "already_running" ? "Batch già in corso…" : (r.error || "Errore avvio batch"));
+        }
+      } catch (err) {
+        toast(`Errore batch: ${err.message}`);
+      } finally {
+        newsForceBtn.disabled = false;
+        newsForceBtn.textContent = "↻ Forza notizie";
+      }
+    });
   }
 
   const sumPendBtn = $("summarizePendingBtn");

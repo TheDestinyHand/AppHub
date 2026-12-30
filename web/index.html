@@ -92,7 +92,7 @@
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <button id="newsViewModeToggle" type="button" class="btn sm ghost" title="Alterna vista Algoritmo / LLM">LLM</button>
               <button id="newsFetchAlgoBtn" type="button" class="btn sm" title="Scarica e analizza via Algoritmo (zero LLM)">↓ Scarica (Algoritmo)</button>
-              <button id="newsUpgradeAlgoBtn" type="button" class="btn sm" title="Converti le bozze algoritmo in sintesi LLM">✨ Sintetizza bozze algoritmo</button>
+              <button id="newsUpgradeAlgoBtn" type="button" class="btn sm" title="Converti le bozze algoritmo in sintesi LLM">✨ Sintetizza bozze</button>
               <span id="newsLlmTargetWrap" class="hidden" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;">
                 <span class="muted">Motore LLM:</span>
                 <select id="newsLlmTarget" style="width:auto;min-width:110px;padding:3px 6px;font-size:11.5px;">
@@ -102,10 +102,11 @@
                 </select>
               </span>
               <span id="newsLlmStaticBadge" class="badge hidden" style="font-size:11px;"></span>
-              <button id="newsForceBatchBtn" type="button" class="btn sm ghost" title="Forza raccolta e sintesi notizie">↻ Forza notizie</button>
-              <button id="newsClearMenuBtn" type="button" class="btn sm ghost" title="Elimina notizie per prove pulite">Pulisci</button>
-              <button id="newsSourcesBtn" type="button" class="btn sm primary">+ Aggiungi fonti</button>
-              <button id="newsCircleBtn" type="button" class="btn sm ghost">Cerchia</button>
+              <button id="newsMoreMenuBtn" type="button" class="btn sm ghost" title="Altre opzioni notizie" style="padding:3px 8px;font-weight:700;">⋮</button>
+              <button id="newsForceBatchBtn" type="button" class="btn sm ghost hidden" title="Forza raccolta e sintesi notizie">↻ Forza notizie</button>
+              <button id="newsClearMenuBtn" type="button" class="btn sm ghost hidden" title="Elimina notizie per prove pulite">Pulisci</button>
+              <button id="newsSourcesBtn" type="button" class="btn sm primary hidden">+ Aggiungi fonti</button>
+              <button id="newsCircleBtn" type="button" class="btn sm ghost hidden">Cerchia</button>
               <span id="newsCounter" class="muted"></span>
             </div>
           </div>

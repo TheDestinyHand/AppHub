@@ -4235,9 +4235,10 @@
       const done = (snap && snap.done) || 0;
       const eng = (snap && (snap.route_label || snap.engine_label)) || "LLM";
       const pct = tot > 0 ? Math.min(99, Math.round((done / tot) * 100)) : 5;
+      const etaTxt = (snap && snap.eta_sec) ? ` · ETA ~${_fmtMMSS(snap.eta_sec)}` : "";
       _setUpgBanner(
         `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">` +
-        `<span><strong>✨ Sintesi LLM (${esc(eng)})</strong> · ${done}/${tot} convertite</span>` +
+        `<span><strong>✨ Sintesi LLM (${esc(eng)})</strong> · ${done}/${tot} convertite${etaTxt}</span>` +
         `<span class="muted">${_fmtMMSS(elapsed)}</span></div>` +
         `<div style="height:3px;background:var(--border,#2a2a2a);border-radius:2px;margin-top:6px;overflow:hidden;">` +
         `<div style="height:100%;width:${pct}%;background:var(--accent,#D52B1E);transition:width .25s ease;"></div></div>`,
@@ -4269,19 +4270,19 @@
         _setUpgBanner(`✕ Errore stato: ${esc(err.message || err)}`, true);
       }
     };
-    _newsUpgradeBtn.addEventListener("click", async () => {
+    const _launchUpgrade = async (limitVal) => {
       _stopUpg();
       _upgStartMs = Date.now();
       _upgSnap = null;
       _newsUpgradeBtn.disabled = true;
       _newsUpgradeBtn.textContent = "⏳ Sintesi…";
       const tgt = (_newsLlmTargetSel && _newsLlmTargetSel.value) || (state.health && state.health.preferred_llm_target) || "auto";
-      _setUpgBanner(`<strong>✨ Avvio sintesi LLM…</strong>`, false);
+      _setUpgBanner(`<strong>✨ Avvio sintesi LLM (${limitVal === "all" ? "tutte" : limitVal})…</strong>`, false);
       try {
         const res = await fetch("/api/v1/news/upgrade-algo-to-llm", {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-MorningAI-CSRF": "1" },
-          body: JSON.stringify({ limit: 10, target_engine: tgt }),
+          body: JSON.stringify({ limit: limitVal, target_engine: tgt }),
           cache: "no-store",
         });
         const data = await res.json().catch(() => ({}));
@@ -4289,7 +4290,7 @@
           _upgSnap = data.progress || null;
           if (_upgSnap && _upgSnap.status === "done") {
             _newsUpgradeBtn.disabled = false;
-            _newsUpgradeBtn.textContent = "✨ Sintetizza bozze algoritmo";
+            _newsUpgradeBtn.textContent = "✨ Sintetizza bozze";
             _setUpgBanner(_upgSnap.last_message || "Nessuna bozza algoritmo da sintetizzare.", false);
             return;
           }
@@ -4299,16 +4300,100 @@
           return;
         }
         _newsUpgradeBtn.disabled = false;
-        _newsUpgradeBtn.textContent = "✨ Sintetizza bozze algoritmo";
+        _newsUpgradeBtn.textContent = "✨ Sintetizza bozze";
         const msg = data.error || `HTTP ${res.status}`;
         _setUpgBanner(`✕ ${esc(msg)}`, true);
         toast(msg);
       } catch (err) {
         _newsUpgradeBtn.disabled = false;
-        _newsUpgradeBtn.textContent = "✨ Sintetizza bozze algoritmo";
+        _newsUpgradeBtn.textContent = "✨ Sintetizza bozze";
         _setUpgBanner(`✕ Errore rete: ${esc(err.message || err)}`, true);
       }
+    };
+    _newsUpgradeBtn.addEventListener("click", () => {
+      openModal(`
+        <h3 style="margin-top:0;">Sintetizza bozze algoritmo</h3>
+        <div class="muted" style="font-size:12px;margin-bottom:10px;">Scegli quante notizie convertire con LLM.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <button type="button" class="btn" data-upg-lim="5">5 bozze</button>
+          <button type="button" class="btn" data-upg-lim="10">10 bozze</button>
+          <button type="button" class="btn" data-upg-lim="25">25 bozze</button>
+          <button type="button" class="btn primary" data-upg-lim="all">Tutte</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <input id="upgCustomN" type="number" min="1" placeholder="Numero personalizzato" style="flex:1;" />
+          <button type="button" class="btn" id="upgCustomGo">Avvia</button>
+        </div>
+        <button type="button" class="btn ghost block" id="upgCancelBtn" style="margin-top:10px;">Annulla</button>
+      `);
+      document.querySelectorAll("[data-upg-lim]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const lv = b.dataset.upgLim === "all" ? "all" : Number(b.dataset.upgLim);
+          closeModal();
+          _launchUpgrade(lv);
+        });
+      });
+      $("upgCustomGo").addEventListener("click", () => {
+        const n = Number(($("upgCustomN").value || "").trim());
+        closeModal();
+        _launchUpgrade(Number.isFinite(n) && n > 0 ? Math.floor(n) : "all");
+      });
+      $("upgCancelBtn").addEventListener("click", closeModal);
     });
+    const _moreBtn = $("newsMoreMenuBtn");
+    if (_moreBtn) {
+      _moreBtn.addEventListener("click", async () => {
+        const sc = await api(`/api/v1/news/upgrade-schedule?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).catch(() => ({ enabled: false, time: "08:30", limit: "all", target_engine: "auto" }));
+        openModal(`
+          <h3 style="margin-top:0;">Opzioni Notizie</h3>
+          <div style="display:grid;gap:6px;margin-bottom:12px;">
+            <button type="button" class="btn block" id="mNewsSources">+ Aggiungi fonti</button>
+            <button type="button" class="btn block" id="mNewsCircle">Cerchia</button>
+            <button type="button" class="btn block" id="mNewsForce">↻ Forza notizie (batch completo)</button>
+            <button type="button" class="btn danger block" id="mNewsClearOpen">Pulisci notizie…</button>
+          </div>
+          <div style="border-top:1px solid var(--line);padding-top:10px;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Automazione oraria sintesi LLM</div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px;">
+              <input type="checkbox" id="mSchedEn" ${sc.enabled ? "checked" : ""} /> Attiva ogni giorno alle
+              <input type="time" id="mSchedTime" value="${esc(sc.time || "08:30")}" style="width:auto;" />
+            </label>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <input type="text" id="mSchedLim" value="${esc(String(sc.limit ?? "all"))}" placeholder="all o numero" style="flex:1;" />
+              <select id="mSchedEng" style="flex:1;">
+                <option value="auto" ${sc.target_engine === "auto" ? "selected" : ""}>Auto</option>
+                <option value="pc_local" ${sc.target_engine === "pc_local" ? "selected" : ""}>PC Locale</option>
+                <option value="android_phone" ${sc.target_engine === "android_phone" ? "selected" : ""}>Telefono</option>
+              </select>
+            </div>
+            <button type="button" class="btn sm primary block" id="mSchedSave">Salva automazione</button>
+          </div>
+          <button type="button" class="btn ghost block" id="mNewsClose" style="margin-top:8px;">Chiudi</button>
+        `);
+        $("mNewsSources").addEventListener("click", () => { closeModal(); if ($("newsSourcesBtn")) $("newsSourcesBtn").click(); });
+        $("mNewsCircle").addEventListener("click", () => { closeModal(); if ($("newsCircleBtn")) $("newsCircleBtn").click(); });
+        $("mNewsForce").addEventListener("click", () => { closeModal(); if ($("newsForceBatchBtn")) $("newsForceBatchBtn").click(); });
+        $("mNewsClearOpen").addEventListener("click", () => { closeModal(); if ($("newsClearMenuBtn")) $("newsClearMenuBtn").click(); });
+        $("mSchedSave").addEventListener("click", async () => {
+          try {
+            await api("/api/v1/news/upgrade-schedule", {
+              method: "PATCH",
+              body: JSON.stringify({
+                enabled: Boolean($("mSchedEn").checked),
+                time: $("mSchedTime").value || "08:30",
+                limit: ($("mSchedLim").value || "all").trim(),
+                target_engine: $("mSchedEng").value || "auto",
+              }),
+            });
+            toast("Automazione salvata");
+            closeModal();
+          } catch (err) {
+            toast(`Errore salvataggio: ${err.message || err}`);
+          }
+        });
+        $("mNewsClose").addEventListener("click", closeModal);
+      });
+    }
   }
 
   const newsFetchAlgoBtn = $("newsFetchAlgoBtn");

@@ -1156,6 +1156,7 @@ _algo_upgrade_state: dict[str, Any] = {
     "elapsed_sec": 0,
     "total": 0,
     "done": 0,
+    "eta_sec": None,
     "current_title": "",
     "engine_used": "",
     "engine_label": "",
@@ -1179,6 +1180,13 @@ def _get_algo_upgrade_snapshot_unlocked() -> dict[str, Any]:
                 snap["elapsed_sec"] = max(0, int((datetime.now(timezone.utc) - dt).total_seconds()))
             except Exception:
                 pass
+        done_i = int(snap.get("done") or 0)
+        tot_i = int(snap.get("total") or 0)
+        el_i = int(snap.get("elapsed_sec") or 0)
+        if done_i > 0 and tot_i > done_i and el_i > 0:
+            snap["eta_sec"] = max(1, int(round((el_i / done_i) * (tot_i - done_i))))
+        else:
+            snap["eta_sec"] = None
     snap["ok"] = snap.get("status") != "error"
     return snap
 
@@ -2329,6 +2337,21 @@ def make_handler(state: AppState):
                 finally:
                     conn.close()
                 self._send_json(HTTPStatus.OK, {"ok": True, **stats})
+                return
+
+            if path == "/api/v1/news/upgrade-schedule":
+                sched = dict(cfg.get("news_upgrade_schedule") or {})
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "enabled": bool(sched.get("enabled", False)),
+                        "time": str(sched.get("time") or "08:30"),
+                        "limit": sched.get("limit", "all"),
+                        "target_engine": str(sched.get("target_engine") or "auto"),
+                        "last_run_date": sched.get("last_run_date"),
+                    },
+                )
                 return
 
             if path == "/api/v1/batch/status":
@@ -3674,10 +3697,22 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/news/upgrade-algo-to-llm":
-                try:
-                    limit = max(1, min(50, int((body or {}).get("limit") or 10)))
-                except (TypeError, ValueError):
-                    limit = 10
+                raw_lim = (body or {}).get("limit", "all")
+                if raw_lim is None or str(raw_lim).strip().lower() in ("all", "", "0"):
+                    limit_sql: int | None = None
+                    limit_send: Any = "all"
+                else:
+                    try:
+                        parsed_lim = int(raw_lim)
+                        if parsed_lim <= 0:
+                            limit_sql = None
+                            limit_send = "all"
+                        else:
+                            limit_sql = parsed_lim
+                            limit_send = parsed_lim
+                    except (TypeError, ValueError):
+                        limit_sql = None
+                        limit_send = "all"
                 req_target = str((body or {}).get("target_engine") or "").strip().lower() or None
                 with _algo_upgrade_lock:
                     if _algo_upgrade_state.get("status") == "running":
@@ -3694,7 +3729,7 @@ def make_handler(state: AppState):
                     if pc_tok:
                         d_hdrs["Authorization"] = f"Bearer {pc_tok}"
                     d_payload = {
-                        "limit": limit,
+                        "limit": limit_send,
                         "target_engine": "pc_local",
                         "delegated_from": "android_termux",
                     }
@@ -3748,16 +3783,26 @@ def make_handler(state: AppState):
                 conn_q = mc.connect_db(cfg)
                 try:
                     mc.migrate_db(conn_q)
-                    rows = conn_q.execute(
-                        """
-                        SELECT id, title, url, source, summary_algo, summary_it
-                        FROM news_items
-                        WHERE summary_mode = 'algo' AND status NOT IN ('discarded')
-                        ORDER BY CASE WHEN status='unread' THEN 0 ELSE 1 END, created_at DESC
-                        LIMIT ?
-                        """,
-                        (limit,),
-                    ).fetchall()
+                    if limit_sql is None:
+                        rows = conn_q.execute(
+                            """
+                            SELECT id, title, url, source, summary_algo, summary_it
+                            FROM news_items
+                            WHERE summary_mode = 'algo' AND status NOT IN ('discarded')
+                            ORDER BY CASE WHEN status='unread' THEN 0 ELSE 1 END, created_at DESC
+                            """
+                        ).fetchall()
+                    else:
+                        rows = conn_q.execute(
+                            """
+                            SELECT id, title, url, source, summary_algo, summary_it
+                            FROM news_items
+                            WHERE summary_mode = 'algo' AND status NOT IN ('discarded')
+                            ORDER BY CASE WHEN status='unread' THEN 0 ELSE 1 END, created_at DESC
+                            LIMIT ?
+                            """,
+                            (limit_sql,),
+                        ).fetchall()
                     todo = [dict(r) for r in rows]
                 finally:
                     conn_q.close()
@@ -5175,6 +5220,45 @@ def make_handler(state: AppState):
                 finally:
                     conn.close()
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+                return
+
+            if parsed.path == "/api/v1/news/upgrade-schedule":
+                if not self._require_auth(mutating=True):
+                    return
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                cfg = state.reload_cfg()
+                cur = dict(cfg.get("news_upgrade_schedule") or {})
+                if "enabled" in body:
+                    cur["enabled"] = bool(body["enabled"])
+                if "time" in body:
+                    t_val = str(body["time"] or "08:30").strip()
+                    if re.match(r"^\d{2}:\d{2}$", t_val):
+                        cur["time"] = t_val
+                if "limit" in body:
+                    lv = body["limit"]
+                    if str(lv).strip().lower() in ("all", "0", ""):
+                        cur["limit"] = "all"
+                    else:
+                        try:
+                            n = int(lv)
+                            cur["limit"] = n if n > 0 else "all"
+                        except (TypeError, ValueError):
+                            cur["limit"] = "all"
+                if "target_engine" in body and str(body["target_engine"]) in ai_provider.VALID_LLM_TARGETS:
+                    cur["target_engine"] = str(body["target_engine"])
+                cfg["news_upgrade_schedule"] = cur
+                cfg_path = state.config_path
+                if cfg_path.exists():
+                    import shutil as _sh
+                    _sh.copyfile(cfg_path, cfg_path.with_suffix(".json.bak"))
+                tmp = cfg_path.with_suffix(".json.tmp")
+                tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+                tmp.replace(cfg_path)
+                self._send_json(HTTPStatus.OK, {"ok": True, **cur})
                 return
 
             if parsed.path == "/api/v1/ai/profiles":

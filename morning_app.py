@@ -4407,6 +4407,20 @@ def make_handler(state: AppState):
                     ai_block["model"] = str(body["model"] or "").strip()
                 if "executable" in body:
                     ai_block["executable"] = str(body["executable"] or "").strip()
+                if isinstance(body.get("pc_local"), dict):
+                    pc_in = body["pc_local"]
+                    pc_cur = dict(ai_block.get("pc_local") or {})
+                    if "enabled" in pc_in:
+                        pc_cur["enabled"] = bool(pc_in["enabled"])
+                    if "provider" in pc_in and pc_in["provider"] in ai_provider.VALID_PROVIDERS:
+                        pc_cur["provider"] = str(pc_in["provider"])
+                    if "base_url" in pc_in:
+                        pc_cur["base_url"] = str(pc_in["base_url"] or "").strip().rstrip("/")
+                    if "port" in pc_in:
+                        pc_cur["port"] = str(pc_in["port"] or "").strip()
+                    if "model" in pc_in:
+                        pc_cur["model"] = str(pc_in["model"] or "").strip()
+                    ai_block["pc_local"] = pc_cur
                 if isinstance(body.get("android_phone"), dict):
                     ap_in = body["android_phone"]
                     ap_cur = dict(ai_block.get("android_phone") or {})

@@ -1391,27 +1391,31 @@
       location.reload();
     };
     try {
-      const aic = await api("/api/v1/ai/config");
+      const aic = await api(`/api/v1/ai/config?_t=${Date.now()}`, { cache: "no-store" });
       const mode = aic.mode || "local_pc";
+      const pc = aic.pc_local && typeof aic.pc_local === "object" ? aic.pc_local : {};
       const ap = aic.android_phone && typeof aic.android_phone === "object" ? aic.android_phone : {};
-      if ($("aiPcEnabled")) $("aiPcEnabled").checked = mode === "local_pc" || mode === "openai_compat";
+      if ($("aiPcEnabled")) $("aiPcEnabled").checked = pc.enabled !== undefined ? Boolean(pc.enabled) : (mode === "local_pc" || mode === "openai_compat");
       if ($("aiTmEnabled")) $("aiTmEnabled").checked = Boolean(ap.enabled) || mode === "android_phone";
-      if ($("aiPcProvider") && aic.provider && aic.provider !== "none") $("aiPcProvider").value = aic.provider;
+      const pcProvLoaded = pc.provider || aic.provider;
+      if ($("aiPcProvider") && pcProvLoaded && pcProvLoaded !== "none") $("aiPcProvider").value = pcProvLoaded;
       if ($("aiPcApiKey")) $("aiPcApiKey").style.display = $("aiPcProvider").value === "openai_compat" ? "block" : "none";
-      if (aic.base_url) {
+      const pcBaseLoaded = pc.base_url || aic.base_url || "";
+      const pcPortLoaded = pc.port !== undefined && pc.port !== null ? String(pc.port) : (aic.port != null ? String(aic.port) : "");
+      if (pcBaseLoaded) {
         try {
-          const u = new URL(aic.base_url);
-          if ($("aiPcHost")) $("aiPcHost").value = aic.base_url.replace(/:\d+$/, (m) => (u.port ? "" : m));
-          if ($("aiPcPort")) $("aiPcPort").value = aic.port != null ? String(aic.port) : (u.port || "");
+          const u = new URL(pcBaseLoaded);
+          if ($("aiPcHost")) $("aiPcHost").value = pcBaseLoaded.replace(/:\d+$/, (m) => (u.port ? "" : m));
+          if ($("aiPcPort")) $("aiPcPort").value = pcPortLoaded !== "" ? pcPortLoaded : (u.port || "");
         } catch (_) {
-          if ($("aiPcHost")) $("aiPcHost").value = aic.base_url;
-          if ($("aiPcPort")) $("aiPcPort").value = aic.port != null ? String(aic.port) : "";
+          if ($("aiPcHost")) $("aiPcHost").value = pcBaseLoaded;
+          if ($("aiPcPort")) $("aiPcPort").value = pcPortLoaded;
         }
       } else {
         if ($("aiPcHost")) $("aiPcHost").value = "";
-        if ($("aiPcPort")) $("aiPcPort").value = "";
+        if ($("aiPcPort")) $("aiPcPort").value = pcPortLoaded;
       }
-      if ($("aiPcModel")) $("aiPcModel").value = aic.model || "";
+      if ($("aiPcModel")) $("aiPcModel").value = pc.model || aic.model || "";
       // Ripopola card Telefono Android (Termux)
       if ($("aiTmProvider") && ap.provider && ap.provider !== "none") $("aiTmProvider").value = ap.provider;
       if (ap.base_url) {
@@ -1461,6 +1465,13 @@
         mode: derivedMode,
         provider: prov,
         whisper_enabled: wVal === "true" ? true : (wVal === "false" ? false : "auto"),
+        pc_local: {
+          enabled: pcOn,
+          provider: pcProv,
+          base_url: pcFullUrl,
+          port: pcPortVal,
+          model: pcModelVal,
+        },
         android_phone: {
           enabled: tmOn,
           provider: tmProv,

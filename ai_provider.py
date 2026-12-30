@@ -86,6 +86,15 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
             executable = ""
         whisper_enabled = "auto"
 
+    raw_pc = ai.get("pc_local") if isinstance(ai, dict) and isinstance(ai.get("pc_local"), dict) else {}
+    pc_local = {
+        "enabled": bool(raw_pc.get("enabled", mode in ("local_pc", "openai_compat"))),
+        "provider": str(raw_pc.get("provider") or provider or "llama_cpp"),
+        "base_url": str(raw_pc.get("base_url") or (base_url if mode in ("local_pc", "openai_compat") else "")).strip().rstrip("/"),
+        "port": str(raw_pc.get("port") if raw_pc.get("port") is not None else (ai.get("port") if isinstance(ai, dict) and ai.get("port") is not None else "")).strip(),
+        "model": str(raw_pc.get("model") or (model if mode in ("local_pc", "openai_compat") else "")).strip(),
+    }
+
     raw_ap = ai.get("android_phone") if isinstance(ai, dict) and isinstance(ai.get("android_phone"), dict) else {}
     android_phone = {
         "enabled": bool(raw_ap.get("enabled", mode == "android_phone")),
@@ -107,6 +116,7 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
         "whisper_enabled": whisper_enabled,
         "has_api_key": has_api_key(data_dir),
         "env": os_compat.detect_env(),
+        "pc_local": pc_local,
         "android_phone": android_phone,
     }
 

@@ -221,6 +221,62 @@
     },
     syncFromServer,
     computeCustomVars,
+    _themePacks: [],
+    _pluginThemes: {},
+    _globalPack: "m3_expressive",
+    _dayNight: { enabled: false },
+    async loadThemePacks() {
+      try {
+        const res = await fetch(`/api/v1/themes?_t=${Date.now()}`, { cache: "no-store", credentials: "same-origin" });
+        if (!res.ok) return null;
+        const data = await res.json();
+        this._themePacks = Array.isArray(data.themes) ? data.themes : [];
+        this._pluginThemes = data.plugin_themes || {};
+        this._globalPack = data.global_theme_pack || "m3_expressive";
+        this._dayNight = data.day_night_themes || { enabled: false };
+        this.injectThemePackCSS(this._themePacks);
+        let eff = this._globalPack;
+        if (this._dayNight.enabled) {
+          const hm = new Date().toTimeString().slice(0, 5);
+          const ds = this._dayNight.day_start || "07:00";
+          const ns = this._dayNight.night_start || "19:00";
+          eff = (hm >= ds && hm < ns) ? (this._dayNight.day_theme || eff) : (this._dayNight.night_theme || eff);
+        }
+        if (eff) document.documentElement.dataset.themePack = eff;
+        const pack = this._themePacks.find((t) => t.id === eff);
+        if (pack && (pack.mode === "light" || pack.mode === "dark")) {
+          document.documentElement.dataset.theme = pack.mode;
+        }
+        return data;
+      } catch (_) {
+        return null;
+      }
+    },
+    injectThemePackCSS(themes) {
+      let styleEl = document.getElementById("apphub-theme-packs");
+      if (!styleEl) {
+        styleEl = document.createElement("style");
+        styleEl.id = "apphub-theme-packs";
+        document.head.appendChild(styleEl);
+      }
+      const rules = [];
+      (themes || []).forEach((t) => {
+        if (!t || !t.id || !t.tokens) return;
+        const decls = Object.entries(t.tokens).map(([k, v]) => `${k}: ${v};`).join(" ");
+        rules.push(`:root[data-theme-pack="${t.id}"], [data-theme-pack="${t.id}"] { ${decls} }`);
+      });
+      styleEl.textContent = rules.join("\n");
+    },
+    applyPluginTheme(el, pluginId) {
+      if (!el) return;
+      const pid = String(pluginId || "").toLowerCase();
+      const assigned = pid && this._pluginThemes ? this._pluginThemes[pid] : "";
+      if (assigned) {
+        el.dataset.themePack = assigned;
+      } else {
+        delete el.dataset.themePack;
+      }
+    },
   };
 
   window.addEventListener("storage", (ev) => {
@@ -234,8 +290,10 @@
     document.addEventListener("DOMContentLoaded", () => {
       applyDom(initial);
       syncFromServer();
+      window.MorningAppearance.loadThemePacks();
     }, { once: true });
   } else {
     syncFromServer();
+    window.MorningAppearance.loadThemePacks();
   }
 })();

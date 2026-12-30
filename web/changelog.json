@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.5",
+  "version": "1.14.0-beta.6",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.6",
+      "title": "Store dei Temi dichiarativi (apphub_theme_v1)",
+      "summary": "7 temi integrati sicuri (zero codice eseguibile), importazione JSON/HTTPS e applicazione globale o per singolo plugin/App Studio.",
+      "highlights": [
+        {
+          "label": "Temi per singolo plugin",
+          "detail": "Es. Botanico per Orto, Carta Calda per Mente Studio, Officina per Palestra Pro.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Importa tema JSON",
+          "detail": "Allowlist rigorosa token CSS, nessuna esecuzione di codice.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.5",
       "title": "Material 3 Expressive & Mascotte Focus",

@@ -371,6 +371,9 @@
     $("subAppNav").innerHTML = "";
     $("subAppNav").classList.add("hidden");
     $("subAppShell").classList.add("hidden");
+    if (window.MorningAppearance && window.MorningAppearance.applyPluginTheme) {
+      window.MorningAppearance.applyPluginTheme($("subAppShell"), "");
+    }
     $("appShell").classList.remove("hidden");
   }
 
@@ -1200,6 +1203,18 @@
         <div id="gsNewsFbStatsBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Qualità sintesi: caricamento…</div>
       </div>
       <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);">Store dei Temi (apphub_theme_v1)</div>
+          <button type="button" class="btn sm ghost" id="gsThemeImportBtn">+ Importa tema JSON</button>
+        </div>
+        <div id="gsThemeStoreBox" class="muted" style="font-size:12px;">Caricamento temi…</div>
+        <div id="gsThemeOverridesBox" class="muted" style="font-size:11.5px;margin-top:8px;"></div>
+        <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="gsDayNightEn" /> Tema giorno/sera automatico</label>
+          <span class="muted" style="font-size:11px;">07:00 / 19:00</span>
+        </div>
+      </div>
+      <div class="panel">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Esperienza &amp; Diagnostica</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;">
           <span><strong>Modalità interfaccia</strong></span>
@@ -1583,6 +1598,97 @@
       if ($("gsAiWhisper")) $("gsAiWhisper").value = aic.whisper_enabled === true ? "true" : (aic.whisper_enabled === false ? "false" : "auto");
       updateDerivedBadge();
       if ($("gsAiTarget")) $("gsAiTarget").value = aic.preferred_llm_target || "auto";
+      const _renderThemeStore = async () => {
+        const boxT = $("gsThemeStoreBox");
+        const ovBox = $("gsThemeOverridesBox");
+        if (!boxT) return;
+        const data = window.MorningAppearance ? await window.MorningAppearance.loadThemePacks() : null;
+        if (!data || !Array.isArray(data.themes)) { boxT.textContent = "Temi non disponibili."; return; }
+        const gPack = data.global_theme_pack || "m3_expressive";
+        const pMap = data.plugin_themes || {};
+        if ($("gsDayNightEn")) $("gsDayNightEn").checked = Boolean(data.day_night_themes && data.day_night_themes.enabled);
+        boxT.innerHTML = `<div style="display:grid;gap:8px;">` + data.themes.map((t) => {
+          const dots = (t.preview_colors || []).map((c) => `<span style="width:12px;height:12px;border-radius:999px;background:${esc(c)};border:1px solid var(--line);display:inline-block;"></span>`).join("");
+          const isG = t.id === gPack;
+          return `<div style="border:1px solid ${isG ? "var(--accent)" : "var(--line)"};border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="display:flex;align-items:center;gap:6px;">${dots}<strong>${esc(t.name)}</strong><span class="badge">${t.builtin ? "Integrato" : "Installato"}</span><span class="badge">${t.mode === "light" ? "Chiaro" : "Scuro"}</span></div>
+              <div class="muted" style="font-size:11px;margin-top:2px;">${esc(t.description || "")}</div>
+            </div>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="btn sm ${isG ? "ok" : "primary"}" data-th-global="${esc(t.id)}">${isG ? "Attivo" : "Applica"}</button>
+              <button type="button" class="btn sm" data-th-plugin="${esc(t.id)}">Applica a…</button>
+              ${t.builtin ? "" : `<button type="button" class="btn sm danger" data-th-del="${esc(t.id)}">×</button>`}
+            </div>
+          </div>`;
+        }).join("") + `</div>`;
+        const ovEntries = Object.entries(pMap);
+        if (ovBox) {
+          ovBox.innerHTML = ovEntries.length
+            ? `<strong>Override attivi:</strong> ` + ovEntries.map(([p, tid]) => `<span class="badge" style="margin-right:4px;">${esc(p)} → ${esc(tid)} <a href="#" data-th-rmov="${esc(p)}" style="color:inherit;margin-left:3px;text-decoration:none;">×</a></span>`).join("")
+            : `Nessun override per singolo plugin.`;
+          ovBox.querySelectorAll("[data-th-rmov]").forEach((a) => {
+            a.addEventListener("click", async (e) => {
+              e.preventDefault();
+              const nextMap = { ...pMap };
+              delete nextMap[a.dataset.thRmov];
+              await api("/api/v1/appearance", { method: "PATCH", body: JSON.stringify({ plugin_themes: nextMap }) });
+              _renderThemeStore();
+            });
+          });
+        }
+        boxT.querySelectorAll("[data-th-global]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await api("/api/v1/appearance", { method: "PATCH", body: JSON.stringify({ global_theme_pack: b.dataset.thGlobal }) });
+            toast(`Tema globale: ${b.dataset.thGlobal}`);
+            _renderThemeStore();
+          });
+        });
+        boxT.querySelectorAll("[data-th-plugin]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const tid = b.dataset.thPlugin;
+            const targets = ["orto", "umore_mente", "palestra", "cucina_dispensa", "spese_budget", "libri", "film_serie", "armadio", "meteo_outfit", "calendario_agenda"];
+            window.AppHubSheet.open({
+              title: `Applica tema "${tid}" a…`,
+              subtitle: "Scegli un singolo plugin o App Studio",
+              actions: targets.map((pid) => ({
+                label: pid + (pMap[pid] === tid ? " (attivo)" : ""),
+                className: pMap[pid] === tid ? "btn sm ok block" : "btn sm block",
+                onClick: async () => {
+                  const nextMap = { ...pMap, [pid]: tid };
+                  await api("/api/v1/appearance", { method: "PATCH", body: JSON.stringify({ plugin_themes: nextMap }) });
+                  window.AppHubSheet.close();
+                  toast(`Tema ${tid} applicato a ${pid}`);
+                  _renderThemeStore();
+                },
+              })).concat([{ label: "Chiudi", className: "btn sm ghost block", onClick: () => window.AppHubSheet.close() }]),
+            });
+          });
+        });
+        boxT.querySelectorAll("[data-th-del]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            if (!confirm(`Eliminare il tema custom "${b.dataset.thDel}"?`)) return;
+            await api(`/api/v1/themes/${encodeURIComponent(b.dataset.thDel)}`, { method: "DELETE" });
+            _renderThemeStore();
+          });
+        });
+      };
+      _renderThemeStore();
+      if ($("gsDayNightEn")) {
+        $("gsDayNightEn").addEventListener("change", async () => {
+          await api("/api/v1/appearance", { method: "PATCH", body: JSON.stringify({ day_night_themes: { enabled: Boolean($("gsDayNightEn").checked), day_theme: "carta_calda", night_theme: "m3_expressive", day_start: "07:00", night_start: "19:00" } }) });
+          _renderThemeStore();
+        });
+      }
+      if ($("gsThemeImportBtn")) {
+        $("gsThemeImportBtn").addEventListener("click", () => {
+          const url = prompt("Incolla URL https:// del file tema JSON (apphub_theme_v1):");
+          if (!url) return;
+          api("/api/v1/themes/install", { method: "POST", body: JSON.stringify({ url: url.trim() }) })
+            .then((r) => { toast(`Tema installato: ${r.theme && r.theme.name}`); _renderThemeStore(); })
+            .catch((err) => toast(`Errore tema: ${err.message || err}`));
+        });
+      }
       api(`/api/v1/preferences?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then((pr) => {
         if ($("gsUiMode")) $("gsUiMode").value = pr.ui_mode === "expert" ? "expert" : "basic";
         if ($("gsDebugMode")) $("gsDebugMode").checked = Boolean(pr.debug_mode);
@@ -2405,6 +2511,9 @@
       return;
     }
 
+    if (window.MorningAppearance && window.MorningAppearance.applyPluginTheme) {
+      window.MorningAppearance.applyPluginTheme($("subAppShell"), pluginId);
+    }
     // Se la stessa sub-app è già aperta e gestisce il cambio tab inline, evita il remount completo
     if (state.activeSubApp && state.activeSubApp.id === pluginId) {
       state.activeSubApp.tab = tab;

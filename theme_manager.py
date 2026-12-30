@@ -1,0 +1,400 @@
+"""
+Store dei Temi dichiarativi (apphub_theme_v1) — 100% Python stdlib, zero codice eseguibile.
+Valida rigorosamente allowlist token CSS, vieta @import/url(/expression(/javascript:/<>,
+gestisce temi built-in e custom in <DATA_DIR>/themes/<id>.json.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+THEME_FORMAT = "apphub_theme_v1"
+MAX_THEME_BYTES = 64 * 1024
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,40}$")
+_HEX_RE = re.compile(r"^#[0-9a-fA-F]{3,8}$")
+
+ALLOWED_TOKENS = {
+    "--bg",
+    "--surface-lowest",
+    "--surface-low",
+    "--surface",
+    "--surface-high",
+    "--surface-highest",
+    "--text",
+    "--muted",
+    "--line",
+    "--accent",
+    "--accent-soft",
+    "--accent-text",
+    "--radius-sm",
+    "--radius-md",
+    "--radius-lg",
+    "--radius-xl",
+    "--font-sans",
+    "--mascot-body",
+    "--mascot-rim",
+    "--mascot-accent",
+    "--mascot-eye",
+}
+
+_FORBIDDEN_SUBSTRINGS = ("@import", "url(", "expression(", "javascript:", "<", ">", ";", "}")
+VALID_MASCOT_SKINS = ("default", "minimal", "blueprint", "ink")
+
+BUILTIN_THEMES: dict[str, dict[str, Any]] = {
+    "m3_expressive": {
+        "format": THEME_FORMAT,
+        "id": "m3_expressive",
+        "name": "M3 Expressive",
+        "description": "Superfici tonali scure e raggi morbidi (default AppHub).",
+        "author": "AppHub",
+        "version": "1.0.0",
+        "mode": "dark",
+        "preview_colors": ["#101014", "#1C1C22", "#D52B1E"],
+        "mascot_skin": "default",
+        "builtin": True,
+        "tokens": {
+            "--bg": "#0A0A0D",
+            "--surface-lowest": "#08080A",
+            "--surface-low": "#101014",
+            "--surface": "#16161B",
+            "--surface-high": "#1C1C22",
+            "--surface-highest": "#25252D",
+            "--text": "#ECEEF1",
+            "--muted": "#9CA3AF",
+            "--line": "#26262E",
+            "--accent": "#D52B1E",
+            "--accent-soft": "rgba(213, 43, 30, 0.16)",
+            "--accent-text": "#FF6B5E",
+            "--radius-sm": "12px",
+            "--radius-md": "18px",
+            "--radius-lg": "24px",
+            "--radius-xl": "28px",
+            "--mascot-body": "#1C1C20",
+            "--mascot-rim": "rgba(244, 244, 240, 0.16)",
+            "--mascot-accent": "#D52B1E",
+            "--mascot-eye": "#FF6B5E",
+        },
+    },
+    "swiss": {
+        "format": THEME_FORMAT,
+        "id": "swiss",
+        "name": "Stile Svizzero",
+        "description": "Linee nette, angoli 2px e rosso segnale #D52B1E.",
+        "author": "AppHub",
+        "version": "1.0.0",
+        "mode": "dark",
+        "preview_colors": ["#0A0A0A", "#141414", "#D52B1E"],
+        "mascot_skin": "minimal",
+        "builtin": True,
+        "tokens": {
+            "--bg": "#0A0A0A",
+            "--surface-low": "#111111",
+            "--surface": "#141414",
+            "--surface-high": "#1C1C1C",
+            "--text": "#F2F2F2",
+            "--muted": "#9A9A9A",
+            "--line": "#2A2A2A",
+            "--accent": "#D52B1E",
+            "--accent-soft": "rgba(213, 43, 30, 0.18)",
+            "--accent-text": "#FF5A4E",
+            "--radius-sm": "2px",
+            "--radius-md": "2px",
+            "--radius-lg": "2px",
+            "--radius-xl": "4px",
+            "--mascot-body": "#141414",
+            "--mascot-rim": "rgba(242, 242, 242, 0.25)",
+            "--mascot-accent": "#D52B1E",
+            "--mascot-eye": "#FF5A4E",
+        },
+    },
+    "graphite": {
+        "format": THEME_FORMAT,
+        "id": "graphite",
+        "name": "Grafite Neutro",
+        "description": "Minimalismo tecnico silenzioso e contrasto bilanciato.",
+        "author": "AppHub",
+        "version": "1.0.0",
+        "mode": "dark",
+        "preview_colors": ["#0D0D0F", "#1A1A1F", "#7C8AA5"],
+        "mascot_skin": "minimal",
+        "builtin": True,
+        "tokens": {
+            "--bg": "#0D0D0F",
+            "--surface-low": "#121216",
+            "--surface": "#16161A",
+            "--surface-high": "#1E1E24",
+            "--text": "#E6E8EC",
+            "--muted": "#9095A0",
+            "--line": "#282830",
+            "--accent": "#7C8AA5",
+            "--accent-soft": "rgba(124, 138, 165, 0.16)",
+            "--accent-text": "#B0BDD4",
+            "--radius-sm": "8px",
+            "--radius-md": "10px",
+            "--radius-lg": "14px",
+            "--radius-xl": "18px",
+            "--mascot-body": "#18181D",
+            "--mascot-rim": "rgba(230, 232, 236, 0.18)",
+            "--mascot-accent": "#7C8AA5",
+            "--mascot-eye": "#B0BDD4",
+        },
+    },
+    "carta_calda": {
+        "format": THEME_FORMAT,
+        "id": "carta_calda",
+        "name": "Carta Calda",
+        "description": "Editoriale chiaro e riposante, ideale per Libri e Mente Studio.",
+        "author": "AppHub",
+        "version": "1.0.0",
+        "mode": "light",
+        "preview_colors": ["#FAF6EE", "#EFE8DA", "#B54A2A"],
+        "mascot_skin": "ink",
+        "builtin": True,
+        "tokens": {
+            "--bg": "#FAF6EE",
+            "--surface-lowest": "#FFFDF8",
+            "--surface-low": "#F4EFE4",
+            "--surface": "#EFE8DA",
+            "--surface-high": "#E6DEC9",
+            "--surface-highest": "#DDD3BA",
+            "--text": "#231F1B",
+            "--muted": "#6B6155",
+            "--line": "#D6CCB7",
+            "--accent": "#B54A2A",
+            "--accent-soft": "rgba(181, 74, 42, 0.14)",
+            "--accent-text": "#8F361B",
+            "--radius-sm": "10px",
+            "--radius-md": "14px",
+            "--radius-lg": "20px",
+            "--radius-xl": "24px",
+            "--mascot-body": "#231F1B",
+            "--mascot-rim": "rgba(35, 31, 27, 0.25)",
+            "--mascot-accent": "#B54A2A",
+            "--mascot-eye": "#F4EFE4",
+        },
+    },
+    "bento": {
+        "format": THEME_FORMAT,
+        "id": "bento",
+        "name": "Bento Morbido",
+        "description": "Superfici arrotondate e tono blu-ardesia pulito.",
+        "author": "AppHub",
+        "version": "1.0.0",
+        "mode": "dark",
+        "preview_colors": ["#10141A", "#1A2029", "#4C8BF5"],
+        "mascot_skin": "default",
+        "builtin": True,
+        "tokens": {
+            "--bg": "#10141A",
+            "--surface-low": "#151A22",
+            "--surface": "#1A2029",
+            "--surface-high": "#232B37",
+            "--text": "#ECF1F8",
+            "--muted": "#9AA5B4",
+            "--line": "#2A3342",
+            "--accent": "#4C8BF5",
+            "--accent-soft": "rgba(76, 139, 245, 0.18)",
+            "--accent-text": "#89B4FA",
+            "--radius-sm": "12px",
+            "--radius-md": "18px",
+            "--radius-lg": "24px",
+            "--radius-xl": "28px",
+            "--mascot-body": "#1C232D",
+            "--mascot-rim": "rgba(236, 241, 248, 0.18)",
+            "--mascot-accent": "#4C8BF5",
+            "--mascot-eye": "#89B4FA",
+        },
+    },
+    "botanico": {
+        "format": THEME_FORMAT,
+        "id": "botanico",
+        "name": "Botanico",
+        "description": "Toni naturali e verdi calmi, perfetto per Orto.",
+        "author": "AppHub",
+        "version": "1.0.0",
+        "mode": "dark",
+        "preview_colors": ["#0F1511", "#18221B", "#4F9A65"],
+        "mascot_skin": "default",
+        "builtin": True,
+        "tokens": {
+            "--bg": "#0F1511",
+            "--surface-low": "#141C16",
+            "--surface": "#18221B",
+            "--surface-high": "#212E25",
+            "--text": "#EAF2EC",
+            "--muted": "#95A89B",
+            "--line": "#2A3B2F",
+            "--accent": "#4F9A65",
+            "--accent-soft": "rgba(79, 154, 101, 0.18)",
+            "--accent-text": "#86CFA0",
+            "--radius-sm": "12px",
+            "--radius-md": "18px",
+            "--radius-lg": "24px",
+            "--radius-xl": "28px",
+            "--mascot-body": "#1B241E",
+            "--mascot-rim": "rgba(234, 242, 236, 0.18)",
+            "--mascot-accent": "#4F9A65",
+            "--mascot-eye": "#86CFA0",
+        },
+    },
+    "officina": {
+        "format": THEME_FORMAT,
+        "id": "officina",
+        "name": "Officina",
+        "description": "Alto contrasto ambra/antracite, perfetto per Palestra Pro.",
+        "author": "AppHub",
+        "version": "1.0.0",
+        "mode": "dark",
+        "preview_colors": ["#101012", "#1B1B1E", "#E68A1E"],
+        "mascot_skin": "blueprint",
+        "builtin": True,
+        "tokens": {
+            "--bg": "#101012",
+            "--surface-low": "#151518",
+            "--surface": "#1B1B1E",
+            "--surface-high": "#25252A",
+            "--text": "#F5F3EF",
+            "--muted": "#A39E96",
+            "--line": "#302E2B",
+            "--accent": "#E68A1E",
+            "--accent-soft": "rgba(230, 138, 30, 0.18)",
+            "--accent-text": "#FFB454",
+            "--radius-sm": "8px",
+            "--radius-md": "12px",
+            "--radius-lg": "16px",
+            "--radius-xl": "20px",
+            "--mascot-body": "#1D1C1A",
+            "--mascot-rim": "rgba(245, 243, 239, 0.22)",
+            "--mascot-accent": "#E68A1E",
+            "--mascot-eye": "#FFB454",
+        },
+    },
+}
+
+
+def validate_theme_pack(obj: Any) -> dict[str, Any]:
+    """Valida rigorosamente un pacchetto `apphub_theme_v1`. Solleva ValueError se non valido."""
+    if not isinstance(obj, dict):
+        raise ValueError("Il tema deve essere un oggetto JSON.")
+    raw_bytes = len(json.dumps(obj, ensure_ascii=False).encode("utf-8"))
+    if raw_bytes > MAX_THEME_BYTES:
+        raise ValueError(f"Tema troppo grande ({raw_bytes} byte > {MAX_THEME_BYTES}).")
+    if obj.get("format") != THEME_FORMAT:
+        raise ValueError(f"Formato tema non valido: atteso '{THEME_FORMAT}'.")
+    tid = str(obj.get("id") or "").strip().lower()
+    if not _ID_RE.match(tid):
+        raise ValueError("ID tema non valido (usa lettere minuscole, numeri, '-' o '_').")
+    name = str(obj.get("name") or tid).strip()[:60]
+    desc = str(obj.get("description") or "").strip()[:180]
+    author = str(obj.get("author") or "custom").strip()[:60]
+    ver = str(obj.get("version") or "1.0.0").strip()[:24]
+    mode = str(obj.get("mode") or "dark").strip().lower()
+    if mode not in ("dark", "light"):
+        raise ValueError("mode deve essere 'dark' o 'light'.")
+
+    raw_tokens = obj.get("tokens")
+    if not isinstance(raw_tokens, dict) or not raw_tokens:
+        raise ValueError("tokens deve essere un dizionario non vuoto di variabili CSS.")
+    clean_tokens: dict[str, str] = {}
+    for k, v in raw_tokens.items():
+        ks = str(k).strip()
+        if ks not in ALLOWED_TOKENS:
+            raise ValueError(f"Token CSS non consentito: {ks}")
+        vs = str(v).strip()
+        low = vs.lower()
+        if any(bad in low for bad in _FORBIDDEN_SUBSTRINGS):
+            raise ValueError(f"Valore non sicuro nel token {ks}.")
+        if len(vs) > 120:
+            raise ValueError(f"Valore troppo lungo nel token {ks}.")
+        clean_tokens[ks] = vs
+
+    preview = obj.get("preview_colors")
+    if isinstance(preview, list) and len(preview) >= 3:
+        clean_prev = [str(c).strip() for c in preview[:3] if _HEX_RE.match(str(c).strip())]
+    else:
+        clean_prev = []
+    if len(clean_prev) < 3:
+        clean_prev = [
+            clean_tokens.get("--bg", "#101014"),
+            clean_tokens.get("--surface", "#1C1C22"),
+            clean_tokens.get("--accent", "#D52B1E"),
+        ]
+
+    skin = str(obj.get("mascot_skin") or "default").strip().lower()
+    if skin not in VALID_MASCOT_SKINS:
+        skin = "default"
+
+    return {
+        "format": THEME_FORMAT,
+        "id": tid,
+        "name": name,
+        "description": desc,
+        "author": author,
+        "version": ver,
+        "mode": mode,
+        "preview_colors": clean_prev,
+        "mascot_skin": skin,
+        "builtin": False,
+        "tokens": clean_tokens,
+    }
+
+
+def _themes_dir(data_dir: Path) -> Path:
+    d = data_dir / "themes"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def list_themes(data_dir: Path) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = [dict(t) for t in BUILTIN_THEMES.values()]
+    tdir = data_dir / "themes"
+    if tdir.is_dir():
+        for fp in sorted(tdir.glob("*.json")):
+            try:
+                raw = json.loads(fp.read_text(encoding="utf-8"))
+                clean = validate_theme_pack(raw)
+                clean["builtin"] = False
+                if clean["id"] not in BUILTIN_THEMES:
+                    out.append(clean)
+            except Exception:
+                continue
+    return out
+
+
+def install_theme(data_dir: Path, payload: dict[str, Any] | None = None, url: str = "") -> dict[str, Any]:
+    obj = payload
+    if url:
+        u = str(url).strip()
+        if not u.lower().startswith("https://"):
+            raise ValueError("Solo URL https:// consentiti per l'importazione di temi.")
+        req = urllib.request.Request(u, headers={"User-Agent": "AppHub-ThemeStore/1.0"})
+        with urllib.request.urlopen(req, timeout=10.0) as resp:
+            raw_bytes = resp.read(MAX_THEME_BYTES + 1)
+            if len(raw_bytes) > MAX_THEME_BYTES:
+                raise ValueError(f"Tema remoto troppo grande (max {MAX_THEME_BYTES} byte).")
+            obj = json.loads(raw_bytes.decode("utf-8", errors="replace"))
+    clean = validate_theme_pack(obj)
+    if clean["id"] in BUILTIN_THEMES:
+        raise ValueError(f"Non puoi sovrascrivere il tema integrato '{clean['id']}'.")
+    dst = _themes_dir(data_dir) / f"{clean['id']}.json"
+    tmp = dst.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(clean, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(dst)
+    return clean
+
+
+def delete_theme(data_dir: Path, theme_id: str) -> bool:
+    tid = str(theme_id or "").strip().lower()
+    if tid in BUILTIN_THEMES:
+        raise ValueError("I temi integrati non possono essere eliminati.")
+    if not _ID_RE.match(tid):
+        raise ValueError("ID tema non valido.")
+    fp = data_dir / "themes" / f"{tid}.json"
+    if not fp.is_file():
+        return False
+    fp.unlink()
+    return True

@@ -45,6 +45,7 @@ import catalog_lifecycle
 import decision_engine
 import demo_loader
 import gps_router
+import theme_manager
 import version_manager
 import feasibility
 import intent_router
@@ -1623,6 +1624,28 @@ def make_handler(state: AppState):
                     )
                 except Exception as exc:
                     self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc), "download_url": "", "version_name": ""})
+                return
+
+            if path == "/api/v1/themes":
+                ap_file = mc.DATA_DIR / "appearance.json"
+                ap_obj: dict[str, Any] = {}
+                if ap_file.is_file():
+                    try:
+                        ap_obj = json.loads(ap_file.read_text(encoding="utf-8"))
+                    except Exception:
+                        ap_obj = {}
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "themes": theme_manager.list_themes(mc.DATA_DIR),
+                        "global_theme_pack": str(ap_obj.get("global_theme_pack") or "m3_expressive"),
+                        "plugin_themes": ap_obj.get("plugin_themes") if isinstance(ap_obj.get("plugin_themes"), dict) else {},
+                        "day_night_themes": ap_obj.get("day_night_themes") if isinstance(ap_obj.get("day_night_themes"), dict) else {
+                            "enabled": False, "day_theme": "carta_calda", "night_theme": "m3_expressive", "day_start": "07:00", "night_start": "19:00"
+                        },
+                    },
+                )
                 return
 
             if path == "/api/v1/version":
@@ -3730,6 +3753,18 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "running", "progress": _get_algo_fetch_snapshot()})
                 return
 
+            if path == "/api/v1/themes/install":
+                try:
+                    t_url = str((body or {}).get("url") or "").strip()
+                    t_obj = (body or {}).get("theme") if isinstance((body or {}).get("theme"), dict) else (body if (body or {}).get("format") == theme_manager.THEME_FORMAT else None)
+                    installed = theme_manager.install_theme(mc.DATA_DIR, payload=t_obj, url=t_url)
+                    self._send_json(HTTPStatus.OK, {"ok": True, "theme": installed})
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": f"{type(exc).__name__}: {exc}"})
+                return
+
             if path == "/api/v1/updates/apply":
                 tag = str((body or {}).get("tag") or "").strip()
                 confirmed = bool((body or {}).get("confirmed", False))
@@ -5276,6 +5311,23 @@ def make_handler(state: AppState):
                 ch = str(body.get("custom_hex") or "").strip()
                 if re.fullmatch(r"#[0-9a-fA-F]{6}", ch):
                     cur["custom_hex"] = ch.upper()
+                if isinstance(body.get("global_theme_pack"), str) and body["global_theme_pack"].strip():
+                    cur["global_theme_pack"] = body["global_theme_pack"].strip().lower()
+                if isinstance(body.get("plugin_themes"), dict):
+                    cur["plugin_themes"] = {
+                        str(k).strip().lower(): str(v).strip().lower()
+                        for k, v in body["plugin_themes"].items()
+                        if str(k).strip() and str(v).strip()
+                    }
+                if isinstance(body.get("day_night_themes"), dict):
+                    dn_in = body["day_night_themes"]
+                    cur["day_night_themes"] = {
+                        "enabled": bool(dn_in.get("enabled", False)),
+                        "day_theme": str(dn_in.get("day_theme") or "carta_calda").strip().lower(),
+                        "night_theme": str(dn_in.get("night_theme") or "m3_expressive").strip().lower(),
+                        "day_start": str(dn_in.get("day_start") or "07:00").strip(),
+                        "night_start": str(dn_in.get("night_start") or "19:00").strip(),
+                    }
                 tmp = ap_file.with_suffix(".json.tmp")
                 tmp.write_text(json.dumps(cur, indent=2, ensure_ascii=False), encoding="utf-8")
                 tmp.replace(ap_file)
@@ -5975,6 +6027,35 @@ def make_handler(state: AppState):
         def do_DELETE(self) -> None:
             parsed = urllib.parse.urlsplit(self.path)
             qs = urllib.parse.parse_qs(parsed.query)
+            if parsed.path.startswith("/api/v1/themes/"):
+                if not self._require_auth(mutating=True):
+                    return
+                tid = parsed.path.split("/")[-1].strip().lower()
+                try:
+                    removed = theme_manager.delete_theme(mc.DATA_DIR, tid)
+                    if not removed:
+                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Tema non trovato."})
+                        return
+                    ap_file = mc.DATA_DIR / "appearance.json"
+                    if ap_file.is_file():
+                        ap_obj = json.loads(ap_file.read_text(encoding="utf-8"))
+                        changed = False
+                        if ap_obj.get("global_theme_pack") == tid:
+                            ap_obj["global_theme_pack"] = "m3_expressive"
+                            changed = True
+                        pt = ap_obj.get("plugin_themes")
+                        if isinstance(pt, dict):
+                            for k in [k for k, v in pt.items() if v == tid]:
+                                del pt[k]
+                                changed = True
+                        if changed:
+                            tmp = ap_file.with_suffix(".json.tmp")
+                            tmp.write_text(json.dumps(ap_obj, indent=2, ensure_ascii=False), encoding="utf-8")
+                            tmp.replace(ap_file)
+                    self._send_json(HTTPStatus.OK, {"ok": True, "deleted": tid})
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+                return
             if parsed.path.startswith("/api/p/"):
                 if not self._require_auth(mutating=True):
                     return

@@ -405,7 +405,11 @@
   let routeHistory = [];
   let lastNonSettingsRoute = "#/oggi";
   window.addEventListener("hashchange", () => {
-    const h = location.hash || "#/oggi";
+    const h = location.hash || "#/focus";
+    if (h === "#/oggi" || h === "#/") {
+      history.replaceState(null, "", "#/focus");
+      return;
+    }
     if (!h.startsWith("#/impostazioni") && routeHistory[routeHistory.length - 1] !== h) {
       routeHistory.push(h);
       if (routeHistory.length > 20) routeHistory.shift();
@@ -4420,6 +4424,14 @@
         const logsHtml = (snap.log_tail || []).length
           ? `<pre style="margin:6px 0 0;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:10.5px;max-height:180px;overflow:auto;white-space:pre-wrap;">${esc((snap.log_tail || []).join("\n"))}</pre>`
           : `<div class="muted" style="font-size:11.5px;margin-top:6px;">Nessuna riga recente in urgent_worker.log.</div>`;
+        const tt = window._focusTimeTravel || "real";
+        const ttHtml = `
+          <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;">
+            <div class="muted" style="font-size:10.5px;font-weight:700;text-transform:uppercase;margin-bottom:5px;">Time-Travel Focus (solo anteprima UI)</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              ${[["real", "Ora reale"], ["morning", "Mattina"], ["afternoon", "Pomeriggio"], ["evening", "Sera"]].map(([k, l]) => `<button type="button" class="btn sm ${tt === k ? "primary" : ""}" data-tt-band="${k}">${l}</button>`).join("")}
+            </div>
+          </div>`;
         window.AppHubSheet.open({
           title: "Diagnostica Debug",
           subtitle: `${snap.display_label || snap.version} · ${snap.runtime_role} · Schema ${snap.schema_version}`,
@@ -4427,12 +4439,21 @@
             <div style="font-size:12px;margin-bottom:6px;"><strong>RAM:</strong> ${snap.ram && snap.ram.free_gb != null ? `${snap.ram.free_gb} / ${snap.ram.total_gb} GB` : "n/d"}</div>
             <div style="margin-bottom:6px;">${portsHtml}</div>
             <div style="font-size:11.5px;" class="muted">Fetch algo: ${esc(snap.algo_fetch && snap.algo_fetch.status || "idle")} · Upgrade LLM: ${esc(snap.algo_upgrade && snap.algo_upgrade.status || "idle")}</div>
+            ${ttHtml}
             ${logsHtml}`,
           actions: [
             { label: "Copia snapshot", className: "btn sm primary block", onClick: () => { navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(snap, null, 2)); toast("Snapshot copiato"); } },
             { label: "Ricarica app (no cache)", className: "btn sm block", onClick: () => { location.reload(); } },
             { label: "Apri Impostazioni → Versione", className: "btn sm ghost block", onClick: () => { window.AppHubSheet.close(); openGlobalSettings(); } },
           ],
+        });
+        document.querySelectorAll("[data-tt-band]").forEach((tb) => {
+          tb.addEventListener("click", () => {
+            window._focusTimeTravel = tb.dataset.ttBand;
+            if (typeof window.renderFocusView === "function") window.renderFocusView(window._focusTimeTravel);
+            window.AppHubSheet.close();
+            toast(`Anteprima Focus: ${tb.textContent}`);
+          });
         });
       } catch (err) {
         window.AppHubSheet.open({
@@ -4540,6 +4561,189 @@
   const _gpsPillEl = $("gpsPillBtn");
   if (_gpsPillEl) _gpsPillEl.addEventListener("click", () => _openGpsSheet(false));
   setTimeout(() => _refreshGpsPill(false), 600);
+
+  // Stati UI standardizzati (punto unico per collegare la mascotte nella Tappa 5)
+  window.AppHubUIState = {
+    loading(msg = "Caricamento…") {
+      return `<div class="focus-card muted" style="text-align:center;font-size:12.5px;" data-ui-state="loading">${esc(msg)}</div>`;
+    },
+    empty(msg = "Niente qui per ora.") {
+      return `<div class="focus-card muted" style="text-align:center;font-size:12.5px;" data-ui-state="empty">${esc(msg)}</div>`;
+    },
+    error(msg = "Qualcosa è andato storto.", retryId = "") {
+      return `<div class="focus-card" style="font-size:12.5px;" data-ui-state="error"><div style="margin-bottom:8px;">${esc(msg)}</div>${retryId ? `<button type="button" class="btn sm primary" id="${esc(retryId)}">Riprova</button>` : ""}</div>`;
+    },
+  };
+
+  // Contratto unico header per plugin (titolo + subtitle + max 1 azione primaria + menu ⋮ + Studio ↗)
+  window.renderPluginHeader = function ({ title = "", subtitle = "", backToHub = true, primaryAction = null, menuActions = [], studioUrl = "" } = {}) {
+    const id = "ph_" + Math.random().toString(36).slice(2, 8);
+    const wrap = document.createElement("div");
+    wrap.className = "plugin-std-header";
+    wrap.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        ${backToHub ? `<button type="button" class="btn sm ghost" data-ph-back style="padding:3px 7px;">← Hub</button>` : ""}
+        <div class="plugin-std-header-titles">
+          <h2>${esc(title)}</h2>
+          ${subtitle ? `<div class="muted">${esc(subtitle)}</div>` : ""}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        ${studioUrl ? `<a class="btn sm ghost" href="${esc(studioUrl)}" style="text-decoration:none;">Studio ↗</a>` : ""}
+        ${primaryAction ? `<button type="button" class="btn sm primary" id="${id}_p">${esc(primaryAction.label || "Azione")}</button>` : ""}
+        ${(menuActions && menuActions.length) ? `<button type="button" class="btn sm ghost" id="${id}_m" style="padding:3px 8px;font-weight:700;">⋮</button>` : ""}
+      </div>`;
+    const backBtn = wrap.querySelector("[data-ph-back]");
+    if (backBtn) backBtn.addEventListener("click", () => { if (typeof closeSubApp === "function") closeSubApp(); switchTab("hub", true); });
+    const pBtn = wrap.querySelector(`#${id}_p`);
+    if (pBtn && primaryAction && primaryAction.onClick) pBtn.addEventListener("click", primaryAction.onClick);
+    const mBtn = wrap.querySelector(`#${id}_m`);
+    if (mBtn) {
+      mBtn.addEventListener("click", () => {
+        window.AppHubSheet.open({
+          title,
+          subtitle: "Azioni secondarie",
+          actions: menuActions.map((a) => ({
+            label: a.label,
+            className: a.danger ? "btn sm danger block" : "btn sm block",
+            onClick: () => { window.AppHubSheet.close(); if (a.onClick) a.onClick(); },
+          })).concat([{ label: "Chiudi", className: "btn sm ghost block", onClick: () => window.AppHubSheet.close() }]),
+        });
+      });
+    }
+    return wrap;
+  };
+
+  // Nuova schermata Focus (max 3 blocchi contestuali: Mattina / Pomeriggio / Sera)
+  window._focusTimeTravel = "real";
+  function _getTimeBand(override) {
+    if (override === "morning" || override === "afternoon" || override === "evening") return override;
+    const h = new Date().getHours();
+    if (h >= 5 && h < 12) return "morning";
+    if (h === 12 && new Date().getMinutes() < 30) return "morning";
+    if (h < 19 && h >= 12) return "afternoon";
+    return "evening";
+  }
+
+  window.renderFocusView = async function (timeOverride = window._focusTimeTravel) {
+    const box = $("focusContainer");
+    if (!box) return;
+    const band = _getTimeBand(timeOverride);
+    const bandLabel = band === "morning" ? "Mattina" : (band === "afternoon" ? "Pomeriggio" : "Sera");
+    const verLbl = (state.health && state.health.display_label) || "1.14.0-beta.4 · Beta";
+    const jobLine = (Array.isArray(_activeJobList) && _activeJobList.length)
+      ? `<div class="focus-card" style="border-color:var(--accent);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;"><span><strong>⚙ ${esc(_activeJobList[0].label || "Job attivo")}</strong></span><button type="button" class="btn sm ghost" data-focus-nav="news">Vedi Notizie</button></div>`
+      : "";
+
+    let blocksHtml = "";
+    if (band === "morning") {
+      blocksHtml = `
+        <div class="focus-grid">
+          <div class="focus-card focus-primary">
+            <div class="focus-card-kicker">Rassegna Notizie</div>
+            <div id="focusNewsSlot" class="muted" style="font-size:12.5px;">Caricamento notizie…</div>
+            <div style="margin-top:8px;"><button type="button" class="btn sm" data-focus-nav="news">Apri Notizie</button></div>
+          </div>
+          <div class="focus-card">
+            <div class="focus-card-kicker">Menu di oggi</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <button type="button" class="btn sm ${state.selectedEnergy === "scarico" ? "primary" : ""}" data-focus-en="scarico">Scarico</button>
+              <button type="button" class="btn sm ${state.selectedEnergy === "normale" ? "primary" : ""}" data-focus-en="normale">Normale</button>
+              <button type="button" class="btn sm ${state.selectedEnergy === "carico" ? "primary" : ""}" data-focus-en="carico">Carico</button>
+            </div>
+            <button type="button" class="btn sm ghost" data-focus-nav="menu">Apri Menu →</button>
+          </div>
+          <div class="focus-card">
+            <div class="focus-card-kicker">Azione rapida</div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn sm primary" id="focusQuickBucket">+ Secchio</button>
+              <button type="button" class="btn sm" data-focus-nav="hub">Hub →</button>
+            </div>
+          </div>
+        </div>`;
+    } else if (band === "afternoon") {
+      blocksHtml = `
+        <div class="focus-grid">
+          <div class="focus-card focus-primary">
+            <div class="focus-card-kicker">Prossimo passo attivo</div>
+            <div style="font-size:13px;margin-bottom:8px;">Riprendi il piatto principale o contorno dal tuo Menu di oggi.</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn sm primary" data-focus-nav="menu">Apri Menu</button>
+              <button type="button" class="btn sm" id="focusResetPmBtn">Reset pomeriggio</button>
+            </div>
+          </div>
+          <div class="focus-card">
+            <div class="focus-card-kicker">Alert leggeri</div>
+            <div class="muted" style="font-size:12px;">Nessuna urgenza bloccante al momento.</div>
+          </div>
+          <div class="focus-card">
+            <div class="focus-card-kicker">Vai rapido</div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn sm" data-focus-nav="news">Notizie</button>
+              <button type="button" class="btn sm" data-focus-nav="hub">Hub</button>
+            </div>
+          </div>
+        </div>`;
+    } else {
+      blocksHtml = `
+        <div class="focus-grid">
+          <div class="focus-card focus-primary">
+            <div class="focus-card-kicker">Dove eri rimasto?</div>
+            <div style="font-size:13px;margin-bottom:8px;">Lascia una nota di chiusura veloce così domani riparti senza attrito.</div>
+            <button type="button" class="btn sm primary" id="focusEveningStopBtn">Sto staccando</button>
+          </div>
+          <div class="focus-card">
+            <div class="focus-card-kicker">Riepilogo leggero</div>
+            <div class="muted" style="font-size:12px;">Giornata registrata senza ansia da volume.</div>
+          </div>
+          <div class="focus-card">
+            <div class="focus-card-kicker">Preparazione domani</div>
+            <div class="muted" style="font-size:12px;margin-bottom:6px;">Scheduler sintesi notturna/mattutina gestito da Notizie → ⋮.</div>
+            <button type="button" class="btn sm" data-focus-nav="menu">Prepara Menu</button>
+          </div>
+        </div>`;
+    }
+
+    box.innerHTML = `
+      <div class="focus-head">
+        <div style="display:flex;align-items:baseline;gap:8px;">
+          <h1 class="focus-title">Focus</h1>
+          <span class="muted" style="font-size:12px;">${bandLabel}${timeOverride !== "real" ? " · anteprima" : ""}</span>
+        </div>
+        <button type="button" class="focus-ver-badge" id="focusVerBtn">${esc(verLbl)}</button>
+      </div>
+      ${jobLine}
+      ${blocksHtml}`;
+
+    const vb = $("focusVerBtn");
+    if (vb) vb.addEventListener("click", () => openGlobalSettings());
+    box.querySelectorAll("[data-focus-nav]").forEach((b) => {
+      b.addEventListener("click", () => switchTab(b.dataset.focusNav, true));
+    });
+    box.querySelectorAll("[data-focus-en]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.selectedEnergy = b.dataset.focusEn;
+        localStorage.setItem("mai_energy", state.selectedEnergy);
+        window.renderFocusView(timeOverride);
+      });
+    });
+    if ($("focusQuickBucket")) $("focusQuickBucket").addEventListener("click", () => { const f = $("fabBucket"); if (f) f.click(); });
+    if ($("focusResetPmBtn")) $("focusResetPmBtn").addEventListener("click", () => toast("Reset pomeriggio pronto su Menu"));
+    if ($("focusEveningStopBtn")) $("focusEveningStopBtn").addEventListener("click", () => toast("Briciola serale salvata. Buona serata!"));
+
+    if (band === "morning" && $("focusNewsSlot")) {
+      try {
+        const nr = await api(`/api/v1/news?filter=unread&limit=3&offset=0&_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true, timeoutMs: 6000 });
+        const its = nr.items || [];
+        $("focusNewsSlot").innerHTML = its.length
+          ? `<div style="font-size:12px;margin-bottom:4px;"><strong>${nr.total || its.length}</strong> non lette</div>` + its.map((it) => `<div style="font-size:12px;padding:3px 0;border-top:1px solid var(--line);">${esc(stripHtml(it.title))}</div>`).join("")
+          : `Nessuna notizia non letta al momento.`;
+      } catch (_) {
+        if ($("focusNewsSlot")) $("focusNewsSlot").textContent = "Notizie non raggiungibili (offline).";
+      }
+    }
+  };
+  setTimeout(() => { if (typeof window.renderFocusView === "function") window.renderFocusView(); }, 500);
 
   setTimeout(_checkUpdatesOnStartup, 4000);
 

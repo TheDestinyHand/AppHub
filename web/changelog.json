@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.3",
+  "version": "1.14.0-beta.4",
   "updated_at": "2026-12-30",
   "releases": [
+    {
+      "version": "1.14.0-beta.4",
+      "title": "Nuova schermata Focus & Contratto Plugin/Studio",
+      "summary": "Prima tab rinominata in Focus con max 3 blocchi per fascia oraria (Mattina, Pomeriggio, Sera), Time-Travel in Debug 🔧 e contratto unico header/stati.",
+      "highlights": [
+        {
+          "label": "Schermata Focus",
+          "detail": "Mattina, Pomeriggio e Sera mostrano solo ciò che serve adesso (zero Home-cassetto).",
+          "route": "#/focus"
+        },
+        {
+          "label": "Time-Travel in Debug 🔧",
+          "detail": "Anteprima rapida di Mattina, Pomeriggio e Sera senza toccare l'orologio.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.3",
       "title": "Motore GPS (Goal → Plan → System)",

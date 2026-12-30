@@ -52,7 +52,8 @@
     <main id="shellMain">
       <!-- Vista 0a: HOME compatta (Meteo+Outfit · Griglia 4+4 · Notizie scroll) -->
       <section id="view-oggi" class="view active">
-        <div id="oggiDateBanner" style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;padding:2px 2px 6px;"></div>
+        <div id="focusContainer" class="focus-wrap" style="margin-bottom:10px;"></div>
+        <div id="oggiDateBanner" style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;padding:2px 2px 6px;display:none;"></div>
 
         <div id="oggiMeteoCard" class="home-meteo-card" title="Apri Meteo & Outfit">
           <div style="display:flex;align-items:center;gap:12px;min-width:0;">
@@ -364,7 +365,7 @@
     </main>
 
     <nav class="bottom-nav">
-      <button class="nav-btn active" data-view="oggi">Home</button>
+      <button class="nav-btn active" data-view="oggi">Focus</button>
       <button class="nav-btn" data-view="news">Notizie</button>
       <button class="nav-btn" data-view="menu">Menu</button>
       <button class="nav-btn" data-view="hub">Hub</button>

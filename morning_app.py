@@ -3695,7 +3695,8 @@ def make_handler(state: AppState):
                     except Exception as exc:
                         self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": f"Delega al PC fallita su {deleg_url} ({type(exc).__name__}: {exc})", "route": route})
                     return
-                target = ai_provider.resolve_llm_target(cfg, mc.DATA_DIR, target_engine=req_target, probe_live=True)
+                is_pc_local_ondemand = (route.get("runtime_role") == "pc_host" and route.get("target_engine") == "pc_local" and not route.get("delegate"))
+                target = ai_provider.resolve_llm_target(cfg, mc.DATA_DIR, target_engine=req_target, probe_live=not is_pc_local_ondemand)
                 if not target.get("ok"):
                     self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": target.get("error") or "Motore LLM non disponibile", "target": target})
                     return
@@ -3726,19 +3727,23 @@ def make_handler(state: AppState):
                         "elapsed_sec": 0,
                         "total": len(todo),
                         "done": 0,
-                        "current_title": "",
+                        "current_title": "Avvio modello locale (llama.exe)..." if (todo and is_pc_local_ondemand) else "",
                         "engine_used": target["engine"],
                         "engine_label": target["engine_label"],
                         "errors": [],
-                        "last_message": f"Avvio sintesi LLM su {len(todo)} bozze ({target['engine_label']})…" if todo else "Nessuna bozza algoritmo da sintetizzare.",
+                        "last_message": (
+                            "Avvio modello locale (llama.exe)..." if (todo and is_pc_local_ondemand)
+                            else (f"Avvio sintesi LLM su {len(todo)} bozze ({target['engine_label']})…" if todo else "Nessuna bozza algoritmo da sintetizzare.")
+                        ),
                         "finished_at": "" if todo else now_iso,
                     })
                 if not todo:
                     self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "done", "progress": _get_algo_upgrade_snapshot()})
                     return
 
-                def _upgrade_worker(worker_cfg: dict[str, Any], worker_target: dict[str, Any], items_todo: list[dict[str, Any]]) -> None:
+                def _upgrade_worker(worker_cfg: dict[str, Any], worker_target: dict[str, Any], items_todo: list[dict[str, Any]], allow_ondemand: bool) -> None:
                     from morning_modules import radar as _radar_san
+                    import morning_llm as _mllm
                     api_key = ai_provider.get_api_key(mc.DATA_DIR)
                     log_dir = mc.resolve_path(worker_cfg["paths"]["logs_dir"])
                     log_dir.mkdir(parents=True, exist_ok=True)
@@ -3750,20 +3755,47 @@ def make_handler(state: AppState):
                         except Exception:
                             pass
                     conn_w = mc.connect_db(worker_cfg)
-                    fb_block = mc.get_news_feedback_prompt_block(conn_w, engine_used=worker_target["engine"])
-                    sys_p = (
-                        "Sei un assistente editoriale italiano. Rispondi SOLO con un oggetto JSON valido con questi campi:\n"
-                        '{"summary_it": "", "pro": [], "contro": [], "feasible": null, "feasible_reason": ""}\n'
-                        "Regole: scrivi summary_it in 2-3 frasi italiane chiare basate solo sul testo fornito. "
-                        "pro e contro sono array di brevi frasi: compilali solo se presenti davvero nel testo dell'articolo, altrimenti lascia []. "
-                        "feasible può essere solo \"SÌ\", \"FORSE\", \"NO\" oppure null (lascia null se la notizia è puramente informativa). "
-                        "Se feasible è null lascia feasible_reason vuoto (\"\")."
-                    )
-                    if fb_block:
-                        sys_p = f"{sys_p}\n\n{fb_block}"
+                    llm_runner = None
                     done_cnt = 0
                     errs: list[str] = []
                     try:
+                        if allow_ondemand:
+                            alive_now, _, _ = ai_provider._is_engine_alive(
+                                {"provider": "llama_cpp", "base_url": worker_target.get("base_url")}, timeout=1.5
+                            )
+                            if not alive_now:
+                                with _algo_upgrade_lock:
+                                    _algo_upgrade_state["current_title"] = "Avvio modello locale (llama.exe)..."
+                                    _algo_upgrade_state["last_message"] = "Avvio modello locale (llama.exe)..."
+                                _log_uw("Porta 8082 spenta: avvio on-demand llama.exe fast")
+                                llm_runner = _mllm.LLMRunner(worker_cfg, conn_w)
+                                ok_boot, boot_msg = llm_runner.ensure_fast_llama_server()
+                                _log_uw(f"ensure_fast_llama_server -> ok={ok_boot} msg={boot_msg}")
+                                if not ok_boot:
+                                    with _algo_upgrade_lock:
+                                        elapsed = max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic())))
+                                        _algo_upgrade_state.update({
+                                            "status": "error",
+                                            "done": 0,
+                                            "current_title": "",
+                                            "elapsed_sec": elapsed,
+                                            "errors": [f"Avvio llama.exe fallito: {boot_msg}"],
+                                            "finished_at": datetime.now(timezone.utc).isoformat(),
+                                            "last_message": f"Avvio llama.exe fallito: {boot_msg}",
+                                        })
+                                    return
+
+                        fb_block = mc.get_news_feedback_prompt_block(conn_w, engine_used=worker_target["engine"])
+                        sys_p = (
+                            "Sei un assistente editoriale italiano. Rispondi SOLO con un oggetto JSON valido con questi campi:\n"
+                            '{"summary_it": "", "pro": [], "contro": [], "feasible": null, "feasible_reason": ""}\n'
+                            "Regole: scrivi summary_it in 2-3 frasi italiane chiare basate solo sul testo fornito. "
+                            "pro e contro sono array di brevi frasi: compilali solo se presenti davvero nel testo dell'articolo, altrimenti lascia []. "
+                            "feasible può essere solo \"SÌ\", \"FORSE\", \"NO\" oppure null (lascia null se la notizia è puramente informativa). "
+                            "Se feasible è null lascia feasible_reason vuoto (\"\")."
+                        )
+                        if fb_block:
+                            sys_p = f"{sys_p}\n\n{fb_block}"
                         for it in items_todo:
                             title_short = str(it.get("title") or "")[:70]
                             with _algo_upgrade_lock:
@@ -3820,9 +3852,15 @@ def make_handler(state: AppState):
                                 "last_message": final_msg,
                             })
                     finally:
+                        if llm_runner is not None:
+                            try:
+                                llm_runner.shutdown_fast_server()
+                                _log_uw("shutdown_fast_server completato (solo PID proprio)")
+                            except Exception as exc_sh:
+                                _log_uw(f"shutdown_fast_server err={exc_sh}")
                         conn_w.close()
 
-                threading.Thread(target=_upgrade_worker, args=(cfg, target, todo), daemon=True, name="algo-upgrade-worker").start()
+                threading.Thread(target=_upgrade_worker, args=(cfg, target, todo, is_pc_local_ondemand), daemon=True, name="algo-upgrade-worker").start()
                 self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "running", "progress": _get_algo_upgrade_snapshot()})
                 return
 

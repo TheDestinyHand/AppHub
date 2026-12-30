@@ -1215,13 +1215,14 @@
       </div>
       <div class="panel">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Esperienza &amp; Diagnostica</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;font-size:12px;">
           <span><strong>Modalità interfaccia</strong></span>
           <select id="gsUiMode" style="width:auto;min-width:130px;">
             <option value="basic">Basica</option>
             <option value="expert">Esperto</option>
           </select>
         </div>
+        <div class="muted" style="font-size:10.5px;margin-bottom:8px;">Sblocca controlli AI manuali, scheduler, statistiche e modalità Debug.</div>
         <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:2px;">
           <input type="checkbox" id="gsDebugMode" />
           Modalità Debug (icona 🔧 in header)

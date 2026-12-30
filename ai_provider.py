@@ -75,8 +75,8 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
         deep = models.get("deep") or {}
         if fast.get("base_url"):
             mode = "local_pc"
-            provider = "ollama"
-            base_url = str(fast.get("base_url") or "http://127.0.0.1:11434").rstrip("/")
+            provider = str(fast.get("provider") or "llama_cpp")
+            base_url = str(fast.get("base_url") or "http://127.0.0.1:8082").rstrip("/")
             model = str(fast.get("name") or deep.get("model") or "")
             executable = str(deep.get("executable") or "")
         else:
@@ -125,6 +125,131 @@ def resolve_ai_config(cfg: dict[str, Any], data_dir: Path) -> dict[str, Any]:
         "auto_upgrade_algo": auto_upgrade_algo,
         "pc_local": pc_local,
         "android_phone": android_phone,
+    }
+
+
+def get_runtime_role() -> str:
+    """Determina automaticamente il ruolo runtime corrente: 'android_termux' | 'pc_host'."""
+    import os as _os
+    env = os_compat.detect_env()
+    if env == "termux":
+        return "android_termux"
+    if _os.environ.get("ANDROID_ROOT") or "com.apphub.wrapper" in _os.environ.get("HOME", ""):
+        return "android_termux"
+    return "pc_host"
+
+
+def _get_pc_sync_url(cfg: dict[str, Any]) -> str:
+    """Legge l'URL del PC remoto per delega Sync (mai 127.0.0.1 / localhost)."""
+    candidates = [
+        ((cfg.get("pc_sync") or {}).get("base_url")),
+        ((cfg.get("sync") or {}).get("pc_base_url")),
+        ((cfg.get("sync") or {}).get("base_url")),
+        (((cfg.get("ai") or {}).get("pc_local") or {}).get("base_url")),
+    ]
+    for raw in candidates:
+        u = str(raw or "").strip().rstrip("/")
+        if not u:
+            continue
+        if not u.lower().startswith(("http://", "https://")):
+            u = f"http://{u}"
+        if u.lower().endswith("/v1"):
+            u = u[:-3].rstrip("/")
+        low = u.lower()
+        if "127.0.0.1" in low or "localhost" in low:
+            continue
+        return u
+    return ""
+
+
+def resolve_llm_route(
+    target_engine: str,
+    cfg: dict[str, Any],
+    runtime_role: str | None = None,
+) -> dict[str, Any]:
+    """
+    Resolver unico device-aware:
+    - pc_host + pc_local -> loopback http://127.0.0.1:8082/v1/chat/completions (o porta configurata, mai 11434 né *.ts.net)
+    - pc_host + android_phone -> non raggiungibile direttamente dal PC
+    - android_termux + android_phone -> loopback http://127.0.0.1:8082/v1/chat/completions
+    - android_termux + pc_local -> delega HTTP a pc_sync.base_url (mai 127.0.0.1)
+    """
+    role = runtime_role or get_runtime_role()
+    eng = str(target_engine or "pc_local").strip().lower()
+    models_cfg = cfg.get("models") or {}
+    fast_u = str((models_cfg.get("fast") or {}).get("base_url") or "http://127.0.0.1:8082").strip().rstrip("/")
+    if ".ts.net" in fast_u.lower() or ":11434" in fast_u:
+        fast_u = "http://127.0.0.1:8082"
+
+    if role == "pc_host":
+        if eng == "android_phone":
+            return {
+                "runtime_role": role,
+                "target_engine": eng,
+                "delegate": False,
+                "reachable": False,
+                "base_url": "",
+                "url": "",
+                "route_label": "Telefono (non raggiungibile dal PC)",
+                "reason": "Sul PC il motore Termux locale (127.0.0.1:8082) non è direttamente raggiungibile: seleziona PC Locale oppure avvia l'azione dal telefono.",
+            }
+        # pc_local su PC: loopback diretto a llama.exe
+        pc_cfg = ((cfg.get("ai") or {}).get("pc_local") or {})
+        pc_u = _engine_url(pc_cfg)
+        if not pc_u or ".ts.net" in pc_u.lower() or ":11434" in pc_u:
+            pc_u = fast_u
+        return {
+            "runtime_role": role,
+            "target_engine": "pc_local",
+            "delegate": False,
+            "reachable": True,
+            "base_url": pc_u,
+            "url": f"{pc_u}/v1/chat/completions",
+            "route_label": f"PC Locale ({pc_u.replace('http://', '')})",
+            "reason": "",
+        }
+
+    # runtime_role == "android_termux"
+    if eng == "android_phone":
+        ap_cfg = ((cfg.get("ai") or {}).get("android_phone") or {})
+        ap_u = _engine_url(ap_cfg) or "http://127.0.0.1:8082"
+        if ":11434" in ap_u:
+            ap_u = "http://127.0.0.1:8082"
+        return {
+            "runtime_role": role,
+            "target_engine": "android_phone",
+            "delegate": False,
+            "reachable": True,
+            "base_url": ap_u,
+            "url": f"{ap_u}/v1/chat/completions",
+            "route_label": f"Telefono ({ap_u.replace('http://', '')})",
+            "reason": "",
+        }
+
+    # pc_local da Android/Termux: DELEGA al server del PC (mai 127.0.0.1!)
+    sync_u = _get_pc_sync_url(cfg)
+    if not sync_u:
+        return {
+            "runtime_role": role,
+            "target_engine": "pc_local",
+            "delegate": True,
+            "reachable": False,
+            "delegate_base_url": "",
+            "base_url": "",
+            "url": "",
+            "route_label": "PC Locale (Sync non configurato)",
+            "reason": "URL di Sincronizzazione PC (pc_sync.base_url) non configurato: impostalo nelle Impostazioni per delegare la sintesi al PC.",
+        }
+    return {
+        "runtime_role": role,
+        "target_engine": "pc_local",
+        "delegate": True,
+        "reachable": True,
+        "delegate_base_url": sync_u,
+        "base_url": sync_u,
+        "url": f"{sync_u}/api/v1/news/upgrade-algo-to-llm",
+        "route_label": "PC Locale (via Sync)",
+        "reason": "",
     }
 
 

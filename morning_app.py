@@ -1489,6 +1489,7 @@ def make_handler(state: AppState):
                     {
                         "status": "ok",
                         "env": ai_cfg["env"],
+                        "runtime_role": ai_provider.get_runtime_role(),
                         "ai_mode": ai_cfg["mode"],
                         "ai_mode_label": ai_mode_label,
                         "ai_model_label": ai_cfg["model_label"],
@@ -3279,7 +3280,7 @@ def make_handler(state: AppState):
                         article_text = row["summary_it"] or row["title"]
                     llm = morning_llm.LLMRunner(cfg, conn, dry_run=False)
                     try:
-                        f_url = cfg["models"]["fast"].get("base_url", "http://127.0.0.1:11434").rstrip("/")
+                        f_url = cfg["models"]["fast"].get("base_url", "http://127.0.0.1:8082").rstrip("/")
                         prof = "fast" if morning_llm._is_url_alive(f"{f_url}/api/tags", timeout=1.5) else "deep"
                         out = llm.chat(
                             profile=prof,
@@ -3357,7 +3358,7 @@ def make_handler(state: AppState):
                 candidates = []
                 if target_url:
                     candidates.append(target_url)
-                for p in (8080, 8082, 11434, 1234):
+                for p in (8082, 8080, 1234):
                     u = f"http://127.0.0.1:{p}"
                     if u not in candidates:
                         candidates.append(u)
@@ -3645,6 +3646,30 @@ def make_handler(state: AppState):
                     if _algo_upgrade_state.get("status") == "running":
                         self._send_json(HTTPStatus.CONFLICT, {"ok": False, "status": "already_running", "progress": _get_algo_upgrade_snapshot_unlocked()})
                         return
+                route = ai_provider.resolve_llm_route(req_target or "pc_local", cfg)
+                if not route.get("reachable"):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": route.get("reason") or "Motore LLM non raggiungibile", "route": route})
+                    return
+                if route.get("delegate") and route.get("delegate_base_url"):
+                    deleg_url = f"{route['delegate_base_url'].rstrip('/')}/api/v1/news/upgrade-algo-to-llm"
+                    d_hdrs = {"Content-Type": "application/json", "X-MorningAI-CSRF": "1"}
+                    pc_tok = str((cfg.get("pc_sync") or {}).get("token") or (cfg.get("sync") or {}).get("token") or "").strip()
+                    if pc_tok:
+                        d_hdrs["Authorization"] = f"Bearer {pc_tok}"
+                    d_req = urllib.request.Request(
+                        deleg_url,
+                        data=json.dumps({"limit": limit, "target_engine": "pc_local"}).encode("utf-8"),
+                        headers=d_hdrs,
+                        method="POST",
+                    )
+                    try:
+                        with urllib.request.urlopen(d_req, timeout=8.0) as d_resp:
+                            d_body = json.loads(d_resp.read().decode("utf-8", errors="replace"))
+                            d_body.setdefault("route_label", route.get("route_label"))
+                            self._send_json(d_resp.status, d_body)
+                    except Exception as exc:
+                        self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": f"Delega al PC fallita su {deleg_url} ({type(exc).__name__}: {exc})", "route": route})
+                    return
                 target = ai_provider.resolve_llm_target(cfg, mc.DATA_DIR, target_engine=req_target, probe_live=True)
                 if not target.get("ok"):
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": target.get("error") or "Motore LLM non disponibile", "target": target})

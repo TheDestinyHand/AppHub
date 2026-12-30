@@ -1541,7 +1541,8 @@
       updateDerivedBadge();
       if ($("gsAiTarget")) $("gsAiTarget").value = aic.preferred_llm_target || "auto";
       if ($("gsAiAutoUpgrade")) $("gsAiAutoUpgrade").checked = Boolean(aic.auto_upgrade_algo);
-      $("gsAiEnv").textContent = `Ambiente: ${aic.env || "—"} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
+      const roleTxt = (state.health && state.health.runtime_role === "android_termux") ? "Telefono (Termux)" : "PC";
+      $("gsAiEnv").textContent = `Ambiente: ${roleTxt} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
       api(`/api/v1/news/feedback/stats?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then((fb) => {
         const boxFb = $("gsNewsFbStatsBox");
         if (!boxFb || !fb || !fb.engines) return;
@@ -1642,7 +1643,8 @@
         }
         _updateInstanceBadge();
         if (typeof _syncNewsLlmTargetUI === "function") _syncNewsLlmTargetUI();
-        $("gsAiEnv").textContent = `Ambiente: ${aic.env || "—"} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
+        const roleTxt = (state.health && state.health.runtime_role === "android_termux") ? "Telefono (Termux)" : "PC";
+      $("gsAiEnv").textContent = `Ambiente: ${roleTxt} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
         $("gsAiTestOut").style.color = "var(--ok)";
         $("gsAiTestOut").textContent = "Salvato.";
       } catch (err) {
@@ -4231,7 +4233,7 @@
         : (_upgStartMs ? Math.floor((Date.now() - _upgStartMs) / 1000) : 0);
       const tot = (snap && snap.total) || 0;
       const done = (snap && snap.done) || 0;
-      const eng = (snap && snap.engine_label) || "LLM";
+      const eng = (snap && (snap.route_label || snap.engine_label)) || "LLM";
       const pct = tot > 0 ? Math.min(99, Math.round((done / tot) * 100)) : 5;
       _setUpgBanner(
         `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">` +

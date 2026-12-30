@@ -2404,7 +2404,7 @@
           : `# 1. Scarica llama.cpp release da GitHub (Windows/Vulkan o CPU)\n# 2. Avvia il server con il tuo modello .gguf\nllama-server.exe -m C:\\percorso\\modello.gguf --host 0.0.0.0 --port 8082 -c 4096`;
       const hint = isTermux
         ? "Inserisci solo l'IP (es. 127.0.0.1 o 127.0.0.1:8082). Ricorda di disattivare l'ottimizzazione batteria (Doze Mode) per Termux."
-        : "Puoi scrivere anche solo 127.0.0.1 o 192.168.1.10 (aggiungiamo http:// e la porta di default in automatico).";
+        : "Puoi scrivere anche solo 127.0.0.1 o <IP-LAN> (aggiungiamo http:// e la porta di default in automatico).";
       openModal(`
         <h3 style="margin:0 0 6px 0;">${esc(title)}</h3>
         ${!isTermux ? `

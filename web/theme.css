@@ -590,3 +590,40 @@ body.ui-basic .expert-only { display: none !important; }
     max-width: 480px;
   }
 }
+
+/* Pillola GPS (Goal -> Plan -> System) - solo token CSS */
+.gps-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface, var(--bg-elevated));
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gps-pill:active { opacity: 0.8; }
+.gps-goal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.gps-goal-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 6px;
+  background: var(--surface, var(--bg-elevated));
+  color: var(--text);
+  font-size: 11.5px;
+  text-align: center;
+  cursor: pointer;
+}
+.gps-goal-card.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 700;
+}

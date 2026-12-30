@@ -44,6 +44,7 @@ import blueprint_manager
 import catalog_lifecycle
 import decision_engine
 import demo_loader
+import gps_router
 import version_manager
 import feasibility
 import intent_router
@@ -2213,6 +2214,19 @@ def make_handler(state: AppState):
                 self.wfile.write(raw)
                 return
 
+            if path == "/api/v1/gps/status":
+                probe_q = str((qs.get("probe") or ["0"])[0]).strip() in ("1", "true", "yes")
+                pr = mc.load_preferences(cfg)
+                plan = gps_router.resolve_gps_plan(
+                    goal=pr.get("gps_goal"),
+                    override=pr.get("gps_override"),
+                    cfg=cfg,
+                    probe=probe_q,
+                )
+                hist = gps_router.get_gps_history()
+                self._send_json(HTTPStatus.OK, {"ok": True, **plan, "last_plan_event": hist[0] if hist else None})
+                return
+
             if path == "/api/v1/debug/snapshot":
                 import socket as _sock
                 def _port_open(p: int) -> bool:
@@ -2257,6 +2271,13 @@ def make_handler(state: AppState):
                             "total": _algo_upgrade_state.get("total"),
                             "engine_used": _algo_upgrade_state.get("engine_used"),
                         },
+                        "gps_plan": gps_router.resolve_gps_plan(
+                            goal=(mc.load_preferences(cfg) or {}).get("gps_goal"),
+                            override=(mc.load_preferences(cfg) or {}).get("gps_override"),
+                            cfg=cfg,
+                            probe=False,
+                        ),
+                        "gps_history": gps_router.get_gps_history(),
                         "log_tail": safe_lines,
                     },
                 )
@@ -3811,6 +3832,14 @@ def make_handler(state: AppState):
                     if _algo_upgrade_state.get("status") == "running":
                         self._send_json(HTTPStatus.CONFLICT, {"ok": False, "status": "already_running", "progress": _get_algo_upgrade_snapshot_unlocked()})
                         return
+                pr_gps = mc.load_preferences(cfg)
+                if not req_target or req_target == "auto":
+                    gps_p = gps_router.resolve_gps_plan(goal=pr_gps.get("gps_goal"), override=pr_gps.get("gps_override"), cfg=cfg, probe=False)
+                    gps_router.record_gps_event(gps_p["goal"], gps_p["primary_engine"], outcome="planned", note=gps_p["pill_label"])
+                    if gps_p["primary_engine"] == "algo":
+                        self._send_json(HTTPStatus.OK, {"ok": True, "status": "skipped_algo_goal", "gps_plan": gps_p, "message": gps_p["explanation_it"]})
+                        return
+                    req_target = gps_p["primary_engine"]
                 route = ai_provider.resolve_llm_route(req_target or "pc_local", cfg)
                 if not route.get("reachable"):
                     self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"ok": False, "error": route.get("reason") or "Motore LLM non raggiungibile", "route": route})
@@ -5313,6 +5342,26 @@ def make_handler(state: AppState):
                 finally:
                     conn.close()
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+                return
+
+            if parsed.path == "/api/v1/gps/config":
+                if not self._require_auth(mutating=True):
+                    return
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                cfg = state.reload_cfg()
+                prefs = mc.load_preferences(cfg)
+                if "gps_goal" in body and str(body["gps_goal"]).strip().lower() in gps_router.VALID_GOALS:
+                    prefs["gps_goal"] = str(body["gps_goal"]).strip().lower()
+                if "gps_override" in body and str(body["gps_override"]).strip().lower() in gps_router.VALID_OVERRIDES:
+                    prefs["gps_override"] = str(body["gps_override"]).strip().lower()
+                mc.save_preferences(cfg, prefs)
+                plan = gps_router.resolve_gps_plan(goal=prefs.get("gps_goal"), override=prefs.get("gps_override"), cfg=cfg, probe=False)
+                gps_router.record_gps_event(plan["goal"], plan["primary_engine"], outcome="config", note=plan["pill_label"])
+                self._send_json(HTTPStatus.OK, {"ok": True, **plan})
                 return
 
             if parsed.path == "/api/v1/updates/channel":

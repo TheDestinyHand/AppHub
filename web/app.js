@@ -4445,6 +4445,102 @@
     });
   }
 
+  // Pillola GPS (Goal -> Plan -> System)
+  let _gpsPlan = null;
+  async function _refreshGpsPill(probe = false) {
+    const pill = $("gpsPillBtn");
+    if (!pill) return null;
+    if (navigator.onLine === false) {
+      pill.textContent = "⚡ Offline · Algo";
+      return null;
+    }
+    try {
+      const r = await api(`/api/v1/gps/status?probe=${probe ? 1 : 0}&_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true, timeoutMs: 5000 });
+      _gpsPlan = r;
+      pill.textContent = r.pill_label || "🎯 Auto";
+      return r;
+    } catch (_) {
+      pill.textContent = "⚡ Offline · Algo";
+      return null;
+    }
+  }
+  async function _openGpsSheet(probeFirst = false) {
+    const plan = (probeFirst ? await _refreshGpsPill(true) : (_gpsPlan || await _refreshGpsPill(false))) || {
+      goal: "balanced",
+      override: "none",
+      runtime_role: "pc_host",
+      explanation_it: "Offline o server non raggiungibile: fallback automatico su Algoritmo locale.",
+      fallback_chain_label: "Algoritmo",
+      pill_label: "⚡ Offline · Algo",
+      pc_sync_configured: false,
+      free_ram_gb: null,
+    };
+    const isExp = document.body.classList.contains("ui-expert");
+    const goalBtn = (g, icon, lbl) => `<button type="button" class="gps-goal-card ${plan.goal === g ? "active" : ""}" data-gps-goal="${g}"><div style="font-size:16px;">${icon}</div><div>${lbl}</div></button>`;
+    const html = `
+      <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Goal</div>
+      <div class="gps-goal-grid">
+        ${goalBtn("fast", "⚡", "Veloce")}
+        ${goalBtn("balanced", "🎯", "Bilanciato")}
+        ${goalBtn("quality", "✨", "Qualità")}
+      </div>
+      <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin:12px 0 6px;">Plan</div>
+      <div style="padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface,var(--bg-elevated));font-size:12px;line-height:1.45;">
+        <div>${esc(plan.explanation_it || "")}</div>
+        <div class="muted" style="font-size:11px;margin-top:4px;">Catena: <strong>${esc(plan.fallback_chain_label || "Algoritmo")}</strong> · Ambiente: ${plan.runtime_role === "android_termux" ? "Telefono" : "PC"}</div>
+      </div>
+      <div class="expert-only" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">
+        <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">System (Esperto)</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+          <select id="gpsOverrideSel" style="flex:1;">
+            <option value="none" ${plan.override === "none" ? "selected" : ""}>Automatico (dal Goal)</option>
+            <option value="algo_only" ${plan.override === "algo_only" ? "selected" : ""}>Solo Algoritmo</option>
+            <option value="pc_local" ${plan.override === "pc_local" ? "selected" : ""}>PC Locale</option>
+            <option value="android_phone" ${plan.override === "android_phone" ? "selected" : ""}>Telefono (Termux)</option>
+          </select>
+          <button type="button" class="btn sm" id="gpsProbeBtn">↻ Verifica ora</button>
+        </div>
+        <div class="muted" style="font-size:11px;">RAM libera: ${plan.free_ram_gb != null ? `${plan.free_ram_gb} GB` : "n/d"} · PC Sync: ${plan.pc_sync_configured ? "configurato" : "no"}</div>
+      </div>`;
+    window.AppHubSheet.open({
+      title: "Motore GPS",
+      subtitle: plan.pill_label || "Goal → Plan → System",
+      contentHtml: html,
+      actions: [{ label: "Chiudi", className: "btn sm ghost block", onClick: () => window.AppHubSheet.close() }],
+    });
+    document.querySelectorAll("[data-gps-goal]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        try {
+          const nr = await api("/api/v1/gps/config", { method: "PATCH", body: JSON.stringify({ gps_goal: b.dataset.gpsGoal, gps_override: "none" }) });
+          _gpsPlan = nr;
+          if ($("gpsPillBtn")) $("gpsPillBtn").textContent = nr.pill_label || "🎯 Auto";
+          if (window.AppHubPlatform) window.AppHubPlatform.triggerHaptic(12);
+          _openGpsSheet(false);
+        } catch (err) {
+          toast(`Errore GPS: ${err.message || err}`);
+        }
+      });
+    });
+    if ($("gpsOverrideSel")) {
+      $("gpsOverrideSel").addEventListener("change", async () => {
+        try {
+          const nr = await api("/api/v1/gps/config", { method: "PATCH", body: JSON.stringify({ gps_override: $("gpsOverrideSel").value }) });
+          _gpsPlan = nr;
+          if ($("gpsPillBtn")) $("gpsPillBtn").textContent = nr.pill_label || "🎯 Auto";
+          _openGpsSheet(false);
+        } catch (err) {
+          toast(`Errore override: ${err.message || err}`);
+        }
+      });
+    }
+    if ($("gpsProbeBtn")) {
+      $("gpsProbeBtn").addEventListener("click", () => _openGpsSheet(true));
+    }
+  }
+  const _gpsPillEl = $("gpsPillBtn");
+  if (_gpsPillEl) _gpsPillEl.addEventListener("click", () => _openGpsSheet(false));
+  setTimeout(() => _refreshGpsPill(false), 600);
+
   setTimeout(_checkUpdatesOnStartup, 4000);
 
   setInterval(_renderActiveJobBanner, 1000);

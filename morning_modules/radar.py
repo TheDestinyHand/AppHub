@@ -553,11 +553,27 @@ def run(ctx) -> list[dict[str, Any]]:
         ).fetchone()
 
         tier = str(c.get("summary_tier") or "full")
-        # Riusa subito se già riassunta col nuovo formato strutturato
+        # Passaggio 1 (SEMPRE): calcola riassunto estrattivo + Pro/Contro/Fattibilità algoritmici
+        raw_for_algo = clean_html_text(c.get("summary", ""))
+        algo_res = _extractive_summary_zero_llm(c["title"], raw_for_algo or c["title"], tier=tier) if len(raw_for_algo) >= 120 else {
+            "summary_status": "insufficient",
+            "summary_tier": tier,
+            "summary_mode": "algo",
+            "title_it": clean_html_text(c["title"]),
+            "riassunto": INSUFFICIENT_MSG,
+            "pro": "",
+            "contro": "",
+            "feasibility_label": "",
+            "feasibility_note": "",
+            "full_source_text": raw_for_algo,
+        }
+
+        # Passaggio 2 (solo se LLM disponibile e nel budget): overlay LLM senza cancellare *_algo
         if existing and existing["summary_status"] == "ready" and existing["summary_it"] and (tier == "brief" or existing["summary_pro"]):
             enriched = {
                 "summary_status": "ready",
                 "summary_tier": tier,
+                "summary_mode": "llm" if existing["summary_pro"] else "algo",
                 "title_it": existing["title"],
                 "riassunto": existing["summary_it"],
                 "pro": "" if tier == "brief" else existing["summary_pro"],
@@ -569,10 +585,14 @@ def run(ctx) -> list[dict[str, Any]]:
         else:
             use_prof = llm_profile if llm_calls_done < max_new_llm_per_run else None
             enriched = _summarize_news_llm(ctx, c, llm_profile=use_prof, tier=tier)
-            if use_prof and enriched["summary_status"] == "ready":
+            if use_prof and enriched["summary_status"] == "ready" and enriched.get("summary_mode") != "algo":
+                enriched["summary_mode"] = "llm"
                 llm_calls_done += 1
+            elif enriched.get("summary_mode") == "algo":
+                algo_res = enriched
 
         sum_status = enriched["summary_status"]
+        sum_mode = str(enriched.get("summary_mode") or ("llm" if llm_profile else "algo"))
         item_status = "unread" if sum_status in {"ready", "insufficient"} else "pending_summary"
 
         ctx.conn.execute(
@@ -580,8 +600,9 @@ def run(ctx) -> list[dict[str, Any]]:
             INSERT INTO news_items(
                 id, week_id, url, title, summary_it, source, group_tag,
                 score, status, today_slot, esempio_pratico, dove_applicarlo,
-                summary_pro, summary_con, feasibility_label, feasibility_note, summary_status, summary_tier, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'none', '', '', ?, ?, ?, ?, ?, ?, ?)
+                summary_pro, summary_con, feasibility_label, feasibility_note,
+                summary_status, summary_tier, summary_algo, pro_algo, contro_algo, feasible_algo, summary_mode, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'none', '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 title=excluded.title,
                 summary_it=CASE WHEN excluded.summary_it != '' THEN excluded.summary_it ELSE news_items.summary_it END,
@@ -591,6 +612,11 @@ def run(ctx) -> list[dict[str, Any]]:
                 feasibility_note=CASE WHEN excluded.feasibility_note != '' THEN excluded.feasibility_note ELSE news_items.feasibility_note END,
                 summary_status=excluded.summary_status,
                 summary_tier=excluded.summary_tier,
+                summary_algo=CASE WHEN excluded.summary_algo != '' THEN excluded.summary_algo ELSE news_items.summary_algo END,
+                pro_algo=CASE WHEN excluded.pro_algo != '' THEN excluded.pro_algo ELSE news_items.pro_algo END,
+                contro_algo=CASE WHEN excluded.contro_algo != '' THEN excluded.contro_algo ELSE news_items.contro_algo END,
+                feasible_algo=CASE WHEN excluded.feasible_algo != '' THEN excluded.feasible_algo ELSE news_items.feasible_algo END,
+                summary_mode=excluded.summary_mode,
                 status=CASE
                     WHEN news_items.status IN ('saved', 'discarded', 'seen') THEN news_items.status
                     ELSE excluded.status
@@ -613,6 +639,11 @@ def run(ctx) -> list[dict[str, Any]]:
                 enriched["feasibility_note"],
                 sum_status,
                 tier,
+                algo_res["riassunto"],
+                algo_res["pro"],
+                algo_res["contro"],
+                algo_res["feasibility_label"],
+                sum_mode,
                 mc.utc_now_iso(),
             ),
         )

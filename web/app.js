@@ -1137,6 +1137,14 @@
         <div id="gsVisionBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Verifica Vision…</div>
       </div>
       <div class="panel">
+        <h3>Aggiornamento APK</h3>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" id="gsCheckApkBtn" class="btn sm primary">Controlla aggiornamento APK</button>
+          <span id="gsApkOut" class="muted" style="font-size:12px;"></span>
+        </div>
+        <div id="gsApkLinkWrap" style="margin-top:6px;"></div>
+      </div>
+      <div class="panel">
         <h3>Cataloghi &amp; Novità</h3>
         <div id="gsCatalogBox" class="muted" style="font-size:12.5px;font-variant-numeric:tabular-nums;">Caricamento stato cataloghi…</div>
       </div>
@@ -1395,6 +1403,29 @@
       try { await api("/api/v1/auth/logout", { method: "POST", body: "{}" }); } catch (_) {}
       location.reload();
     };
+    if ($("gsCheckApkBtn")) {
+      $("gsCheckApkBtn").onclick = async () => {
+        const btn = $("gsCheckApkBtn");
+        const out = $("gsApkOut");
+        const linkWrap = $("gsApkLinkWrap");
+        btn.disabled = true;
+        if (out) out.textContent = "Controllo ultima release APK…";
+        if (linkWrap) linkWrap.innerHTML = "";
+        try {
+          const r = await api(`/api/v1/apk/latest?_t=${Date.now()}`, { cache: "no-store" });
+          if (r.ok && r.download_url) {
+            if (out) out.textContent = `Disponibile v${r.version_name || "nuova"}${r.notes ? ` · ${r.notes.slice(0, 80)}` : ""}`;
+            if (linkWrap) linkWrap.innerHTML = `<a class="btn sm ok" href="${esc(r.download_url)}" target="_blank" rel="noopener" style="text-decoration:none;">Scarica APK</a>`;
+          } else {
+            if (out) out.textContent = r.error ? `Nessuna release APK trovata (${r.error}).` : "Nessun aggiornamento APK disponibile.";
+          }
+        } catch (err) {
+          if (out) out.textContent = `Errore controllo APK: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
     try {
       const aic = await api(`/api/v1/ai/config?_t=${Date.now()}`, { cache: "no-store" });
       const mode = aic.mode || "local_pc";
@@ -3739,10 +3770,52 @@
   // ------------------------------------------------------------------
   // Notizie (pool settimanale 30-40)
   // ------------------------------------------------------------------
+  let _newsSyncRunning = false;
+  async function _maybeAutoSyncNews(forceIfEmpty = false) {
+    if (_newsSyncRunning) return;
+    const statusEl = $("newsSyncStatus");
+    const lastTs = Number(localStorage.getItem("mai_news_last_sync_ts") || "0");
+    const stale = (Date.now() - lastTs) > 15 * 60 * 1000;
+    if (!forceIfEmpty && !stale) {
+      if (statusEl && lastTs > 0) {
+        const d = new Date(lastTs);
+        statusEl.textContent = `Sincronizzato alle ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      }
+      return;
+    }
+    _newsSyncRunning = true;
+    try {
+      await api("/api/v1/sync", { method: "POST", timeoutMs: 2500, body: JSON.stringify({ events: [] }) });
+      const now = Date.now();
+      localStorage.setItem("mai_news_last_sync_ts", String(now));
+      if (statusEl) {
+        const d = new Date(now);
+        statusEl.textContent = `Sincronizzato alle ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      }
+    } catch (_) {
+      if (statusEl) statusEl.textContent = "Modalità locale";
+    } finally {
+      _newsSyncRunning = false;
+    }
+  }
+
+  let _newsViewMode = localStorage.getItem("mai_news_view_mode") || "llm";
+  const _nvToggle = $("newsViewModeToggle");
+  if (_nvToggle) {
+    _nvToggle.textContent = _newsViewMode === "algo" ? "Algoritmo" : "LLM";
+    _nvToggle.addEventListener("click", () => {
+      _newsViewMode = _newsViewMode === "algo" ? "llm" : "algo";
+      localStorage.setItem("mai_news_view_mode", _newsViewMode);
+      _nvToggle.textContent = _newsViewMode === "algo" ? "Algoritmo" : "LLM";
+      loadNews(state.newsFilter);
+    });
+  }
+
   async function loadNews(filter = "unread", restoreScroll = false) {
     state.newsFilter = filter;
     localStorage.setItem("mai_news_filter", filter);
     document.querySelectorAll("#newsTabs .chip-tab").forEach((t) => t.classList.toggle("active", t.dataset.newsFilter === filter));
+    _maybeAutoSyncNews(false);
     try {
       const res = await api(`/api/v1/news?filter=${encodeURIComponent(filter)}&_t=${Date.now()}`, { cache: "no-store" });
       if (filter === "unread" && (!res.items || !res.items.length) && Number(res.total_count || 0) > 0) {
@@ -3759,25 +3832,33 @@
       }
       const items = res.items || [];
       $("newsList").innerHTML = items.length
-        ? items.map((n) => `
+        ? items.map((n) => {
+          const useAlgo = _newsViewMode === "algo" && Boolean(n.summary_algo);
+          const dispSum = useAlgo ? n.summary_algo : (n.summary_it || n.summary_algo || "");
+          const dispPro = useAlgo ? (n.pro_algo || "") : (n.summary_pro || "");
+          const dispCon = useAlgo ? (n.contro_algo || "") : (n.summary_con || "");
+          const dispFeas = useAlgo ? (n.feasible_algo || n.feasibility_label || "") : (n.feasibility_label || n.feasible_algo || "");
+          const modeLabel = (useAlgo || n.summary_mode === "algo" || n.summary_mode === "extractive") ? "Algoritmo" : "LLM";
+          return `
           <div class="list-item">
             <div class="card-badges" style="margin-bottom:4px;">
               <span class="badge">${esc(n.source)}</span>
               <span class="badge utile">${esc(n.group_tag)}</span>
-              ${(n.summary_mode === "algo" || n.summary_mode === "extractive") ? `<span class="badge" style="opacity:.85;">Algoritmo</span>` : ""}
+              <span class="badge" style="opacity:.85;">${modeLabel}</span>
               ${n.today_slot && n.today_slot !== "none" ? `<span class="badge ok">Per oggi: ${esc(n.today_slot)}</span>` : ""}
             </div>
             <strong><a class="card-link" href="#/notizia/${esc(n.id)}" data-open-news="${esc(n.id)}">${esc(stripHtml(n.title))}</a></strong>
-            <div style="margin:6px 0;font-size:13px;line-height:1.45;color:var(--text);">${renderSafeMd(n.summary_it || "")}</div>
+            <div style="margin:6px 0;font-size:13px;line-height:1.45;color:var(--text);">${renderSafeMd(dispSum)}</div>
             ${n.summary_tier === "brief"
-              ? (n.feasibility_label ? `<div class="muted" style="font-size:12px;margin-bottom:6px;"><span class="badge ${n.feasibility_label === "Sì" ? "ok" : (n.feasibility_label === "No" ? "danger" : "warn")}">Posso farlo? ${esc(n.feasibility_label)}</span>${n.feasibility_note ? ` ${esc(n.feasibility_note)}` : ""}</div>` : "")
-              : renderProConFeas(n.summary_pro, n.summary_con, n.feasibility_label, n.feasibility_note)}
+              ? (dispFeas ? `<div class="muted" style="font-size:12px;margin-bottom:6px;"><span class="badge ${dispFeas === "Sì" ? "ok" : (dispFeas === "No" ? "danger" : "warn")}">Posso farlo? ${esc(dispFeas)}</span>${(!useAlgo && n.feasibility_note) ? ` ${esc(n.feasibility_note)}` : ""}</div>` : "")
+              : renderProConFeas(dispPro, dispCon, dispFeas, useAlgo ? "" : n.feasibility_note)}
             <div class="row">
               <button class="btn sm danger" data-n-act="discarded" data-n-id="${esc(n.id)}">Scarta</button>
               <button class="btn sm ok" data-n-act="saved" data-n-id="${esc(n.id)}">Archivio</button>
               <button class="btn sm primary" data-n-today="${esc(n.id)}">Usa per oggi</button>
             </div>
-          </div>`).join("")
+          </div>`;
+        }).join("")
         : `<span class="muted">Nessuna notizia pronta in questo filtro.</span>`;
 
       $("newsList").querySelectorAll("[data-open-news]").forEach((a) => {

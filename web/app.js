@@ -747,11 +747,16 @@
     }
     const cm = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
     const macro = localStorage.getItem("apphub_ai_macro") || "";
-    let label = "PC Locale";
-    if (cm === "algo_only" || macro === "zero_ai") label = "Zero-IA";
-    else if (macro === "android_phone" || (state.health && state.health.env === "android")) label = "Android / Termux";
-    else if (macro === "external_pc") label = "Server Esterno";
-    else if (cm === "both") label = "Ibrido";
+    const pcOn = state.health && state.health.pc_local_enabled !== undefined ? Boolean(state.health.pc_local_enabled) : (macro === "hybrid" || macro === "external_pc");
+    const tmOn = state.health && state.health.android_phone_enabled !== undefined ? Boolean(state.health.android_phone_enabled) : (macro === "hybrid" || macro === "android_phone");
+    let label = (state.health && state.health.ai_mode_label) ? String(state.health.ai_mode_label) : "PC LOCALE";
+    if (!(state.health && state.health.ai_mode_label)) {
+      if (pcOn && tmOn) label = "IBRIDO (PC → ANDROID)";
+      else if (!pcOn && !tmOn && (cm === "algo_only" || macro === "zero_ai" || (state.health && state.health.ai_mode === "zero_ai"))) label = "ZERO-IA";
+      else if (tmOn && !pcOn) label = "ANDROID (TERMUX)";
+      else if (pcOn && !tmOn) label = "PC LOCALE";
+      else if (cm === "both" || macro === "hybrid") label = "IBRIDO (PC → ANDROID)";
+    }
     const ramVal = state.health && state.health.pc_ram_free_gb != null ? state.health.pc_ram_free_gb : null;
     const ramSrc = state.health && state.health.ram_source;
     const ramSuffix = ramVal != null
@@ -1497,7 +1502,12 @@
         const aic = res.ai || {};
         if ($("aiPcApiKey")) $("aiPcApiKey").value = "";
         updateDerivedBadge();
-        localStorage.setItem("apphub_ai_macro", derivedMode === "android_phone" ? "android_phone" : (derivedMode === "zero_ai" ? "zero_ai" : "external_pc"));
+        localStorage.setItem("apphub_ai_macro", (pcOn && tmOn) ? "hybrid" : (derivedMode === "android_phone" ? "android_phone" : (derivedMode === "zero_ai" ? "zero_ai" : "external_pc")));
+        if (state.health) {
+          state.health.pc_local_enabled = pcOn;
+          state.health.android_phone_enabled = tmOn;
+          state.health.ai_mode = derivedMode;
+        }
         _updateInstanceBadge();
         $("gsAiEnv").textContent = `Ambiente: ${aic.env || "—"} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
         $("gsAiTestOut").style.color = "var(--ok)";

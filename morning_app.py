@@ -1410,13 +1410,26 @@ def make_handler(state: AppState):
                     stats = mc.get_stats(conn)
                 finally:
                     conn.close()
+                pc_on_h = bool((ai_cfg.get("pc_local") or {}).get("enabled"))
+                tm_on_h = bool((ai_cfg.get("android_phone") or {}).get("enabled"))
+                if pc_on_h and tm_on_h:
+                    ai_mode_label = "IBRIDO (PC → ANDROID)"
+                elif pc_on_h:
+                    ai_mode_label = "PC LOCALE"
+                elif tm_on_h:
+                    ai_mode_label = "ANDROID (TERMUX)"
+                else:
+                    ai_mode_label = "ZERO-IA"
                 self._send_json(
                     HTTPStatus.OK,
                     {
                         "status": "ok",
                         "env": ai_cfg["env"],
                         "ai_mode": ai_cfg["mode"],
+                        "ai_mode_label": ai_mode_label,
                         "ai_model_label": ai_cfg["model_label"],
+                        "pc_local_enabled": pc_on_h,
+                        "android_phone_enabled": tm_on_h,
                         "pc_ram_free_gb": ram_free_out,
                         "pc_ram_total_gb": ram_total_out,
                         "ram_source": ram_source,

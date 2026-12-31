@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.37",
+  "version": "1.14.0-beta.38",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.38",
+      "title": "Fix definitivo Mascotte Focus 2.5D",
+      "summary": "Aspect-ratio 16:9 coerente con main.png/sleep.png (512×288), coda tail.png posizionata dietro il corpo con oscillazione fluida (-8°/+10°), dimensioni 112px (Focus/Menu) e 78px (Impostazioni), rim-light nitido e cache-bust ?v=1.14.0-beta.38.",
+      "highlights": [
+        {
+          "label": "Focus 2.5D allineato",
+          "detail": "Layer corpo e coda perfettamente sovrapposti in 16:9 senza attraversare il corpo.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Rim-light pulito",
+          "detail": "Ombra leggera nitida e dimensioni 112px/78px.",
+          "route": "#/menu"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.37",
       "title": "Allineamento visivo Material 3 Expressive",

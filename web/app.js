@@ -1078,7 +1078,7 @@
           <div style="font-size:13px;font-weight:700;">Impostazioni</div>
           <div class="muted" style="font-size:11.5px;">Apri una sezione · tieni premuto Focus per scorciatoie</div>
         </div>
-        <div id="gsMascotSlot" class="mascot-perched" data-mascot-size="68">${window.FocusMascot ? window.FocusMascot.render(initMascotPose, { size: 68 }) : ""}</div>
+        <div id="gsMascotSlot" class="mascot-perched" data-mascot-size="78">${window.FocusMascot ? window.FocusMascot.render(initMascotPose, { size: 78 }) : ""}</div>
       </div>
       <details class="settings-acc" data-acc="aspetto" ${_accOpen("aspetto")}>
         <summary class="settings-acc-sum"><span>Aspetto &amp; Temi</span><span class="settings-acc-meta" id="gsAccMetaAspetto">${esc(curPackObj.name || curPackId)} · ${ap.theme === "light" ? "Chiaro" : "Scuro"}</span></summary>
@@ -1284,11 +1284,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.37</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.38</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.37 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.38 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1379,7 +1379,7 @@
         </div>
       </details>`;
     if ($("gsMascotSlot") && window.FocusMascot) {
-      window.FocusMascot.bindInteractive($("gsMascotSlot"), { size: 68 });
+      window.FocusMascot.bindInteractive($("gsMascotSlot"), { size: 78 });
     }
     const _setAiSubView = (sub) => {
       const listEl = $("aiSubNavList");
@@ -1418,7 +1418,7 @@
         else openAccSet.delete(key);
         if ($("gsMascotSlot") && window.FocusMascot) {
           const latestKey = [...openAccSet][openAccSet.size - 1] || "";
-          $("gsMascotSlot").innerHTML = window.FocusMascot.render(_mascotPoseForAcc(latestKey), { size: 68 });
+          $("gsMascotSlot").innerHTML = window.FocusMascot.render(_mascotPoseForAcc(latestKey), { size: 78 });
         }
       });
     });
@@ -4194,7 +4194,7 @@
           <span class="badge ok">${_doneCount}/${slotDefs.length} completate</span>
         </div>
         <div class="muted" style="font-size:12px;margin-top:4px;">${_allSlotsDone ? "Tutto completato — Focus si riposa" : "Spunta le sotto-azioni per avanzare"}</div>
-        ${window.FocusMascot ? `<div class="mascot-perched-abs" data-mascot-size="92">${window.FocusMascot.render(_allSlotsDone ? "sleep" : "idle", { size: 92 })}</div>` : ""}
+        ${window.FocusMascot ? `<div class="mascot-perched-abs" data-mascot-size="112">${window.FocusMascot.render(_allSlotsDone ? "sleep" : "idle", { size: 112 })}</div>` : ""}
       </div>`;
 
     return `
@@ -5640,8 +5640,8 @@
       ? `<div class="focus-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;"><span><strong>⚙ ${esc(_activeJobList[0].label || "Job attivo")}</strong></span><button type="button" class="btn sm ghost" data-focus-nav="news">Vedi Notizie</button></div>`
       : "";
 
-    const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 92 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.37";
+    const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.38";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

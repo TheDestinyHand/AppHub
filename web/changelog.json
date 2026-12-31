@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.30",
+  "version": "1.14.0-beta.31",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.31",
+      "title": "Repository pubblico: stop token GitHub obbligatorio",
+      "summary": "Rimossi blocchi e avvisi 'Token mancante' da aggiornamenti codice, download APK e UI Impostazioni. Token spostato in opzioni avanzate solo per rate-limit API.",
+      "highlights": [
+        {
+          "label": "Aggiornamenti senza token",
+          "detail": "Funziona direttamente su TheDestinyHand/AppHub pubblico (codice v* e APK apk-v*).",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "UI più pulita",
+          "detail": "Token opzionale spostato dentro Opzioni avanzate (rate-limit GitHub).",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.30",
       "title": "Sincronizzazione token GitHub Android ↔ Python",

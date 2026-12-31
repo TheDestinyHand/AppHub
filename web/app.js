@@ -1273,7 +1273,7 @@
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Versione &amp; Aggiornamenti</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.29 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.31 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1293,16 +1293,18 @@
           <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Sorgente aggiornamenti (GitHub)</div>
           <div style="display:grid;gap:6px;">
             <input id="gsGhRepo" type="text" placeholder="owner/repo o https://github.com/owner/repo" data-no-voice="true" />
-            <div style="display:flex;gap:6px;align-items:center;">
-              <input id="gsGhToken" type="password" placeholder="Personal Access Token (opzionale)" autocomplete="off" style="flex:1;" data-no-voice="true" />
-              <span id="gsGhTokBadge" class="badge">Assente</span>
-            </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <button type="button" id="gsGhSaveBtn" class="btn sm primary">Salva</button>
-              <button type="button" id="gsGhClearTokBtn" class="btn sm ghost">Rimuovi token</button>
               <button type="button" id="gsOpenNativeAndroidBtn" class="btn sm ghost hidden">Connessione server (Android)</button>
               <span id="gsGhMsg" class="muted" style="font-size:11.5px;"></span>
             </div>
+            <details style="margin-top:4px;">
+              <summary class="muted" style="cursor:pointer;font-size:11px;">Opzioni avanzate (rate-limit GitHub)</summary>
+              <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+                <input id="gsGhToken" type="password" placeholder="Token opzionale (solo per rate limit API)" autocomplete="off" style="flex:1;" data-no-voice="true" />
+                <button type="button" id="gsGhClearTokBtn" class="btn sm ghost">Rimuovi</button>
+              </div>
+            </details>
           </div>
         </div>
         <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px;">

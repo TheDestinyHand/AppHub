@@ -1853,7 +1853,7 @@ def make_handler(state: AppState):
                             asset_name = picked["asset_name"]
                     except urllib.error.HTTPError as exc:
                         status_out = HTTPStatus.UNAUTHORIZED if exc.code == 401 else (HTTPStatus.NOT_FOUND if exc.code == 404 else HTTPStatus.BAD_GATEWAY)
-                        msg_err = "Token GitHub mancante o non valido." if exc.code in (401, 403) else f"Errore GitHub Releases: HTTP {exc.code}."
+                        msg_err = f"Accesso GitHub non riuscito (HTTP {exc.code})." if exc.code in (401, 403) else f"Errore GitHub Releases: HTTP {exc.code}."
                         self._send_json(status_out, {"ok": False, "error": msg_err})
                         return
                     except Exception as exc:
@@ -1863,7 +1863,7 @@ def make_handler(state: AppState):
                 if not asset_id or not asset_id.isdigit():
                     self._send_json(
                         HTTPStatus.NOT_FOUND,
-                        {"ok": False, "error": "Nessun asset APK trovato su GitHub Releases." if tok else "Token GitHub mancante o nessun asset APK pubblico trovato."},
+                        {"ok": False, "error": "Nessun asset APK trovato su GitHub Releases."},
                     )
                     return
 

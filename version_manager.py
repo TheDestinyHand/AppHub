@@ -407,11 +407,7 @@ def check_updates(
         elif gh_404:
             # Repo privato o nessuna release pubblicata: non trattare come offline/errore
             offline_error = ""
-            info_message = (
-                f"Nessuna release pubblicata sul canale {ch} su GitHub."
-                if gh_token
-                else f"Token mancante per repository privato oppure nessuna release sul canale {ch}."
-            )
+            info_message = f"Nessuna release pubblicata sul canale {ch} su GitHub."
         elif isinstance(cached_obj, dict) and isinstance(cached_obj.get("raw_items"), list):
             raw_items = cached_obj["raw_items"]
             checked_at = str(cached_obj.get("checked_at") or checked_at)

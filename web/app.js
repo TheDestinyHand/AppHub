@@ -1078,7 +1078,7 @@
           <div style="font-size:13px;font-weight:700;">Impostazioni</div>
           <div class="muted" style="font-size:11.5px;">Apri una sezione · tieni premuto Focus per scorciatoie</div>
         </div>
-        <div id="gsMascotSlot" class="mascot-perched" data-mascot-size="44">${window.FocusMascot ? window.FocusMascot.render(initMascotPose, { size: 44 }) : ""}</div>
+        <div id="gsMascotSlot" class="mascot-perched" data-mascot-size="68">${window.FocusMascot ? window.FocusMascot.render(initMascotPose, { size: 68 }) : ""}</div>
       </div>
       <details class="settings-acc" data-acc="aspetto" ${_accOpen("aspetto")}>
         <summary class="settings-acc-sum"><span>Aspetto &amp; Temi</span><span class="settings-acc-meta" id="gsAccMetaAspetto">${esc(curPackObj.name || curPackId)} · ${ap.theme === "light" ? "Chiaro" : "Scuro"}</span></summary>
@@ -1122,8 +1122,25 @@
           <button type="button" id="aiAutoCfgBtn" class="btn sm primary">Configura AI in automatico</button>
           <span id="aiAutoCfgMsg" class="muted" style="font-size:11.5px;"></span>
         </div>
-        <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:10px;">
-          <div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg-elevated);" id="aiCardPc">
+        <div id="aiSubNavList" style="border-radius:12px;background:var(--surface-low,var(--bg-elevated));margin:8px 0;">
+          <button type="button" class="ai-subrow-btn" data-ai-open="pc">
+            <span><strong>PC Locale / Server Esterno</strong></span>
+            <span class="ai-subrow-meta"><span id="aiSubMetaPc">—</span><span>›</span></span>
+          </button>
+          <button type="button" class="ai-subrow-btn" data-ai-open="phone">
+            <span><strong>AI del Telefono</strong></span>
+            <span class="ai-subrow-meta"><span id="aiSubMetaPhone">—</span><span>›</span></span>
+          </button>
+          <button type="button" class="ai-subrow-btn" data-ai-open="voice">
+            <span><strong>Voce / Whisper</strong></span>
+            <span class="ai-subrow-meta"><span id="aiSubMetaVoice">Auto</span><span>›</span></span>
+          </button>
+        </div>
+        <div id="aiSubPanelHeader" class="hidden">
+          <button type="button" id="aiSubBackBtn" class="btn sm ghost ai-subpanel-back">← Indietro</button>
+        </div>
+        <div id="aiCardsGrid" class="hidden" style="display:grid;gap:10px;margin-bottom:10px;">
+          <div style="border-radius:10px;padding:10px;background:var(--surface-low,var(--bg-elevated));" id="aiCardPc">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <strong>PC Locale / Server Esterno</strong>
               <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="aiPcEnabled" checked /> Attivo</label>
@@ -1205,13 +1222,16 @@
           <input type="checkbox" id="gsAiAutoUpgrade" />
           Auto-sintetizza bozze algoritmo con LLM quando attivo
         </label>
-        <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
-          <span class="muted"><strong>Voce / Whisper locale</strong></span>
-          <select id="gsAiWhisper" style="width:auto;min-width:150px;">
-            <option value="auto">Auto</option>
-            <option value="true">Attivo</option>
-            <option value="false">Disattivo</option>
-          </select>
+        <div id="aiVoiceSubWrap" class="hidden" style="padding:10px;border-radius:10px;background:var(--surface-low,var(--bg-elevated));margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+            <span class="muted"><strong>Voce / Whisper locale</strong></span>
+            <select id="gsAiWhisper" style="width:auto;min-width:150px;">
+              <option value="auto">Auto</option>
+              <option value="true">Attivo</option>
+              <option value="false">Disattivo</option>
+            </select>
+          </div>
+          <div class="muted" style="font-size:11px;margin-top:6px;">Se disattivo su Android, resta disponibile la dettatura da tastiera.</div>
         </div>
         <div id="gsVisionBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Verifica Vision…</div>
         <div id="gsNewsFbStatsBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Qualità sintesi: caricamento…</div>
@@ -1259,11 +1279,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.35</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.36</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.35 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.36 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1354,8 +1374,37 @@
         </div>
       </details>`;
     if ($("gsMascotSlot") && window.FocusMascot) {
-      window.FocusMascot.bindInteractive($("gsMascotSlot"), { size: 44 });
+      window.FocusMascot.bindInteractive($("gsMascotSlot"), { size: 68 });
     }
+    const _setAiSubView = (sub) => {
+      const listEl = $("aiSubNavList");
+      const hdrEl = $("aiSubPanelHeader");
+      const gridEl = $("aiCardsGrid");
+      const pcEl = $("aiCardPc");
+      const tmEl = $("aiCardTermuxWrap");
+      const vcEl = $("aiVoiceSubWrap");
+      if (!listEl || !hdrEl) return;
+      if (!sub) {
+        listEl.classList.remove("hidden");
+        hdrEl.classList.add("hidden");
+        if (gridEl) gridEl.classList.add("hidden");
+        if (pcEl) pcEl.style.display = "none";
+        if (tmEl) tmEl.style.display = "none";
+        if (vcEl) vcEl.classList.add("hidden");
+        return;
+      }
+      listEl.classList.add("hidden");
+      hdrEl.classList.remove("hidden");
+      if (gridEl) gridEl.classList.remove("hidden");
+      if (pcEl) pcEl.style.display = sub === "pc" ? "" : "none";
+      if (tmEl) { tmEl.style.display = sub === "phone" ? "" : "none"; tmEl.open = true; }
+      if (vcEl) vcEl.classList.toggle("hidden", sub !== "voice");
+    };
+    _setAiSubView(null);
+    box.querySelectorAll("[data-ai-open]").forEach((btn) => {
+      btn.onclick = () => _setAiSubView(btn.dataset.aiOpen);
+    });
+    if ($("aiSubBackBtn")) $("aiSubBackBtn").onclick = () => _setAiSubView(null);
     box.querySelectorAll("details.settings-acc").forEach((det) => {
       det.addEventListener("toggle", () => {
         const key = det.dataset.acc;
@@ -1364,7 +1413,7 @@
         else openAccSet.delete(key);
         if ($("gsMascotSlot") && window.FocusMascot) {
           const latestKey = [...openAccSet][openAccSet.size - 1] || "";
-          $("gsMascotSlot").innerHTML = window.FocusMascot.render(_mascotPoseForAcc(latestKey), { size: 44 });
+          $("gsMascotSlot").innerHTML = window.FocusMascot.render(_mascotPoseForAcc(latestKey), { size: 68 });
         }
       });
     });
@@ -4133,7 +4182,7 @@
     };
     const _allSlotsDone = slotDefs.length > 0 && slotDefs.every(([k]) => isSlotDone(k));
     const _menuMascot = window.FocusMascot
-      ? `<div class="mascot-perched-banner" style="margin:6px 0 10px;"><div><strong style="font-size:12.5px;">Menu di oggi</strong><div class="muted" style="font-size:11px;">${_allSlotsDone ? "Tutto completato — Focus si riposa" : "Spunta le sotto-azioni per avanzare"}</div></div><div class="mascot-perched" data-mascot-size="40">${window.FocusMascot.render(_allSlotsDone ? "sleep" : "idle", { size: 40 })}</div></div>`
+      ? `<div class="mascot-perched-banner" style="margin:24px 0 10px;"><div><strong style="font-size:13px;">Menu di oggi</strong><div class="muted" style="font-size:11px;">${_allSlotsDone ? "Tutto completato — Focus si riposa" : "Spunta le sotto-azioni per avanzare"}</div></div><div class="mascot-perched" data-mascot-size="88">${window.FocusMascot.render(_allSlotsDone ? "sleep" : "idle", { size: 88 })}</div></div>`
       : "";
 
     return `
@@ -4141,7 +4190,7 @@
       <div class="energy-switch">
         ${["scarico", "normale", "carico"].map((lvl) => {
           const m = _energyMeta[lvl];
-          return `<button class="energy-btn ${(!state.resetMenuActive && state.selectedEnergy === lvl) ? "active" : ""}" data-energy="${lvl}">${m.ico}<span>${m.lbl}</span><span class="energy-dur">${m.dur}</span></button>`;
+          return `<button class="energy-btn ${(!state.resetMenuActive && state.selectedEnergy === lvl) ? "active" : ""}" data-energy="${lvl}"><span class="energy-top">${m.ico}<span>${m.lbl}</span></span><span class="energy-dur">${m.dur}</span></button>`;
         }).join("")}
       </div>
       <div class="menu-slots">

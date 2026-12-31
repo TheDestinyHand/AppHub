@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.35",
+  "version": "1.14.0-beta.36",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.36",
+      "title": "Fix visivi mobile (nav 5 colonne, Menu, Notizie, sub-schede AI)",
+      "summary": "Bottom-nav forzata a 5 colonne, FAB +Secchio rialzato, rimossa icona ingranaggio duplicata, Focus più grande e luminoso, durate Menu su 2 righe e 3 sub-schede in Motore AI.",
+      "highlights": [
+        {
+          "label": "Bottom-nav 5 colonne",
+          "detail": "Tutte le 5 tab su una sola riga senza andare a capo.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Sub-schede Motore AI",
+          "detail": "3 righe pulite con ← Indietro per PC, Telefono e Voce.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.35",
       "title": "Restyling #/impostazioni & Mascotte Focus viva",

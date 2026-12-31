@@ -261,7 +261,7 @@ def get_github_token(data_dir: Path) -> str:
     for p in (github_token_path(data_dir), data_dir / "plugins" / "github_token.txt"):
         if p.is_file():
             try:
-                tok = p.read_text(encoding="utf-8").strip()
+                tok = p.read_text(encoding="utf-8-sig").strip()
                 if tok:
                     return tok
             except Exception:

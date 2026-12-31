@@ -102,6 +102,190 @@ API_DOCS = {
 }
 
 
+_CURATED_GGUF_MODELS: list[dict[str, Any]] = [
+    {
+        "id": "qwen2.5-1.5b-instruct-q4_k_m",
+        "name": "Qwen2.5 1.5B Instruct (Q4_K_M)",
+        "filename": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+        "size_gb": 1.12,
+        "approx_bytes": 1200000000,
+        "ram_hint": "4–6 GB RAM",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    },
+    {
+        "id": "qwen2.5-3b-instruct-q4_k_m",
+        "name": "Qwen2.5 3B Instruct (Q4_K_M)",
+        "filename": "qwen2.5-3b-instruct-q4_k_m.gguf",
+        "size_gb": 2.10,
+        "approx_bytes": 2250000000,
+        "ram_hint": "8+ GB RAM",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
+    },
+]
+_model_dl_lock = threading.Lock()
+_model_dl_cancel = threading.Event()
+_model_dl_state: dict[str, Any] = {
+    "status": "idle",
+    "model_id": "",
+    "filename": "",
+    "downloaded_bytes": 0,
+    "total_bytes": 0,
+    "progress_pct": 0.0,
+    "speed_mb_s": 0.0,
+    "error": "",
+}
+
+
+def _local_models_dir() -> Path:
+    d = mc.BASE_DIR / "models_gguf" if ai_provider.get_runtime_role() == "pc_host" else (mc.DATA_DIR.parent / "models")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _list_installed_gguf_models() -> list[dict[str, Any]]:
+    d = _local_models_dir()
+    out: list[dict[str, Any]] = []
+    if d.is_dir():
+        for f in sorted(d.glob("*.gguf"), key=lambda p: p.name.lower()):
+            if "mmproj" in f.name.lower():
+                continue
+            try:
+                out.append({"name": f.name, "size_bytes": f.stat().st_size, "source": "internal"})
+            except OSError:
+                continue
+    return out
+
+
+def _pick_latest_github_apk_release(slug: str, tok: str = "") -> dict[str, Any] | None:
+    """Seleziona la release GitHub più recente contenente un asset .apk (priorità a tag apk-v*)."""
+    clean_tok = str(tok or "").strip() or version_manager.get_github_token(mc.DATA_DIR)
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub-Updater"}
+    if clean_tok:
+        headers["Authorization"] = f"Bearer {clean_tok}"
+    url = f"https://api.github.com/repos/{slug}/releases?per_page=30"
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            rels = json.loads(resp.read().decode("utf-8", errors="replace"))
+    except Exception as exc:
+        try:
+            log_p = mc.DATA_DIR.parent / "logs" / "app.log"
+            log_p.parent.mkdir(parents=True, exist_ok=True)
+            with log_p.open("a", encoding="utf-8") as lf:
+                lf.write(f"[apk_latest] GitHub Releases error on {slug}: {type(exc).__name__}: {exc}\n")
+        except Exception:
+            pass
+        raise
+    if not isinstance(rels, list):
+        return None
+
+    candidates: list[dict[str, Any]] = []
+    for rel in rels:
+        if not isinstance(rel, dict) or rel.get("draft"):
+            continue
+        apk_asset = next((a for a in (rel.get("assets") or []) if str(a.get("name") or "").lower().endswith(".apk")), None)
+        if not apk_asset or not apk_asset.get("id"):
+            continue
+        tag = str(rel.get("tag_name") or "").strip()
+        is_apk_pref = tag.lower().startswith("apk-v")
+        ver_str = tag[5:] if is_apk_pref else tag.lstrip("vV")
+        sem = version_manager.parse_semver(ver_str) or (0, 0, 0, 0, ())
+        pub = str(rel.get("published_at") or rel.get("created_at") or "")
+        candidates.append({
+            "is_apk_pref": 1 if is_apk_pref else 0,
+            "semver": sem,
+            "published_at": pub,
+            "tag": tag,
+            "version_name": ver_str,
+            "asset_id": str(apk_asset["id"]),
+            "asset_name": str(apk_asset.get("name") or "AppHub.apk"),
+            "remote_url": str(apk_asset.get("browser_download_url") or ""),
+            "size_bytes": int(apk_asset.get("size") or 0),
+            "notes": str(rel.get("body") or "")[:400],
+        })
+
+    if not candidates:
+        return None
+    # Preferisci apk-v* se presenti, poi ordina per SemVer e data pubblicazione decrescenti
+    has_apk_pref = any(c["is_apk_pref"] == 1 for c in candidates)
+    pool = [c for c in candidates if c["is_apk_pref"] == 1] if has_apk_pref else candidates
+    pool.sort(key=lambda c: (c["semver"], c["published_at"]), reverse=True)
+    return pool[0]
+
+
+def _start_gguf_download(model_entry: dict[str, Any]) -> dict[str, Any]:
+    with _model_dl_lock:
+        if _model_dl_state.get("status") == "downloading":
+            return {"ok": False, "error": "Download già in corso."}
+        dst_dir = _local_models_dir()
+        approx = int(model_entry.get("approx_bytes") or 0)
+        try:
+            free_b = shutil.disk_usage(str(dst_dir)).free
+            if approx > 0 and free_b < int(approx * 1.1):
+                return {"ok": False, "error": f"Spazio insufficiente ({free_b / (1024**3):.2f} GB liberi)."}
+        except Exception:
+            pass
+        _model_dl_cancel.clear()
+        _model_dl_state.update({
+            "status": "downloading",
+            "model_id": model_entry["id"],
+            "filename": model_entry["filename"],
+            "downloaded_bytes": 0,
+            "total_bytes": approx,
+            "progress_pct": 0.0,
+            "speed_mb_s": 0.0,
+            "error": "",
+        })
+
+    def _worker() -> None:
+        dst = _local_models_dir() / model_entry["filename"]
+        part = dst.with_suffix(dst.suffix + ".part")
+        t0 = time.monotonic()
+        done = 0
+        try:
+            req = urllib.request.Request(model_entry["url"], headers={"User-Agent": "AppHub-ModelDownloader/1.0"})
+            with urllib.request.urlopen(req, timeout=30.0) as resp:
+                cl = resp.headers.get("Content-Length")
+                total = int(cl) if (cl and str(cl).isdigit()) else int(model_entry.get("approx_bytes") or 0)
+                with _model_dl_lock:
+                    _model_dl_state["total_bytes"] = total
+                with part.open("wb") as pf:
+                    while True:
+                        if _model_dl_cancel.is_set():
+                            raise InterruptedError("cancelled")
+                        chunk = resp.read(262144)
+                        if not chunk:
+                            break
+                        pf.write(chunk)
+                        done += len(chunk)
+                        dt = max(0.1, time.monotonic() - t0)
+                        pct = round((done / total) * 100.0, 1) if total > 0 else 0.0
+                        with _model_dl_lock:
+                            _model_dl_state["downloaded_bytes"] = done
+                            _model_dl_state["progress_pct"] = min(99.9, pct)
+                            _model_dl_state["speed_mb_s"] = round((done / (1024 * 1024)) / dt, 2)
+            part.replace(dst)
+            with _model_dl_lock:
+                _model_dl_state.update({"status": "completed", "progress_pct": 100.0, "downloaded_bytes": done, "error": ""})
+        except InterruptedError:
+            try:
+                part.unlink(missing_ok=True)
+            except Exception:
+                pass
+            with _model_dl_lock:
+                _model_dl_state.update({"status": "cancelled", "error": "Download annullato."})
+        except Exception as exc:
+            try:
+                part.unlink(missing_ok=True)
+            except Exception:
+                pass
+            with _model_dl_lock:
+                _model_dl_state.update({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+
+    threading.Thread(target=_worker, name="apphub-gguf-dl", daemon=True).start()
+    return {"ok": True, "state": dict(_model_dl_state)}
+
+
 def _is_private_client(ip_str: str) -> bool:
     try:
         ip = ipaddress.ip_address(ip_str)
@@ -1567,6 +1751,26 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, ai_provider.resolve_ai_config(cfg, mc.DATA_DIR))
                 return
 
+            if path == "/api/v1/ai/models/catalog":
+                with _model_dl_lock:
+                    dl_snap = dict(_model_dl_state)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "catalog": _CURATED_GGUF_MODELS,
+                        "installed": _list_installed_gguf_models(),
+                        "download": dl_snap,
+                    },
+                )
+                return
+
+            if path == "/api/v1/ai/models/download/status":
+                with _model_dl_lock:
+                    dl_snap = dict(_model_dl_state)
+                self._send_json(HTTPStatus.OK, {"ok": True, **dl_snap})
+                return
+
             if path == "/api/v1/ai/profiles":
                 probe = (qs.get("probe") or ["0"])[0] == "1"
                 self._send_json(HTTPStatus.OK, ai_provider.resolve_ai_profiles(cfg, mc.DATA_DIR, probe_live=probe))
@@ -1609,22 +1813,11 @@ def make_handler(state: AppState):
                 asset_name = "AppHub.apk"
 
                 if not asset_id:
-                    rel_hdrs = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub-Updater"}
-                    if tok:
-                        rel_hdrs["Authorization"] = f"Bearer {tok}"
                     try:
-                        r_req = urllib.request.Request(f"https://api.github.com/repos/{slug}/releases?per_page=20", headers=rel_hdrs)
-                        with urllib.request.urlopen(r_req, timeout=8.0) as r_resp:
-                            rels = json.loads(r_resp.read().decode("utf-8", errors="replace"))
-                        if isinstance(rels, list):
-                            for rel in rels:
-                                if not isinstance(rel, dict) or rel.get("draft"):
-                                    continue
-                                apk_asset = next((a for a in (rel.get("assets") or []) if str(a.get("name") or "").lower().endswith(".apk")), None)
-                                if apk_asset and apk_asset.get("id"):
-                                    asset_id = str(apk_asset["id"])
-                                    asset_name = str(apk_asset.get("name") or asset_name)
-                                    break
+                        picked = _pick_latest_github_apk_release(slug, tok)
+                        if picked:
+                            asset_id = picked["asset_id"]
+                            asset_name = picked["asset_name"]
                     except urllib.error.HTTPError as exc:
                         status_out = HTTPStatus.UNAUTHORIZED if exc.code == 401 else (HTTPStatus.NOT_FOUND if exc.code == 404 else HTTPStatus.BAD_GATEWAY)
                         msg_err = "Token GitHub mancante o non valido." if exc.code in (401, 403) else f"Errore GitHub Releases: HTTP {exc.code}."
@@ -1697,8 +1890,19 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/apk/latest":
+                # Controlla sempre anche l'ultima release APK su GitHub (priorità apk-v*, mai downgrade alla .20)
+                u_cfg = version_manager.get_updates_config(mc.BASE_DIR, mc.DATA_DIR)
+                slug = u_cfg["repo_slug"] or "TheDestinyHand/AppHub"
+                tok = version_manager.get_github_token(mc.DATA_DIR)
+                gh_picked: dict[str, Any] | None = None
+                try:
+                    gh_picked = _pick_latest_github_apk_release(slug, tok)
+                except Exception:
+                    gh_picked = None
+
                 # 1) APK locale (PC)
                 local_apk = mc.BASE_DIR / "android_wrapper" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+                local_info: dict[str, Any] | None = None
                 if local_apk.is_file():
                     cur_v = version_manager.read_current_version(mc.BASE_DIR, mc.DATA_DIR)
                     apk_vc = 0
@@ -1715,19 +1919,47 @@ def make_handler(state: AppState):
                                 apk_vn = m_vn.group(1).strip()
                         except Exception:
                             pass
-                    self._send_json(
-                        HTTPStatus.OK,
-                        {
-                            "ok": True,
-                            "available": True,
-                            "source": "local_apk",
-                            "version_code": apk_vc,
-                            "version_name": apk_vn,
-                            "download_url": "/api/v1/apk/download",
-                            "size_bytes": local_apk.stat().st_size,
-                            "notes": "APK locale pronta in android_wrapper/app/build/outputs/apk/debug/app-debug.apk.",
-                        },
-                    )
+                    local_info = {
+                        "ok": True,
+                        "available": True,
+                        "source": "local_apk",
+                        "version_code": apk_vc,
+                        "version_name": apk_vn,
+                        "apk_version_code": apk_vc,
+                        "apk_version_name": apk_vn,
+                        "download_url": "/api/v1/apk/download",
+                        "size_bytes": local_apk.stat().st_size,
+                        "notes": "APK locale pronta in android_wrapper/app/build/outputs/apk/debug/app-debug.apk.",
+                    }
+
+                # Se esiste una release GitHub con APK più recente di quella locale, preferiscila sempre
+                if gh_picked:
+                    gh_resp = {
+                        "ok": True,
+                        "available": True,
+                        "source": "github_release",
+                        "version_code": 0,
+                        "version_name": gh_picked["version_name"],
+                        "apk_version_code": 0,
+                        "apk_version_name": gh_picked["version_name"],
+                        "tag": gh_picked["tag"],
+                        "asset_id": gh_picked["asset_id"],
+                        "asset_name": gh_picked["asset_name"],
+                        "download_url": f"/api/v1/apk/download?source=github&asset_id={gh_picked['asset_id']}",
+                        "remote_url": gh_picked["remote_url"],
+                        "size_bytes": gh_picked["size_bytes"],
+                        "notes": gh_picked["notes"],
+                    }
+                    if (
+                        local_info is None
+                        or gh_picked.get("is_apk_pref") == 1
+                        or version_manager.compare_semver(gh_picked["version_name"], local_info["apk_version_name"]) >= 0
+                    ):
+                        self._send_json(HTTPStatus.OK, gh_resp)
+                        return
+
+                if local_info is not None:
+                    self._send_json(HTTPStatus.OK, local_info)
                     return
 
                 # 2) Fallback PC Sync (Android -> PC)
@@ -1747,51 +1979,14 @@ def make_handler(state: AppState):
                                     if dl.startswith("/"):
                                         s_data["download_url"] = f"{sync_u}{dl}"
                                     s_data["source"] = "pc_sync"
+                                    s_data.setdefault("apk_version_code", s_data.get("version_code", 0))
+                                    s_data.setdefault("apk_version_name", s_data.get("version_name", ""))
                                     self._send_json(HTTPStatus.OK, s_data)
                                     return
                     except Exception:
                         pass
 
-                # 3) Fallback GitHub Releases (con token locale, espone sempre il proxy interno /api/v1/apk/download)
-                u_cfg = version_manager.get_updates_config(mc.BASE_DIR, mc.DATA_DIR)
-                slug = u_cfg["repo_slug"] or "TheDestinyHand/AppHub"
-                headers = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub-Updater"}
-                tok = version_manager.get_github_token(mc.DATA_DIR)
-                if tok:
-                    headers["Authorization"] = f"Bearer {tok}"
-                try:
-                    req = urllib.request.Request(f"https://api.github.com/repos/{slug}/releases?per_page=20", headers=headers)
-                    with urllib.request.urlopen(req, timeout=6.0) as resp:
-                        rels = json.loads(resp.read().decode("utf-8", errors="replace"))
-                    if isinstance(rels, list):
-                        for rel in rels:
-                            if not isinstance(rel, dict) or rel.get("draft"):
-                                continue
-                            apk_asset = next((a for a in (rel.get("assets") or []) if str(a.get("name") or "").lower().endswith(".apk")), None)
-                            if apk_asset and apk_asset.get("id"):
-                                aid = str(apk_asset["id"])
-                                aname = str(apk_asset.get("name") or "AppHub.apk")
-                                self._send_json(
-                                    HTTPStatus.OK,
-                                    {
-                                        "ok": True,
-                                        "available": True,
-                                        "source": "github_release",
-                                        "version_code": 0,
-                                        "version_name": str(rel.get("tag_name") or "").lstrip("v"),
-                                        "asset_id": aid,
-                                        "asset_name": aname,
-                                        "download_url": f"/api/v1/apk/download?source=github&asset_id={aid}",
-                                        "remote_url": str(apk_asset.get("browser_download_url") or ""),
-                                        "size_bytes": int(apk_asset.get("size") or 0),
-                                        "notes": str(rel.get("body") or "")[:400],
-                                    },
-                                )
-                                return
-                except Exception:
-                    pass
-
-                # 4) Mai HTTP 404: risposta 200 OK pulita
+                # 3) Mai HTTP 404: risposta 200 OK pulita
                 self._send_json(
                     HTTPStatus.OK,
                     {
@@ -1800,6 +1995,8 @@ def make_handler(state: AppState):
                         "source": "none",
                         "download_url": "",
                         "version_name": "",
+                        "apk_version_code": 0,
+                        "apk_version_name": "",
                         "message": "Nessun rilascio APK disponibile. Le modifiche web/Python si aggiornano da Versioni & Aggiornamenti.",
                     },
                 )
@@ -4426,6 +4623,35 @@ def make_handler(state: AppState):
                 res = ai_provider.auto_configure_ai(state.config_path, mc.DATA_DIR)
                 state.reload_cfg()
                 self._send_json(HTTPStatus.OK, res)
+                return
+
+            if path == "/api/v1/ai/models/download":
+                mid = str((body if isinstance(body, dict) else {}).get("model_id") or "").strip()
+                entry = next((m for m in _CURATED_GGUF_MODELS if m["id"] == mid), None)
+                if not entry:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Modello non valido."})
+                    return
+                res = _start_gguf_download(entry)
+                self._send_json(HTTPStatus.ACCEPTED if res.get("ok") else HTTPStatus.CONFLICT, res)
+                return
+
+            if path == "/api/v1/ai/models/download/cancel":
+                _model_dl_cancel.set()
+                self._send_json(HTTPStatus.OK, {"ok": True})
+                return
+
+            if path == "/api/v1/ai/models/delete":
+                fname = str((body if isinstance(body, dict) else {}).get("filename") or "").strip()
+                safe = Path(fname).name
+                if not safe or not safe.lower().endswith(".gguf"):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Nome file .gguf non valido."})
+                    return
+                target = _local_models_dir() / safe
+                if not target.is_file():
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "File modello non trovato."})
+                    return
+                target.unlink()
+                self._send_json(HTTPStatus.OK, {"ok": True, "deleted": safe})
                 return
 
             if path == "/api/v1/decision/test":

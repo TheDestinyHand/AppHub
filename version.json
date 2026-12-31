@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.22",
+  "version": "1.14.0-beta.23",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-31",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Proxy autenticato in streaming per download asset APK da GitHub Release privata su /api/v1/apk/download.",
+  "notes_summary": "Doppio versioning Codice/APK con anti-downgrade, scansione SAF .gguf e download modelli LLM in-app.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.22",
+    "version": "1.14.0-beta.23",
     "branch": "beta",
-    "notes": "Proxy autenticato in streaming per download asset APK da GitHub Release privata su /api/v1/apk/download."
+    "notes": "Doppio versioning Codice/APK con anti-downgrade, scansione SAF .gguf e download modelli LLM in-app."
   }
 }

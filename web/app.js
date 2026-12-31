@@ -1143,8 +1143,25 @@
               <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="aiTmEnabled" /> Attivo</label>
             </div>
             <div id="aiNativeGgufWrap" style="display:none;margin-bottom:8px;">
-              <button type="button" id="aiImportGgufBtn" class="btn sm" style="width:100%;">Importa file .gguf</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                <button type="button" id="aiImportGgufBtn" class="btn sm" style="flex:1;">Importa file .gguf</button>
+                <button type="button" id="aiChooseModelsDirBtn" class="btn sm ghost" style="flex:1;">Collega cartella</button>
+              </div>
               <div id="aiNativeGgufList" class="muted" style="font-size:11px;margin-top:4px;"></div>
+            </div>
+            <div id="aiModelDlWrap" style="border-top:1px solid var(--line);margin:8px 0;padding-top:8px;">
+              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Scarica modello nell'app</div>
+              <div id="aiModelCatalogList" style="display:grid;gap:6px;"></div>
+              <div id="aiModelDlProgress" class="hidden" style="margin-top:6px;">
+                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
+                  <span id="aiModelDlLabel">Download…</span>
+                  <span id="aiModelDlPct" style="font-variant-numeric:tabular-nums;">0%</span>
+                </div>
+                <div style="height:6px;border-radius:999px;background:var(--line);overflow:hidden;">
+                  <div id="aiModelDlBar" style="height:100%;width:0%;background:var(--accent);"></div>
+                </div>
+                <button type="button" id="aiModelDlCancelBtn" class="btn sm ghost" style="margin-top:4px;">Annulla</button>
+              </div>
             </div>
             <select id="aiTmProvider" style="width:100%;margin-bottom:6px;">
               <option value="llama_cpp">llama.cpp</option>
@@ -1256,8 +1273,8 @@
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Versione &amp; Aggiornamenti</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.1 · Beta</div>
-            <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Schema DB —</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.23 · Beta</div>
+            <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <select id="gsVerChannel" style="width:auto;min-width:105px;">
@@ -1289,7 +1306,8 @@
           </div>
         </div>
         <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px;">
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Aggiornamento APK Android</div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Guscio APK Android</div>
+          <div id="gsApkInstalledInfo" class="muted" style="font-size:12px;margin-bottom:6px;">APK installato: —</div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <button type="button" id="gsCheckApkBtn" class="btn sm primary">Controlla aggiornamento APK</button>
             <span id="gsApkOut" class="muted" style="font-size:12px;"></span>
@@ -1565,6 +1583,11 @@
       try { await api("/api/v1/auth/logout", { method: "POST", body: "{}" }); } catch (_) {}
       location.reload();
     };
+    if ($("gsApkInstalledInfo")) {
+      const apkVn = (window.AppHubHost && typeof window.AppHubHost.getApkVersionName === "function") ? window.AppHubHost.getApkVersionName() : "";
+      const apkVc = (window.AppHubHost && typeof window.AppHubHost.getApkVersionCode === "function") ? window.AppHubHost.getApkVersionCode() : 0;
+      $("gsApkInstalledInfo").textContent = apkVn ? `APK installato: v${apkVn} (build ${apkVc})` : "APK installato: Web / PC";
+    }
     if ($("gsCheckApkBtn")) {
       $("gsCheckApkBtn").onclick = async () => {
         const btn = $("gsCheckApkBtn");
@@ -1999,12 +2022,98 @@
         if ($("aiImportGgufBtn")) {
           $("aiImportGgufBtn").onclick = () => window.AppHubHost.importGgufModel();
         }
+        if ($("aiChooseModelsDirBtn") && typeof window.AppHubHost.chooseModelsFolder === "function") {
+          $("aiChooseModelsDirBtn").onclick = () => window.AppHubHost.chooseModelsFolder();
+        }
         try {
           if (typeof window.AppHubHost.listLocalGgufModels === "function" && $("aiNativeGgufList")) {
             const arr = JSON.parse(window.AppHubHost.listLocalGgufModels() || "[]");
-            $("aiNativeGgufList").textContent = arr.length ? `Modelli: ${arr.map((m) => m.name).join(", ")}` : "Nessun file .gguf importato in APK.";
+            $("aiNativeGgufList").textContent = arr.length ? `Rilevati (${arr.length}): ${arr.map((m) => m.name).join(", ")}` : "Nessun file .gguf rilevato.";
           }
         } catch (_) {}
+      }
+      if ($("aiModelCatalogList")) {
+        let _dlTimer = null;
+        const _pollModelDl = async () => {
+          try {
+            const st = await api(`/api/v1/ai/models/download/status?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
+            const wrap = $("aiModelDlProgress");
+            if (!wrap) return;
+            if (st.status === "downloading") {
+              wrap.classList.remove("hidden");
+              if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = `${st.filename} · ${st.speed_mb_s || 0} MB/s`;
+              if ($("aiModelDlPct")) $("aiModelDlPct").textContent = `${st.progress_pct || 0}%`;
+              if ($("aiModelDlBar")) $("aiModelDlBar").style.width = `${st.progress_pct || 0}%`;
+              _dlTimer = setTimeout(_pollModelDl, 1200);
+            } else if (st.status === "completed") {
+              wrap.classList.remove("hidden");
+              if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = `Pronto: ${st.filename}`;
+              if ($("aiModelDlPct")) $("aiModelDlPct").textContent = "100%";
+              if ($("aiModelDlBar")) $("aiModelDlBar").style.width = "100%";
+              if ($("aiTmModel")) $("aiTmModel").value = st.filename;
+              if ($("aiTmEnabled")) $("aiTmEnabled").checked = true;
+              toast(`Modello ${st.filename} scaricato e selezionato.`);
+              _loadModelCatalog();
+            } else if (st.status === "error" || st.status === "cancelled") {
+              wrap.classList.remove("hidden");
+              if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = st.error || st.status;
+              if ($("aiModelDlPct")) $("aiModelDlPct").textContent = "—";
+            } else {
+              wrap.classList.add("hidden");
+            }
+          } catch (_) {}
+        };
+        const _loadModelCatalog = async () => {
+          try {
+            const cat = await api(`/api/v1/ai/models/catalog?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
+            const instSet = new Set((cat.installed || []).map((x) => x.name.toLowerCase()));
+            $("aiModelCatalogList").innerHTML = (cat.catalog || []).map((m) => {
+              const installed = instSet.has(String(m.filename || "").toLowerCase());
+              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:11.5px;">
+                <div><strong>${esc(m.name)}</strong><div class="muted" style="font-size:10.5px;">~${m.size_gb} GB · ${esc(m.ram_hint)}</div></div>
+                ${installed
+                  ? `<div style="display:flex;gap:4px;"><button type="button" class="btn sm ghost" data-use-gguf="${esc(m.filename)}">Usa</button><button type="button" class="btn sm danger" data-del-gguf="${esc(m.filename)}">Elimina</button></div>`
+                  : `<button type="button" class="btn sm primary" data-dl-gguf="${esc(m.id)}">Scarica</button>`}
+              </div>`;
+            }).join("");
+            $("aiModelCatalogList").querySelectorAll("[data-dl-gguf]").forEach((b) => {
+              b.onclick = async () => {
+                b.disabled = true;
+                try {
+                  const r = await api("/api/v1/ai/models/download", { method: "POST", body: JSON.stringify({ model_id: b.dataset.dlGguf }), noCircuitBreak: true });
+                  if (!r.ok) { toast(r.error || "Errore avvio download"); b.disabled = false; return; }
+                  _pollModelDl();
+                } catch (err) { toast(`Errore: ${err.message || err}`); b.disabled = false; }
+              };
+            });
+            $("aiModelCatalogList").querySelectorAll("[data-use-gguf]").forEach((b) => {
+              b.onclick = () => {
+                if ($("aiTmModel")) $("aiTmModel").value = b.dataset.useGguf;
+                if ($("aiTmEnabled")) $("aiTmEnabled").checked = true;
+                toast(`Selezionato ${b.dataset.useGguf}`);
+              };
+            });
+            $("aiModelCatalogList").querySelectorAll("[data-del-gguf]").forEach((b) => {
+              b.onclick = async () => {
+                if (!confirm(`Eliminare ${b.dataset.delGguf}?`)) return;
+                try {
+                  await api("/api/v1/ai/models/delete", { method: "POST", body: JSON.stringify({ filename: b.dataset.delGguf }), noCircuitBreak: true });
+                  toast("Modello eliminato.");
+                  _loadModelCatalog();
+                } catch (err) { toast(`Errore: ${err.message || err}`); }
+              };
+            });
+            if (cat.download && cat.download.status === "downloading") _pollModelDl();
+          } catch (_) {}
+        };
+        if ($("aiModelDlCancelBtn")) {
+          $("aiModelDlCancelBtn").onclick = async () => {
+            if (_dlTimer) clearTimeout(_dlTimer);
+            await api("/api/v1/ai/models/download/cancel", { method: "POST", body: "{}", noCircuitBreak: true }).catch(() => {});
+            _pollModelDl();
+          };
+        }
+        _loadModelCatalog();
       }
       if ($("aiAutoCfgBtn")) {
         const _fillAiCardFromCfg = (cfgObj) => {

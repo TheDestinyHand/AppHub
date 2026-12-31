@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.22",
+  "version": "1.14.0-beta.23",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.23",
+      "title": "Doppio Versioning Codice/APK, SAF .gguf & Download LLM in-app",
+      "summary": "Cicli di rilascio separati tra codice AppHub e guscio APK Android (anti-downgrade), auto-rilevamento .gguf con cartella SAF e download diretto modelli Qwen2.5 in-app.",
+      "highlights": [
+        {
+          "label": "Doppio versioning Codice vs APK",
+          "detail": "/api/v1/apk/latest seleziona sempre la release APK più recente (priorità apk-v*).",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Download modelli LLM in-app",
+          "detail": "Catalogo curato Qwen2.5 1.5B/3B con progresso live, annullamento ed eliminazione.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.22",
       "title": "Proxy autenticato download APK da GitHub Release privata",

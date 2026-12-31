@@ -1,7 +1,19 @@
 {
-  "version": "1.14.0-beta.29",
+  "version": "1.14.0-beta.30",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.30",
+      "title": "Sincronizzazione token GitHub Android ↔ Python",
+      "summary": "Il token salvato in EncryptedSharedPreferences (SettingsActivity) viene sincronizzato automaticamente in filesDir/data/plugins/github_update_token.txt all'avvio e al salvataggio.",
+      "highlights": [
+        {
+          "label": "Singola configurazione token",
+          "detail": "Basta inserirlo una sola volta: disponibile sia per il wrapper Android sia per Versioni & Aggiornamenti.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.29",
       "title": "Download modelli .gguf persistente & ripristino barra UI",

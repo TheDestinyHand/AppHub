@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.29",
+  "version": "1.14.0-beta.30",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-31",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Download modelli .gguf persistente (already_running, percent/dest_path, status done), barra MB/velocità e nota persistenza cartella.",
+  "notes_summary": "Sincronizzazione sicura token GitHub tra EncryptedSharedPreferences (Android) e data/plugins/github_update_token.txt (Python).",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.29",
+    "version": "1.14.0-beta.30",
     "branch": "beta",
-    "notes": "Download modelli .gguf persistente (already_running, percent/dest_path, status done), barra MB/velocità e nota persistenza cartella."
+    "notes": "Sincronizzazione sicura token GitHub tra EncryptedSharedPreferences (Android) e data/plugins/github_update_token.txt (Python)."
   }
 }

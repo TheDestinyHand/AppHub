@@ -1,9 +1,9 @@
 {
-  "version": "1.14.0-beta.18",
-  "updated_at": "2026-12-30",
+  "version": "1.14.0-beta.19",
+  "updated_at": "2026-12-31",
   "releases": [
     {
-      "version": "1.14.0-beta.18",
+      "version": "1.14.0-beta.19",
       "title": "Consolidamento: Proxy Sync PC, APK Bootstrap & Auto-discovery LAN",
       "summary": "Test connessione server-side (/api/v1/sync/test), build APK Bootstrap opzionale, factory-reset che preserva connessioni, responder UDP LAN (8766) e Configura AI in automatico.",
       "highlights": [

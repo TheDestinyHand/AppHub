@@ -1,8 +1,8 @@
 {
-  "version": "1.14.0-beta.18",
+  "version": "1.14.0-beta.19",
   "channel": "beta",
   "schema_version": 2.8,
-  "build_date": "2026-12-30",
+  "build_date": "2026-12-31",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
   "notes_summary": "Consolidamento: proxy Sync PC (/api/v1/sync/test), APK Bootstrap opzionale, factory-reset preserve_connections, UDP discovery LAN e auto-configure AI.",
@@ -12,8 +12,8 @@
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.18",
+    "version": "1.14.0-beta.19",
     "branch": "beta",
-    "notes": "Proxy server-side POST /api/v1/sync/test per evitare errori CORS / Failed to fetch in Sincronizzazione PC."
+    "notes": "Consolidamento: proxy Sync PC (/api/v1/sync/test), APK Bootstrap opzionale, factory-reset preserve_connections, UDP discovery LAN e auto-configure AI."
   }
 }

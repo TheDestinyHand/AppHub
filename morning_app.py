@@ -1577,18 +1577,123 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/apk/download":
+                src_q = (qs.get("source") or [""])[0].strip().lower()
+                asset_id_q = (qs.get("asset_id") or [""])[0].strip()
                 local_apk = mc.BASE_DIR / "android_wrapper" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
-                if not local_apk.is_file():
-                    self._send_json(HTTPStatus.OK, {"ok": False, "available": False, "reason": "APK locale non ancora compilata."})
+                use_github = src_q == "github" or bool(asset_id_q) or (src_q != "local" and not local_apk.is_file())
+
+                if not use_github:
+                    if not local_apk.is_file():
+                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "available": False, "error": "APK locale non ancora compilata."})
+                        return
+                    apk_size = local_apk.stat().st_size
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "application/vnd.android.package-archive")
+                    self.send_header("Content-Disposition", 'attachment; filename="AppHub-debug.apk"')
+                    self.send_header("Content-Length", str(apk_size))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    with local_apk.open("rb") as af:
+                        while True:
+                            chunk = af.read(65536)
+                            if not chunk:
+                                break
+                            self.wfile.write(chunk)
                     return
-                apk_bytes = local_apk.read_bytes()
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", "application/vnd.android.package-archive")
-                self.send_header("Content-Disposition", 'attachment; filename="AppHub-debug.apk"')
-                self.send_header("Content-Length", str(len(apk_bytes)))
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                self.wfile.write(apk_bytes)
+
+                # Proxy autenticato da GitHub Release privata
+                u_cfg = version_manager.get_updates_config(mc.BASE_DIR, mc.DATA_DIR)
+                slug = u_cfg["repo_slug"] or "TheDestinyHand/AppHub"
+                tok = version_manager.get_github_token(mc.DATA_DIR)
+                asset_id = asset_id_q
+                asset_name = "AppHub.apk"
+
+                if not asset_id:
+                    rel_hdrs = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub-Updater"}
+                    if tok:
+                        rel_hdrs["Authorization"] = f"Bearer {tok}"
+                    try:
+                        r_req = urllib.request.Request(f"https://api.github.com/repos/{slug}/releases?per_page=20", headers=rel_hdrs)
+                        with urllib.request.urlopen(r_req, timeout=8.0) as r_resp:
+                            rels = json.loads(r_resp.read().decode("utf-8", errors="replace"))
+                        if isinstance(rels, list):
+                            for rel in rels:
+                                if not isinstance(rel, dict) or rel.get("draft"):
+                                    continue
+                                apk_asset = next((a for a in (rel.get("assets") or []) if str(a.get("name") or "").lower().endswith(".apk")), None)
+                                if apk_asset and apk_asset.get("id"):
+                                    asset_id = str(apk_asset["id"])
+                                    asset_name = str(apk_asset.get("name") or asset_name)
+                                    break
+                    except urllib.error.HTTPError as exc:
+                        status_out = HTTPStatus.UNAUTHORIZED if exc.code == 401 else (HTTPStatus.NOT_FOUND if exc.code == 404 else HTTPStatus.BAD_GATEWAY)
+                        msg_err = "Token GitHub mancante o non valido." if exc.code in (401, 403) else f"Errore GitHub Releases: HTTP {exc.code}."
+                        self._send_json(status_out, {"ok": False, "error": msg_err})
+                        return
+                    except Exception as exc:
+                        self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": f"Errore rete GitHub Releases: {type(exc).__name__}"})
+                        return
+
+                if not asset_id or not asset_id.isdigit():
+                    self._send_json(
+                        HTTPStatus.NOT_FOUND,
+                        {"ok": False, "error": "Nessun asset APK trovato su GitHub Releases." if tok else "Token GitHub mancante o nessun asset APK pubblico trovato."},
+                    )
+                    return
+
+                asset_api_url = f"https://api.github.com/repos/{slug}/releases/assets/{asset_id}"
+                a_hdrs = {
+                    "Accept": "application/octet-stream",
+                    "User-Agent": "AppHub-Updater",
+                }
+                if tok:
+                    a_hdrs["Authorization"] = f"Bearer {tok}"
+
+                class _NoRedirect(urllib.request.HTTPRedirectHandler):
+                    def redirect_request(self, req, fp, code, msg, headers, newurl):
+                        return None
+
+                safe_name = re.sub(r'[^A-Za-z0-9._-]', "_", asset_name) or "AppHub.apk"
+                opener = urllib.request.build_opener(_NoRedirect())
+                try:
+                    a_req = urllib.request.Request(asset_api_url, headers=a_hdrs)
+                    try:
+                        dl_resp = opener.open(a_req, timeout=15.0)
+                    except urllib.error.HTTPError as redir_exc:
+                        if redir_exc.code in (301, 302, 303, 307, 308) and redir_exc.headers.get("Location"):
+                            signed_url = redir_exc.headers["Location"]
+                            redir_exc.close()
+                            # Segue il redirect sull'host firmato esterno SENZA inviare Authorization
+                            s_req = urllib.request.Request(signed_url, headers={"User-Agent": "AppHub-Updater"})
+                            dl_resp = urllib.request.urlopen(s_req, timeout=30.0)
+                        else:
+                            status_out = HTTPStatus.UNAUTHORIZED if redir_exc.code in (401, 403) else (HTTPStatus.NOT_FOUND if redir_exc.code == 404 else HTTPStatus.BAD_GATEWAY)
+                            self._send_json(status_out, {"ok": False, "error": f"Download asset GitHub fallito (HTTP {redir_exc.code})."})
+                            return
+
+                    with dl_resp:
+                        cl = dl_resp.headers.get("Content-Length")
+                        self.send_response(HTTPStatus.OK)
+                        self.send_header("Content-Type", "application/vnd.android.package-archive")
+                        self.send_header("Content-Disposition", f'attachment; filename="{safe_name}"')
+                        if cl and str(cl).isdigit():
+                            self.send_header("Content-Length", str(cl))
+                        self.send_header("Cache-Control", "no-store")
+                        self.end_headers()
+                        while True:
+                            chunk = dl_resp.read(65536)
+                            if not chunk:
+                                break
+                            self.wfile.write(chunk)
+                except BrokenPipeError:
+                    return
+                except ConnectionResetError:
+                    return
+                except Exception as exc:
+                    try:
+                        self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": f"Errore streaming APK da GitHub: {type(exc).__name__}"})
+                    except Exception:
+                        pass
                 return
 
             if path == "/api/v1/apk/latest":
@@ -1647,10 +1752,10 @@ def make_handler(state: AppState):
                     except Exception:
                         pass
 
-                # 3) Fallback GitHub Releases (con token locale, cerca prima release/pre-release con .apk)
+                # 3) Fallback GitHub Releases (con token locale, espone sempre il proxy interno /api/v1/apk/download)
                 u_cfg = version_manager.get_updates_config(mc.BASE_DIR, mc.DATA_DIR)
                 slug = u_cfg["repo_slug"] or "TheDestinyHand/AppHub"
-                headers = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub/1.0"}
+                headers = {"Accept": "application/vnd.github+json", "User-Agent": "AppHub-Updater"}
                 tok = version_manager.get_github_token(mc.DATA_DIR)
                 if tok:
                     headers["Authorization"] = f"Bearer {tok}"
@@ -1663,7 +1768,9 @@ def make_handler(state: AppState):
                             if not isinstance(rel, dict) or rel.get("draft"):
                                 continue
                             apk_asset = next((a for a in (rel.get("assets") or []) if str(a.get("name") or "").lower().endswith(".apk")), None)
-                            if apk_asset and apk_asset.get("browser_download_url"):
+                            if apk_asset and apk_asset.get("id"):
+                                aid = str(apk_asset["id"])
+                                aname = str(apk_asset.get("name") or "AppHub.apk")
                                 self._send_json(
                                     HTTPStatus.OK,
                                     {
@@ -1672,7 +1779,10 @@ def make_handler(state: AppState):
                                         "source": "github_release",
                                         "version_code": 0,
                                         "version_name": str(rel.get("tag_name") or "").lstrip("v"),
-                                        "download_url": str(apk_asset.get("browser_download_url")),
+                                        "asset_id": aid,
+                                        "asset_name": aname,
+                                        "download_url": f"/api/v1/apk/download?source=github&asset_id={aid}",
+                                        "remote_url": str(apk_asset.get("browser_download_url") or ""),
                                         "size_bytes": int(apk_asset.get("size") or 0),
                                         "notes": str(rel.get("body") or "")[:400],
                                     },

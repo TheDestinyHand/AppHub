@@ -1576,8 +1576,11 @@
         try {
           const r = await api(`/api/v1/apk/latest?_t=${Date.now()}`, { cache: "no-store" });
           if (r.ok && r.download_url) {
+            const safeDl = /^https:\/\/github\.com\/.*\/releases\/download\//i.test(String(r.download_url))
+              ? `/api/v1/apk/download?source=github${r.asset_id ? `&asset_id=${encodeURIComponent(r.asset_id)}` : ""}`
+              : String(r.download_url);
             if (out) out.textContent = `Disponibile v${r.version_name || "nuova"}${r.notes ? ` · ${r.notes.slice(0, 80)}` : ""}`;
-            if (linkWrap) linkWrap.innerHTML = `<a class="btn sm ok" href="${esc(r.download_url)}" target="_blank" rel="noopener" style="text-decoration:none;">Scarica APK</a>`;
+            if (linkWrap) linkWrap.innerHTML = `<a class="btn sm ok" href="${esc(safeDl)}" target="_blank" rel="noopener" style="text-decoration:none;">Scarica APK</a>`;
           } else {
             if (out) out.textContent = r.available === false
               ? (r.message || r.reason || "Nessuna nuova APK pubblicata per questa versione. Le modifiche web sono già aggiornate.")

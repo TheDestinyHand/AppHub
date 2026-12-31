@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.21",
+  "version": "1.14.0-beta.22",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-31",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Auto-configure compila ai.pc_local con porta vuota su https://, aggiornamento immediato form e card AI del Telefono sempre trovabile.",
+  "notes_summary": "Proxy autenticato in streaming per download asset APK da GitHub Release privata su /api/v1/apk/download.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.21",
+    "version": "1.14.0-beta.22",
     "branch": "beta",
-    "notes": "Auto-configure compila ai.pc_local con porta vuota su https://, aggiornamento immediato form e card AI del Telefono sempre trovabile."
+    "notes": "Proxy autenticato in streaming per download asset APK da GitHub Release privata su /api/v1/apk/download."
   }
 }

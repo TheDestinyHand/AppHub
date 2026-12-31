@@ -1,7 +1,19 @@
 {
-  "version": "1.14.0-beta.21",
+  "version": "1.14.0-beta.22",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.22",
+      "title": "Proxy autenticato download APK da GitHub Release privata",
+      "summary": "GET /api/v1/apk/download effettua streaming autenticato dell'asset .apk da repository privato seguendo il redirect firmato senza esporre il token.",
+      "highlights": [
+        {
+          "label": "Stop 404 su Scarica APK",
+          "detail": "/api/v1/apk/latest espone il proxy locale /api/v1/apk/download?source=github.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.21",
       "title": "Auto-compilazione PC Locale & card AI del Telefono sempre trovabile",

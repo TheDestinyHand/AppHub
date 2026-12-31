@@ -1135,9 +1135,11 @@
             <button type="button" id="aiPcDetectBtn" class="btn sm primary" style="width:100%;">Rileva automaticamente</button>
             <div id="aiPcDetectMsg" class="muted" style="font-size:11px;margin-top:4px;"></div>
           </div>
-          <div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg-elevated);" id="aiCardTermux">
+          <details id="aiCardTermuxWrap" open style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg-elevated);">
+            <summary id="aiCardTermuxSummary" style="cursor:pointer;font-weight:700;font-size:13px;list-style:none;">AI del Telefono</summary>
+            <div id="aiCardTermux" style="margin-top:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <strong id="aiTmCardTitle">Modello locale mobile</strong>
+              <strong id="aiTmCardTitle">AI del Telefono</strong>
               <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="aiTmEnabled" /> Attivo</label>
             </div>
             <div id="aiNativeGgufWrap" style="display:none;margin-bottom:8px;">
@@ -1169,7 +1171,8 @@
               </div>
               <div id="gsMobAdvOut" class="muted" style="font-size:11px;margin-top:4px;"></div>
             </div>
-          </div>
+            </div>
+          </details>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
           <button id="gsAiSaveBtn" type="button" class="btn sm primary">Salva motore AI</button>
@@ -1977,7 +1980,16 @@
       const roleTxt = isAndroidTm ? (hasNativeLlama ? "Android (APK nativo)" : "Android (Mobile)") : "PC";
       $("gsAiEnv").textContent = `Ambiente: ${roleTxt} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
       if ($("aiTmCardTitle")) {
-        $("aiTmCardTitle").textContent = hasNativeLlama ? "Modello locale integrato (APK)" : "Modello locale mobile (opz. Termux)";
+        $("aiTmCardTitle").textContent = hasNativeLlama ? "AI del Telefono (APK nativo)" : "AI del Telefono";
+      }
+      if ($("aiCardTermuxWrap") && $("aiCardTermuxSummary")) {
+        if (isAndroidTm) {
+          $("aiCardTermuxWrap").open = true;
+          $("aiCardTermuxSummary").textContent = "AI del Telefono";
+        } else {
+          $("aiCardTermuxWrap").open = false;
+          $("aiCardTermuxSummary").textContent = "AI del Telefono (solo Android / Termux)";
+        }
       }
       if (hasNativeApkHost && $("aiNativeGgufWrap")) {
         $("aiNativeGgufWrap").style.display = "";
@@ -1991,10 +2003,38 @@
           }
         } catch (_) {}
       }
-      if ($("aiCardTermux") && !isAndroidTm) {
-        $("aiCardTermux").style.display = "none";
-      }
       if ($("aiAutoCfgBtn")) {
+        const _fillAiCardFromCfg = (cfgObj) => {
+          if (!cfgObj || typeof cfgObj !== "object") return;
+          const pc = cfgObj.pc_local || {};
+          const tm = cfgObj.android_phone || {};
+          const splitUrlPort = (rawUrl, rawPort) => {
+            const s = String(rawUrl || "").trim().replace(/\/+$/, "");
+            if (!s) return { host: "", port: String(rawPort || "").trim() };
+            if (/^https:\/\//i.test(s)) return { host: s, port: "" };
+            try {
+              const u = new URL(/^https?:\/\//i.test(s) ? s : `http://${s}`);
+              return { host: `${u.protocol}//${u.hostname}`, port: u.port || String(rawPort || "").trim() };
+            } catch (_) {
+              return { host: s, port: String(rawPort || "").trim() };
+            }
+          };
+          if ($("aiPcEnabled")) $("aiPcEnabled").checked = Boolean(pc.enabled);
+          if ($("aiPcProvider") && pc.provider) $("aiPcProvider").value = pc.provider;
+          const pcSp = splitUrlPort(pc.base_url, pc.port);
+          if ($("aiPcHost")) $("aiPcHost").value = pcSp.host;
+          if ($("aiPcPort")) $("aiPcPort").value = pcSp.port;
+          if ($("aiPcModel") && pc.model) $("aiPcModel").value = pc.model;
+          if ($("aiTmEnabled")) $("aiTmEnabled").checked = Boolean(tm.enabled);
+          if ($("aiTmProvider") && tm.provider) $("aiTmProvider").value = tm.provider;
+          const tmSp = splitUrlPort(tm.base_url, tm.port);
+          if ($("aiTmHost")) $("aiTmHost").value = tmSp.host;
+          if ($("aiTmPort")) $("aiTmPort").value = tmSp.port;
+          if ($("aiTmModel") && tm.model) $("aiTmModel").value = tm.model;
+          if ($("gsAiEnv")) {
+            $("gsAiEnv").textContent = `Ambiente: ${roleTxt} · Modalità: ${cfgObj.mode || aic.mode} · API key: ${cfgObj.has_api_key ? "presente" : "assente"}`;
+          }
+        };
         $("aiAutoCfgBtn").onclick = async () => {
           const btn = $("aiAutoCfgBtn");
           const msg = $("aiAutoCfgMsg");
@@ -2004,6 +2044,8 @@
           if (msg) msg.textContent = "Scansione in corso…";
           try {
             const res = await api("/api/v1/ai/auto-configure", { method: "POST", body: "{}", noCircuitBreak: true });
+            const nextCfg = (res && res.config) || await api(`/api/v1/ai/config?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).catch(() => null);
+            _fillAiCardFromCfg(nextCfg);
             if (msg) msg.textContent = (res && res.summary) || (res && res.ok ? "Configurato." : "Nessun motore trovato.");
             if (typeof _updateInstanceBadge === "function") _updateInstanceBadge();
           } catch (err) {

@@ -1171,7 +1171,7 @@ def _write_cfg_atomic(cfg_path: Path, cfg: dict[str, Any]) -> None:
     tmp.replace(cfg_path)
 
 
-def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
+def auto_configure_ai(cfg_path: Path, data_dir: Path, save: bool = True) -> dict[str, Any]:
     """
     Auto-configurazione AI differenziata per ruolo:
     - pc_host (Windows): non tocca mai android_phone (Termux). Verifica solo endpoint/eseguibili locali.
@@ -1256,7 +1256,8 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
             if found["model"]:
                 ai["model"] = found["model"]
             cfg["ai"] = ai
-            _write_cfg_atomic(cfg_path, cfg)
+            if save:
+                _write_cfg_atomic(cfg_path, cfg)
             model_lbl = found["model"] or (gguf_files[0] if gguf_files else found["provider"])
             return {
                 "ok": True,
@@ -1266,6 +1267,7 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
                 "android_phone_touched": False,
                 "gguf_count": len(gguf_files),
                 "executable_found": exe_found,
+                "config": resolve_ai_config(cfg, data_dir),
                 "summary": f"PC Locale agganciato ({found['provider']} su {found['base_url']} · {model_lbl})",
             }
 
@@ -1278,6 +1280,7 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
                 "android_phone_touched": False,
                 "gguf_count": len(gguf_files),
                 "executable_found": exe_found,
+                "config": resolve_ai_config(cfg, data_dir),
                 "summary": f"Trovati {len(gguf_files)} modelli .gguf in models_gguf/ (nessun server attivo ora).",
             }
 
@@ -1289,6 +1292,7 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
             "android_phone_touched": False,
             "gguf_count": 0,
             "executable_found": exe_found,
+            "config": resolve_ai_config(cfg, data_dir),
             "summary": "Nessun server AI locale trovato sul PC (Solo algoritmo disponibile).",
         }
 
@@ -1333,15 +1337,28 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
 
     parts: list[str] = []
     if pc_sync_found:
+        import urllib.parse as _up
+
+        pc_url = str(pc_sync_found["url"] or "").strip().rstrip("/")
+        if pc_url.lower().startswith("https://"):
+            pc_port = ""
+        else:
+            parsed_u = _up.urlsplit(pc_url)
+            pc_port = str(parsed_u.port) if parsed_u.port else str(pc_sync_found.get("port") or "")
         ps_cfg = dict(cfg.get("pc_sync") or {}) if isinstance(cfg.get("pc_sync"), dict) else {}
-        ps_cfg["base_url"] = pc_sync_found["url"]
+        ps_cfg["base_url"] = pc_url
         ps_cfg["enabled"] = True
         cfg["pc_sync"] = ps_cfg
         pc_local = dict(ai.get("pc_local") or {}) if isinstance(ai.get("pc_local"), dict) else {}
         pc_local["enabled"] = True
-        pc_local["base_url"] = pc_sync_found["url"]
+        pc_local["provider"] = str(pc_local.get("provider") or "llama_cpp")
+        pc_local["base_url"] = pc_url
+        pc_local["port"] = pc_port
         ai["pc_local"] = pc_local
-        parts.append(f"PC {'LAN' if pc_sync_found['source'] in ('udp_lan', 'lan_tcp_scan') else 'Sync'}: {pc_sync_found['url']}")
+        ai["base_url"] = pc_url
+        ai["port"] = pc_port
+        ai["provider"] = pc_local["provider"]
+        parts.append(f"PC {'LAN' if pc_sync_found['source'] in ('udp_lan', 'lan_tcp_scan') else 'Sync'}: {pc_url}")
 
     if termux_found:
         ap = dict(ai.get("android_phone") or {}) if isinstance(ai.get("android_phone"), dict) else {}
@@ -1363,7 +1380,8 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
         parts.append("Nessun PC o Termux rilevato — modalità Solo algoritmo (Zero-IA) attiva")
 
     cfg["ai"] = ai
-    _write_cfg_atomic(cfg_path, cfg)
+    if save:
+        _write_cfg_atomic(cfg_path, cfg)
 
     return {
         "ok": True,
@@ -1371,6 +1389,7 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
         "mode": ai["mode"],
         "pc_sync": pc_sync_found,
         "android_phone": termux_found,
+        "config": resolve_ai_config(cfg, data_dir),
         "summary": " · ".join(parts),
     }
 

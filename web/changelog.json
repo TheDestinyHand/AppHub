@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.20",
+  "version": "1.14.0-beta.21",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.21",
+      "title": "Auto-compilazione PC Locale & card AI del Telefono sempre trovabile",
+      "summary": "POST /api/v1/ai/auto-configure salva e restituisce config completo con pc_local (porta vuota su https://); la card AI del Telefono è sempre accessibile.",
+      "highlights": [
+        {
+          "label": "Aggiornamento immediato form AI",
+          "detail": "I campi PC Locale e AI del Telefono si compilano subito senza ricaricare la pagina.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Card AI del Telefono visibile",
+          "detail": "Sempre aperta su Android e richiudibile su PC.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.20",
       "title": "Tailscale-first, Scan TCP LAN /24 & scaffolding llama.cpp APK",

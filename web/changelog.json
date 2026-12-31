@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.24",
+  "version": "1.14.0-beta.25",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.25",
+      "title": "Fix Collega cartella SAF & pulizia UI download LLM",
+      "summary": "Feedback chiaro e callback onModelsFolderSelected per Collega cartella; rimossa la barra 100% e il pulsante Annulla al completamento del download del modello.",
+      "highlights": [
+        {
+          "label": "Collega cartella SAF",
+          "detail": "Try/catch con Toast e refresh immediato della lista .gguf rilevati.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "UI download pulita",
+          "detail": "Pulsante Annulla visibile solo durante il download attivo.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.24",
       "title": "Avvio pulito SQLite resiliente & download APK in-app",

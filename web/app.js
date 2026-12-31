@@ -2033,20 +2033,39 @@
           $("aiCardTermuxSummary").textContent = "AI del Telefono (solo Android / Termux)";
         }
       }
-      if (hasNativeApkHost && $("aiNativeGgufWrap")) {
-        $("aiNativeGgufWrap").style.display = "";
-        if ($("aiImportGgufBtn")) {
-          $("aiImportGgufBtn").onclick = () => window.AppHubHost.importGgufModel();
-        }
-        if ($("aiChooseModelsDirBtn") && typeof window.AppHubHost.chooseModelsFolder === "function") {
-          $("aiChooseModelsDirBtn").onclick = () => window.AppHubHost.chooseModelsFolder();
-        }
+      const _refreshNativeGgufList = () => {
         try {
-          if (typeof window.AppHubHost.listLocalGgufModels === "function" && $("aiNativeGgufList")) {
+          if (window.AppHubHost && typeof window.AppHubHost.listLocalGgufModels === "function" && $("aiNativeGgufList")) {
             const arr = JSON.parse(window.AppHubHost.listLocalGgufModels() || "[]");
             $("aiNativeGgufList").textContent = arr.length ? `Rilevati (${arr.length}): ${arr.map((m) => m.name).join(", ")}` : "Nessun file .gguf rilevato.";
           }
         } catch (_) {}
+      };
+      window.onModelsFolderSelected = (uri) => {
+        _refreshNativeGgufList();
+        toast(uri ? "Cartella modelli collegata." : "Nessuna cartella selezionata.");
+      };
+      if (hasNativeApkHost && $("aiNativeGgufWrap")) {
+        $("aiNativeGgufWrap").style.display = "";
+        if ($("aiImportGgufBtn")) {
+          $("aiImportGgufBtn").onclick = () => {
+            if (window.AppHubHost && typeof window.AppHubHost.importGgufModel === "function") {
+              window.AppHubHost.importGgufModel();
+            } else {
+              toast("Aggiorna l'APK per importare file .gguf dal telefono.");
+            }
+          };
+        }
+        if ($("aiChooseModelsDirBtn")) {
+          $("aiChooseModelsDirBtn").onclick = () => {
+            if (window.AppHubHost && typeof window.AppHubHost.chooseModelsFolder === "function") {
+              window.AppHubHost.chooseModelsFolder();
+            } else {
+              toast("Aggiorna l'APK per collegare una cartella modelli (SAF).");
+            }
+          };
+        }
+        _refreshNativeGgufList();
       }
       if ($("aiModelCatalogList")) {
         let _dlTimer = null;
@@ -2054,28 +2073,32 @@
           try {
             const st = await api(`/api/v1/ai/models/download/status?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
             const wrap = $("aiModelDlProgress");
+            const cancelBtn = $("aiModelDlCancelBtn");
             if (!wrap) return;
-            if (st.status === "downloading") {
+            const s = String(st.status || "").toLowerCase();
+            if (s === "downloading" || s === "running" || s === "queued") {
               wrap.classList.remove("hidden");
+              if (cancelBtn) cancelBtn.style.display = "";
               if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = `${st.filename} · ${st.speed_mb_s || 0} MB/s`;
               if ($("aiModelDlPct")) $("aiModelDlPct").textContent = `${st.progress_pct || 0}%`;
               if ($("aiModelDlBar")) $("aiModelDlBar").style.width = `${st.progress_pct || 0}%`;
               _dlTimer = setTimeout(_pollModelDl, 1200);
-            } else if (st.status === "completed") {
-              wrap.classList.remove("hidden");
-              if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = `Pronto: ${st.filename}`;
-              if ($("aiModelDlPct")) $("aiModelDlPct").textContent = "100%";
-              if ($("aiModelDlBar")) $("aiModelDlBar").style.width = "100%";
-              if ($("aiTmModel")) $("aiTmModel").value = st.filename;
-              if ($("aiTmEnabled")) $("aiTmEnabled").checked = true;
-              toast(`Modello ${st.filename} scaricato e selezionato.`);
+            } else if (s === "completed" || s === "done" || s === "ready" || Number(st.progress_pct) >= 100) {
+              wrap.classList.add("hidden");
+              if (cancelBtn) cancelBtn.style.display = "none";
+              if ($("aiTmModel") && st.filename) $("aiTmModel").value = st.filename;
+              if ($("aiTmEnabled") && st.filename) $("aiTmEnabled").checked = true;
+              if (st.filename) toast(`Modello ${st.filename} pronto e selezionato.`);
               _loadModelCatalog();
-            } else if (st.status === "error" || st.status === "cancelled") {
+              _refreshNativeGgufList();
+            } else if (s === "error" || s === "cancelled") {
               wrap.classList.remove("hidden");
+              if (cancelBtn) cancelBtn.style.display = "none";
               if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = st.error || st.status;
               if ($("aiModelDlPct")) $("aiModelDlPct").textContent = "—";
             } else {
               wrap.classList.add("hidden");
+              if (cancelBtn) cancelBtn.style.display = "none";
             }
           } catch (_) {}
         };

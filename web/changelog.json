@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.25",
+  "version": "1.14.0-beta.27",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.27",
+      "title": "Doppio versioning rigoroso Codice vs APK & download diretto",
+      "summary": "Versione APK letta solo da window.AppHubHost.getAppVersion() e release apk-v*; download APK aperto direttamente via Intent.ACTION_VIEW senza blocchi DownloadManager.",
+      "highlights": [
+        {
+          "label": "Separazione netta Codice/APK",
+          "detail": "Rimossa ogni ricaduta su version.json per apk_version_name.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Download APK diretto",
+          "detail": "Intent.ACTION_VIEW garantito in runOnUiThread con Toast in caso di errore.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.25",
       "title": "Fix Collega cartella SAF & pulizia UI download LLM",

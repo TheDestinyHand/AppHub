@@ -1904,9 +1904,8 @@ def make_handler(state: AppState):
                 local_apk = mc.BASE_DIR / "android_wrapper" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
                 local_info: dict[str, Any] | None = None
                 if local_apk.is_file():
-                    cur_v = version_manager.read_current_version(mc.BASE_DIR, mc.DATA_DIR)
                     apk_vc = 0
-                    apk_vn = str(cur_v["version"])
+                    apk_vn = ""
                     gradle_f = mc.BASE_DIR / "android_wrapper" / "app" / "build.gradle.kts"
                     if gradle_f.is_file():
                         try:

@@ -1273,7 +1273,7 @@
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Versione &amp; Aggiornamenti</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.23 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.27 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1584,9 +1584,11 @@
       location.reload();
     };
     if ($("gsApkInstalledInfo")) {
-      const apkVn = (window.AppHubHost && typeof window.AppHubHost.getApkVersionName === "function") ? window.AppHubHost.getApkVersionName() : "";
-      const apkVc = (window.AppHubHost && typeof window.AppHubHost.getApkVersionCode === "function") ? window.AppHubHost.getApkVersionCode() : 0;
-      $("gsApkInstalledInfo").textContent = apkVn ? `APK installato: v${apkVn} (build ${apkVc})` : "APK installato: Web / PC";
+      const hasNativeVer = window.AppHubHost && typeof window.AppHubHost.getAppVersion === "function";
+      const apkVn = hasNativeVer ? String(window.AppHubHost.getAppVersion() || "").trim() : "";
+      $("gsApkInstalledInfo").textContent = apkVn
+        ? `APK installato: v${apkVn}`
+        : "APK installato: sconosciuta (browser)";
     }
     if ($("gsCheckApkBtn")) {
       $("gsCheckApkBtn").onclick = async () => {
@@ -1604,7 +1606,7 @@
               : String(r.download_url);
             let absDl = safeDl;
             try { absDl = new URL(safeDl, window.location.origin).href; } catch (_) {}
-            if (out) out.textContent = `Disponibile v${r.version_name || "nuova"}${r.notes ? ` · ${r.notes.slice(0, 80)}` : ""}`;
+            if (out) out.textContent = `Disponibile: ${r.apk_version_name || r.tag || "nuova"}${r.notes ? ` · ${r.notes.slice(0, 80)}` : ""}`;
             if (linkWrap) {
               if (window.AppHubHost && typeof window.AppHubHost.downloadApk === "function") {
                 linkWrap.innerHTML = `<button type="button" class="btn sm ok" id="gsApkDlNativeBtn">Scarica APK</button>`;

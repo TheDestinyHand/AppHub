@@ -4312,6 +4312,12 @@ def make_handler(state: AppState):
                 self._send_json(HTTPStatus.OK, res)
                 return
 
+            if path == "/api/v1/ai/auto-configure":
+                res = ai_provider.auto_configure_ai(state.config_path, mc.DATA_DIR)
+                state.reload_cfg()
+                self._send_json(HTTPStatus.OK, res)
+                return
+
             if path == "/api/v1/decision/test":
                 self._send_json(HTTPStatus.OK, decision_engine.test_engine(cfg))
                 return
@@ -4546,6 +4552,28 @@ def make_handler(state: AppState):
                 if str(body.get("confirm_text") or "").strip() != "RESET TOTALE":
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": "confirm_text_mismatch", "expected": "RESET TOTALE"})
                     return
+                preserve_connections = bool(body.get("preserve_connections", True))
+                saved_repo_slug = ""
+                saved_gh_token: bytes | None = None
+                saved_pc_sync: Any = None
+                saved_ai: Any = None
+                if preserve_connections:
+                    _pf_pre = mc.DATA_DIR / "preferences.json"
+                    if _pf_pre.is_file():
+                        try:
+                            saved_repo_slug = str(json.loads(_pf_pre.read_text(encoding="utf-8")).get("update_repo_slug") or "")
+                        except Exception:
+                            saved_repo_slug = ""
+                    _tp = mc.DATA_DIR / "plugins" / "github_update_token.txt"
+                    if _tp.is_file():
+                        try:
+                            saved_gh_token = _tp.read_bytes()
+                        except Exception:
+                            saved_gh_token = None
+                    if isinstance(cfg.get("pc_sync"), dict):
+                        saved_pc_sync = json.loads(json.dumps(cfg["pc_sync"]))
+                    if isinstance(cfg.get("ai"), dict):
+                        saved_ai = json.loads(json.dumps(cfg["ai"]))
                 ts = datetime.now().strftime("%Y%m%d_%H%M%S")
                 bk_dir = mc.DATA_DIR / "backups" / f"pre_factory_{ts}"
                 bk_dir.mkdir(parents=True, exist_ok=True)
@@ -4565,7 +4593,32 @@ def make_handler(state: AppState):
                 pf = mc.DATA_DIR / "profile.json"
                 prof = {"onboarding_completed": False, "app_name": "Personal Hub", "display_name": "", "locale": "it", "currency": "EUR", "timezone": "auto", "demo_loaded": False}
                 pf.write_text(json.dumps(prof, indent=2, ensure_ascii=False), encoding="utf-8")
-                self._send_json(HTTPStatus.OK, {"ok": True, "backup_dir": str(bk_dir), "onboarding_completed": False})
+                if preserve_connections:
+                    if saved_repo_slug:
+                        _pref_p = mc.DATA_DIR / "preferences.json"
+                        try:
+                            _cur_pref = json.loads(_pref_p.read_text(encoding="utf-8")) if _pref_p.is_file() else {}
+                        except Exception:
+                            _cur_pref = {}
+                        if not isinstance(_cur_pref, dict):
+                            _cur_pref = {}
+                        _cur_pref["update_repo_slug"] = saved_repo_slug
+                        _pref_p.write_text(json.dumps(_cur_pref, indent=2, ensure_ascii=False), encoding="utf-8")
+                    if saved_gh_token is not None:
+                        _tp = mc.DATA_DIR / "plugins" / "github_update_token.txt"
+                        _tp.parent.mkdir(parents=True, exist_ok=True)
+                        _tp.write_bytes(saved_gh_token)
+                    if saved_pc_sync is not None or saved_ai is not None:
+                        _cur_cfg = state.reload_cfg()
+                        if saved_pc_sync is not None:
+                            _cur_cfg["pc_sync"] = saved_pc_sync
+                        if saved_ai is not None:
+                            _cur_cfg["ai"] = saved_ai
+                        _tmp_c = state.config_path.with_suffix(".json.tmp")
+                        _tmp_c.write_text(json.dumps(_cur_cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+                        _tmp_c.replace(state.config_path)
+                        state.reload_cfg()
+                self._send_json(HTTPStatus.OK, {"ok": True, "backup_dir": str(bk_dir), "onboarding_completed": False, "preserve_connections": preserve_connections})
                 return
 
             if path == "/api/v1/feasibility/analyze":
@@ -6263,6 +6316,55 @@ def _setup_headless_stdio(cfg: dict[str, Any]) -> None:
         sys.stderr = log_path.open("a", encoding="utf-8", buffering=1)
 
 
+def _start_udp_discovery_responder(state: AppState, http_port: int, udp_port: int = 8766) -> None:
+    """Responder UDP LAN solo su PC Windows (0.0.0.0:8766). Mai avviato su Android/Termux."""
+    if ai_provider.get_runtime_role() != "pc_host":
+        return
+
+    def _loop() -> None:
+        import socket
+
+        sock = None
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("0.0.0.0", int(udp_port)))
+        except OSError:
+            if sock is not None:
+                try:
+                    sock.close()
+                except Exception:
+                    pass
+            return
+
+        while True:
+            try:
+                raw, addr = sock.recvfrom(1024)
+                if raw.strip() != b"APPHUB_DISCOVER":
+                    continue
+                cur_v = version_manager.read_current_version(mc.BASE_DIR, mc.DATA_DIR)
+                aic = ai_provider.resolve_ai_config(state.cfg, mc.DATA_DIR)
+                ai_ready = bool((aic.get("pc_local") or {}).get("enabled") or aic.get("mode") in ("local_pc", "openai_compat"))
+                reply = json.dumps(
+                    {
+                        "apphub": True,
+                        "role": "pc_host",
+                        "port": int(http_port),
+                        "version": str(cur_v.get("version") or ""),
+                        "ai_ready": ai_ready,
+                    },
+                    ensure_ascii=False,
+                ).encode("utf-8")
+                sock.sendto(reply, addr)
+            except OSError:
+                break
+            except Exception:
+                continue
+
+    t = threading.Thread(target=_loop, name="apphub-udp-discover", daemon=True)
+    t.start()
+
+
 def main() -> None:
     args = parse_args()
     data_dir = Path(args.data_dir).resolve() if args.data_dir else None
@@ -6277,6 +6379,7 @@ def main() -> None:
     host = args.host or state.cfg.get("server_host") or state.cfg.get("app", {}).get("bind_host", "0.0.0.0")
     port = int(args.port or state.cfg.get("app", {}).get("port", 8765))
 
+    _start_udp_discovery_responder(state, http_port=port, udp_port=8766)
     server = ThreadingHTTPServer((host, port), make_handler(state))
     print(f"[MorningAI App v2] http://{host}:{port}  (API: /api/v1/docs)")
     try:

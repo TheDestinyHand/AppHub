@@ -27,6 +27,8 @@ __pycache__/
 *.db-shm
 *token*
 *api_key*
+local.properties
+android_wrapper/local.properties
 .env
 .DS_Store
 Thumbs.db

@@ -969,3 +969,284 @@ def patch_ai_profiles(cfg_path: Path, patch: dict[str, Any]) -> dict[str, Any]:
     tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(cfg_path)
     return cfg
+
+
+def discover_pc_on_lan(timeout_sec: float = 1.2, udp_port: int = 8766) -> dict[str, Any] | None:
+    """Invia broadcast UDP APPHUB_DISCOVER e restituisce il primo PC AppHub che risponde."""
+    import socket
+
+    sock = None
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.settimeout(max(0.2, float(timeout_sec)))
+        sock.sendto(b"APPHUB_DISCOVER", ("255.255.255.255", int(udp_port)))
+        deadline = time.monotonic() + max(0.2, float(timeout_sec))
+        while time.monotonic() < deadline:
+            remaining = max(0.05, deadline - time.monotonic())
+            sock.settimeout(remaining)
+            raw, addr = sock.recvfrom(2048)
+            try:
+                data = json.loads(raw.decode("utf-8", errors="replace"))
+            except Exception:
+                continue
+            if isinstance(data, dict) and data.get("apphub") is True:
+                p = int(data.get("port") or 8765)
+                ip = str(addr[0])
+                return {
+                    "url": f"http://{ip}:{p}",
+                    "ip": ip,
+                    "port": p,
+                    "role": str(data.get("role") or "pc_host"),
+                    "version": str(data.get("version") or ""),
+                    "ai_ready": bool(data.get("ai_ready", False)),
+                }
+    except Exception:
+        return None
+    finally:
+        if sock is not None:
+            try:
+                sock.close()
+            except Exception:
+                pass
+    return None
+
+
+def _probe_openai_or_ollama(base_url: str, timeout: float = 1.0) -> tuple[bool, str, str]:
+    """Rileva endpoint locale OpenAI-compat (/v1/models) o Ollama (/api/tags)."""
+    u = base_url.rstrip("/")
+    for suffix, prov, key_list in (
+        ("/v1/models", "llama_cpp", "data"),
+        ("/api/tags", "ollama", "models"),
+    ):
+        try:
+            req = urllib.request.Request(f"{u}{suffix}", headers={"User-Agent": "AppHub/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                if resp.status == 200:
+                    data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                    items = data.get(key_list) if isinstance(data, dict) else []
+                    model_name = ""
+                    if isinstance(items, list) and items:
+                        first = items[0]
+                        if isinstance(first, dict):
+                            model_name = str(first.get("id") or first.get("name") or "").strip()
+                    return True, prov, model_name
+        except Exception:
+            continue
+    return False, "", ""
+
+
+def _write_cfg_atomic(cfg_path: Path, cfg: dict[str, Any]) -> None:
+    import shutil
+
+    cfg_path.parent.mkdir(parents=True, exist_ok=True)
+    if cfg_path.is_file():
+        try:
+            shutil.copy2(cfg_path, cfg_path.with_suffix(".json.bak"))
+        except Exception:
+            pass
+    tmp = cfg_path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(cfg_path)
+
+
+def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
+    """
+    Auto-configurazione AI differenziata per ruolo:
+    - pc_host (Windows): non tocca mai android_phone (Termux). Verifica solo endpoint/eseguibili locali.
+    - android_termux: prova pc_sync salvato -> discovery UDP LAN -> probe Termux locale -> fallback zero_ai.
+    """
+    import concurrent.futures
+
+    role = get_runtime_role()
+    if cfg_path.is_file():
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
+        except Exception:
+            cfg = {}
+    else:
+        cfg = {}
+
+    if not isinstance(cfg, dict):
+        cfg = {}
+    ai = dict(cfg.get("ai") or {}) if isinstance(cfg.get("ai"), dict) else {}
+
+    if role == "pc_host":
+        # Non controllare né toccare MAI android_phone su PC
+        found: dict[str, Any] | None = None
+        for port, prov_hint in ((8082, "llama_cpp"), (8080, "llama_cpp"), (11434, "ollama")):
+            ok, det_prov, model = _probe_openai_or_ollama(f"http://127.0.0.1:{port}", timeout=0.9)
+            if ok:
+                found = {
+                    "base_url": f"http://127.0.0.1:{port}",
+                    "port": str(port),
+                    "provider": det_prov or prov_hint,
+                    "model": model,
+                    "source": "live_endpoint",
+                }
+                break
+
+        gguf_files: list[str] = []
+        base_dir = cfg_path.parent
+        models_dir = base_dir / "models_gguf"
+        if models_dir.is_dir():
+            try:
+                gguf_files = sorted(
+                    p.name for p in models_dir.glob("*.gguf")
+                    if "mmproj" not in p.name.lower()
+                )
+            except Exception:
+                pass
+
+        exe_found = False
+        models_cfg = cfg.get("models") if isinstance(cfg.get("models"), dict) else {}
+        for slot_name in ("fast", "deep"):
+            slot = models_cfg.get(slot_name) if isinstance(models_cfg.get(slot_name), dict) else {}
+            exe_p = str(slot.get("executable") or "").strip()
+            if exe_p and Path(exe_p).is_file():
+                exe_found = True
+                if not found:
+                    raw_u = str(slot.get("base_url") or "").strip().rstrip("/")
+                    port_s = ""
+                    if ":" in raw_u.rsplit("/", 1)[-1]:
+                        port_s = raw_u.rsplit(":", 1)[-1].split("/", 1)[0]
+                    found = {
+                        "base_url": raw_u or f"http://127.0.0.1:{port_s or '8082'}",
+                        "port": port_s or "8082",
+                        "provider": str(slot.get("provider") or "llama_cpp"),
+                        "model": str(slot.get("name") or (gguf_files[0] if gguf_files else "")),
+                        "source": "configured_binary",
+                    }
+                break
+
+        if found:
+            pc_local = dict(ai.get("pc_local") or {}) if isinstance(ai.get("pc_local"), dict) else {}
+            pc_local["enabled"] = True
+            pc_local["provider"] = found["provider"]
+            pc_local["base_url"] = found["base_url"]
+            pc_local["port"] = found["port"]
+            if found["model"]:
+                pc_local["model"] = found["model"]
+            ai["pc_local"] = pc_local
+            ai["mode"] = "local_pc"
+            ai["provider"] = found["provider"]
+            ai["base_url"] = found["base_url"]
+            ai["port"] = found["port"]
+            if found["model"]:
+                ai["model"] = found["model"]
+            cfg["ai"] = ai
+            _write_cfg_atomic(cfg_path, cfg)
+            model_lbl = found["model"] or (gguf_files[0] if gguf_files else found["provider"])
+            return {
+                "ok": True,
+                "role": role,
+                "mode": "local_pc",
+                "pc_local": found,
+                "android_phone_touched": False,
+                "gguf_count": len(gguf_files),
+                "executable_found": exe_found,
+                "summary": f"PC Locale agganciato ({found['provider']} su {found['base_url']} · {model_lbl})",
+            }
+
+        if gguf_files:
+            return {
+                "ok": True,
+                "role": role,
+                "mode": ai.get("mode") or "zero_ai",
+                "pc_local": None,
+                "android_phone_touched": False,
+                "gguf_count": len(gguf_files),
+                "executable_found": exe_found,
+                "summary": f"Trovati {len(gguf_files)} modelli .gguf in models_gguf/ (nessun server attivo ora).",
+            }
+
+        return {
+            "ok": True,
+            "role": role,
+            "mode": ai.get("mode") or "zero_ai",
+            "pc_local": None,
+            "android_phone_touched": False,
+            "gguf_count": 0,
+            "executable_found": exe_found,
+            "summary": "Nessun server AI locale trovato sul PC (Solo algoritmo disponibile).",
+        }
+
+    # --- Ruolo android_termux ---
+    pc_sync_found: dict[str, Any] | None = None
+    termux_found: dict[str, Any] | None = None
+
+    def _check_termux() -> dict[str, Any] | None:
+        for port, prov_hint in ((8082, "llama_cpp"), (11434, "ollama")):
+            ok, det_prov, model = _probe_openai_or_ollama(f"http://127.0.0.1:{port}", timeout=0.9)
+            if ok:
+                return {
+                    "base_url": f"http://127.0.0.1:{port}",
+                    "port": str(port),
+                    "provider": det_prov or prov_hint,
+                    "model": model,
+                }
+        return None
+
+    def _check_pc() -> dict[str, Any] | None:
+        saved_pc = _get_pc_sync_url(cfg)
+        if saved_pc:
+            try:
+                req = urllib.request.Request(f"{saved_pc}/api/v1/health?_t={int(time.time() * 1000)}", headers={"User-Agent": "AppHub/1.0"})
+                with urllib.request.urlopen(req, timeout=1.5) as resp:
+                    if resp.status == 200:
+                        return {"url": saved_pc, "source": "saved_pc_sync"}
+            except Exception:
+                pass
+        disc = discover_pc_on_lan(timeout_sec=1.2)
+        if disc:
+            return {"url": disc["url"], "source": "udp_lan", "version": disc.get("version", ""), "ai_ready": disc.get("ai_ready", False)}
+        return None
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        f_pc = pool.submit(_check_pc)
+        f_tm = pool.submit(_check_termux)
+        pc_sync_found = f_pc.result()
+        termux_found = f_tm.result()
+
+    parts: list[str] = []
+    if pc_sync_found:
+        ps_cfg = dict(cfg.get("pc_sync") or {}) if isinstance(cfg.get("pc_sync"), dict) else {}
+        ps_cfg["base_url"] = pc_sync_found["url"]
+        ps_cfg["enabled"] = True
+        cfg["pc_sync"] = ps_cfg
+        pc_local = dict(ai.get("pc_local") or {}) if isinstance(ai.get("pc_local"), dict) else {}
+        pc_local["enabled"] = True
+        pc_local["base_url"] = pc_sync_found["url"]
+        ai["pc_local"] = pc_local
+        parts.append(f"PC {'LAN' if pc_sync_found['source'] == 'udp_lan' else 'Sync'}: {pc_sync_found['url']}")
+
+    if termux_found:
+        ap = dict(ai.get("android_phone") or {}) if isinstance(ai.get("android_phone"), dict) else {}
+        ap["enabled"] = True
+        ap["provider"] = termux_found["provider"]
+        ap["base_url"] = termux_found["base_url"]
+        ap["port"] = termux_found["port"]
+        if termux_found["model"]:
+            ap["model"] = termux_found["model"]
+        ai["android_phone"] = ap
+        parts.append(f"Termux: {termux_found['provider']} ({termux_found['port']})")
+
+    if pc_sync_found:
+        ai["mode"] = "local_pc"
+    elif termux_found:
+        ai["mode"] = "android_phone"
+    else:
+        ai["mode"] = "zero_ai"
+        parts.append("Nessun PC o Termux rilevato — modalità Solo algoritmo (Zero-IA) attiva")
+
+    cfg["ai"] = ai
+    _write_cfg_atomic(cfg_path, cfg)
+
+    return {
+        "ok": True,
+        "role": role,
+        "mode": ai["mode"],
+        "pc_sync": pc_sync_found,
+        "android_phone": termux_found,
+        "summary": " · ".join(parts),
+    }

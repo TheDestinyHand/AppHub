@@ -1110,6 +1110,10 @@
           <span id="aiDerivedBadge" class="badge" style="font-size:10.5px;">PC Locale</span>
         </div>
         <div id="gsAiEnv" class="muted" style="font-size:12px;margin-bottom:8px;font-variant-numeric:tabular-nums;">Caricamento configurazione…</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" id="aiAutoCfgBtn" class="btn sm primary">Configura AI in automatico</button>
+          <span id="aiAutoCfgMsg" class="muted" style="font-size:11.5px;"></span>
+        </div>
         <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:10px;">
           <div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg-elevated);" id="aiCardPc">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -1963,8 +1967,32 @@
         });
       }
       if ($("gsAiAutoUpgrade")) $("gsAiAutoUpgrade").checked = Boolean(aic.auto_upgrade_algo);
-      const roleTxt = (state.health && state.health.runtime_role === "android_termux") ? "Telefono (Termux)" : "PC";
+      const isAndroidTm = Boolean(state.health && state.health.runtime_role === "android_termux");
+      const roleTxt = isAndroidTm ? "Telefono (Termux)" : "PC";
       $("gsAiEnv").textContent = `Ambiente: ${roleTxt} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
+      if ($("aiCardTermux") && !isAndroidTm) {
+        $("aiCardTermux").style.display = "none";
+      }
+      if ($("aiAutoCfgBtn")) {
+        $("aiAutoCfgBtn").onclick = async () => {
+          const btn = $("aiAutoCfgBtn");
+          const msg = $("aiAutoCfgMsg");
+          const orig = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = "Rilevamento…";
+          if (msg) msg.textContent = "Scansione in corso…";
+          try {
+            const res = await api("/api/v1/ai/auto-configure", { method: "POST", body: "{}", noCircuitBreak: true });
+            if (msg) msg.textContent = (res && res.summary) || (res && res.ok ? "Configurato." : "Nessun motore trovato.");
+            if (typeof _updateInstanceBadge === "function") _updateInstanceBadge();
+          } catch (err) {
+            if (msg) msg.textContent = `Errore: ${err.message || err}`;
+          } finally {
+            btn.disabled = false;
+            btn.textContent = orig;
+          }
+        };
+      }
       api(`/api/v1/news/feedback/stats?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).then((fb) => {
         const boxFb = $("gsNewsFbStatsBox");
         if (!boxFb || !fb || !fb.engines) return;

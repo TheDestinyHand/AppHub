@@ -43,7 +43,7 @@ foreach ($d in $CopyDirs) {
     if (-not (Test-Path $src)) { continue }
     Get-ChildItem -Path $src -Recurse -File | ForEach-Object {
         $rel = $_.FullName.Substring($Root.Length).TrimStart('\', '/')
-        if ($rel -match '(__pycache__|armadio_media|media_cache|vision_queue_tmp|models_decider|laya_cache|laya_venv|models_gguf|\.gguf$|\.bin$|\.safetensors$|\.onnx$|\.pt$|\.pth$|\.db($|-)|token|api_key|\.bak$|tmp_)') { return }
+        if ($rel -match '(__pycache__|armadio_media|media_cache|vision_queue_tmp|models_decider|laya_cache|laya_venv|models_gguf|\.gguf$|\.bin$|\.safetensors$|\.onnx$|\.pt$|\.pth$|\.db($|-)|token|api_key|local\.properties|\.bak$|tmp_)') { return }
         $dst = Join-Path $OutFull $rel
         $dstDir = Split-Path $dst -Parent
         if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }

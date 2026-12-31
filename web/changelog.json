@@ -4,12 +4,17 @@
   "releases": [
     {
       "version": "1.14.0-beta.18",
-      "title": "Fix Failed to fetch in Sincronizzazione PC",
-      "summary": "Il pulsante Test connessione passa ora dal proxy locale POST /api/v1/sync/test eliminando gli errori CORS della WebView verso Tailscale/LAN.",
+      "title": "Consolidamento: Proxy Sync PC, APK Bootstrap & Auto-discovery LAN",
+      "summary": "Test connessione server-side (/api/v1/sync/test), build APK Bootstrap opzionale, factory-reset che preserva connessioni, responder UDP LAN (8766) e Configura AI in automatico.",
       "highlights": [
         {
           "label": "Test connessione server-side",
-          "detail": "Mostra latenza in ms, versione remota o errore reale HTTP/rete.",
+          "detail": "Mostra latenza in ms, versione remota o errore reale HTTP/rete senza errori CORS.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Auto-configure AI & UDP LAN",
+          "detail": "Discovery UDP del PC su porta 8766 e rilevamento differenziato PC vs Android/Termux.",
           "route": "#/impostazioni"
         }
       ]

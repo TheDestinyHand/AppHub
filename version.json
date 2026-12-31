@@ -5,7 +5,7 @@
   "build_date": "2026-12-30",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Proxy server-side POST /api/v1/sync/test per evitare errori CORS / Failed to fetch in Sincronizzazione PC.",
+  "notes_summary": "Consolidamento: proxy Sync PC (/api/v1/sync/test), APK Bootstrap opzionale, factory-reset preserve_connections, UDP discovery LAN e auto-configure AI.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",

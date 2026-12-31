@@ -1549,21 +1549,18 @@ def sync_library_fts(cfg: dict[str, Any], conn: sqlite3.Connection) -> dict[str,
 
 
 def get_stats(conn: sqlite3.Connection) -> dict[str, Any]:
-    kept = conn.execute(
-        "SELECT COUNT(*) AS c FROM seen_items WHERE status IN ('kept_theory', 'kept_try')"
-    ).fetchone()["c"]
-    opened = conn.execute(
-        "SELECT COUNT(*) AS c FROM seen_items WHERE opened_at IS NOT NULL OR status = 'done'"
-    ).fetchone()["c"]
-    discarded = conn.execute(
-        "SELECT COUNT(*) AS c FROM seen_items WHERE status = 'discarded'"
-    ).fetchone()["c"]
-    pending_jobs = conn.execute(
-        "SELECT COUNT(*) AS c FROM jobs WHERE status IN ('pending', 'paused', 'deferred_ram')"
-    ).fetchone()["c"]
-    urgent_pending = conn.execute(
-        "SELECT COUNT(*) AS c FROM jobs WHERE lane='urgent' AND status IN ('pending', 'paused', 'deferred_ram')"
-    ).fetchone()["c"]
+    def _safe_count(sql: str) -> int:
+        try:
+            row = conn.execute(sql).fetchone()
+            return int(row["c"]) if row else 0
+        except sqlite3.OperationalError:
+            return 0
+
+    kept = _safe_count("SELECT COUNT(*) AS c FROM seen_items WHERE status IN ('kept_theory', 'kept_try')")
+    opened = _safe_count("SELECT COUNT(*) AS c FROM seen_items WHERE opened_at IS NOT NULL OR status = 'done'")
+    discarded = _safe_count("SELECT COUNT(*) AS c FROM seen_items WHERE status = 'discarded'")
+    pending_jobs = _safe_count("SELECT COUNT(*) AS c FROM jobs WHERE status IN ('pending', 'paused', 'deferred_ram')")
+    urgent_pending = _safe_count("SELECT COUNT(*) AS c FROM jobs WHERE lane='urgent' AND status IN ('pending', 'paused', 'deferred_ram')")
     return {
         "kept_total": kept,
         "opened_or_done": opened,

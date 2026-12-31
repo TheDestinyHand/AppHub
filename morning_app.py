@@ -6711,6 +6711,7 @@ def main() -> None:
         if cand.is_file():
             mc.set_runtime_paths(config_path=cand, data_dir=data_dir)
     state = AppState(mc.CONFIG_PATH)
+    mc.init_db(state.cfg)
     _setup_headless_stdio(state.cfg)
     host = args.host or state.cfg.get("server_host") or state.cfg.get("app", {}).get("bind_host", "0.0.0.0")
     port = int(args.port or state.cfg.get("app", {}).get("port", 8765))

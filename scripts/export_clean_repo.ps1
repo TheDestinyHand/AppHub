@@ -2,7 +2,8 @@ param(
     [string]$OutDir = ".\dist\export_clean",
     [switch]$MakeZip,
     [string[]]$ExtraBlockTerms = @(),
-    [string]$AllowRepoSlug = ""
+    [string]$AllowRepoSlug = "",
+    [string]$Channel = ""
 )
 
 $ErrorActionPreference = "Stop"

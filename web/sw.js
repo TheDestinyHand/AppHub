@@ -1,4 +1,4 @@
-const CACHE_NAME = "morningai-shell-v122";
+const CACHE_NAME = "morningai-shell-v124";
 const NAV_TIMEOUT_MS = 800;
 
 const SHELL_FILES = [

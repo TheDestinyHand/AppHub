@@ -1602,8 +1602,24 @@
             const safeDl = /^https:\/\/github\.com\/.*\/releases\/download\//i.test(String(r.download_url))
               ? `/api/v1/apk/download?source=github${r.asset_id ? `&asset_id=${encodeURIComponent(r.asset_id)}` : ""}`
               : String(r.download_url);
+            const absDl = /^https?:\/\//i.test(safeDl) ? safeDl : `${location.origin}${safeDl.startsWith("/") ? "" : "/"}${safeDl}`;
             if (out) out.textContent = `Disponibile v${r.version_name || "nuova"}${r.notes ? ` · ${r.notes.slice(0, 80)}` : ""}`;
-            if (linkWrap) linkWrap.innerHTML = `<a class="btn sm ok" href="${esc(safeDl)}" target="_blank" rel="noopener" style="text-decoration:none;">Scarica APK</a>`;
+            if (linkWrap) {
+              if (window.AppHubHost && typeof window.AppHubHost.downloadApk === "function") {
+                linkWrap.innerHTML = `<button type="button" class="btn sm ok" id="gsApkDlNativeBtn">Scarica APK</button>`;
+                const dlBtn = $("gsApkDlNativeBtn");
+                if (dlBtn) {
+                  dlBtn.onclick = () => {
+                    toast("Avvio download APK…");
+                    window.AppHubHost.downloadApk(absDl);
+                  };
+                }
+              } else {
+                linkWrap.innerHTML = `<a class="btn sm ok" href="${esc(safeDl)}" target="_blank" rel="noopener" id="gsApkDlLink" style="text-decoration:none;">Scarica APK</a>`;
+                const dlLnk = $("gsApkDlLink");
+                if (dlLnk) dlLnk.addEventListener("click", () => toast("Avvio download APK…"));
+              }
+            }
           } else {
             if (out) out.textContent = r.available === false
               ? (r.message || r.reason || "Nessuna nuova APK pubblicata per questa versione. Le modifiche web sono già aggiornate.")

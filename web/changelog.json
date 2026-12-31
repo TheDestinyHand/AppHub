@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.33",
+  "version": "1.14.0-beta.34",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.34",
+      "title": "Fix annidamento fisarmonica #/impostazioni",
+      "summary": "Rimossi Store dei Temi ed Esperienza & Diagnostica da Motore AI & Modalità; Esperienza & Diagnostica ha ora la sua sezione accordion dedicata.",
+      "highlights": [
+        {
+          "label": "Motore AI & Modalità pulito",
+          "detail": "Contiene solo strategia, PC Locale, AI del Telefono e Voce/Whisper.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Esperienza & Diagnostica separata",
+          "detail": "Nuova fisarmonica dedicata (data-acc='diagnostica').",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.33",
       "title": "Store dei Temi online su GitHub & Sincronizzazione PC separata",

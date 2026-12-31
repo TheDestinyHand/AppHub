@@ -1189,38 +1189,28 @@
         <div id="gsVisionBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Verifica Vision…</div>
         <div id="gsNewsFbStatsBox" class="muted" style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;font-variant-numeric:tabular-nums;">Qualità sintesi: caricamento…</div>
       </div>
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);">Store dei Temi (apphub_theme_v1)</div>
-          <button type="button" class="btn sm ghost" id="gsThemeImportBtn">+ Importa tema JSON</button>
         </div>
-        <div id="gsThemeStoreBox" class="muted" style="font-size:12px;">Caricamento temi…</div>
-        <div id="gsThemeOverridesBox" class="muted" style="font-size:11.5px;margin-top:8px;"></div>
-        <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
-          <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="gsDayNightEn" /> Tema giorno/sera automatico</label>
-          <span class="muted" style="font-size:11px;">07:00 / 19:00</span>
-        </div>
-      </div>
-      <div class="panel">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Esperienza &amp; Diagnostica</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;font-size:12px;">
-          <span><strong>Modalità interfaccia</strong></span>
-          <select id="gsUiMode" style="width:auto;min-width:130px;">
-            <option value="basic">Basica</option>
-            <option value="expert">Esperto</option>
-          </select>
-        </div>
-        <div class="muted" style="font-size:10.5px;margin-bottom:8px;">Sblocca controlli AI manuali, scheduler, statistiche e modalità Debug.</div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:2px;">
-          <input type="checkbox" id="gsDebugMode" />
-          Modalità Debug (icona 🔧 in header)
-        </label>
-        <div id="gsDebugHint" class="muted" style="font-size:10.5px;margin:0 0 6px 22px;">Attiva modalità Esperto per usare Debug.</div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;">
-          <input type="checkbox" id="gsHaptics" />
-          Feedback tattile (mobile)
-        </label>
-      </div>
+      </details>
+      <details class="settings-acc" data-acc="diagnostica" ${_accOpen("diagnostica")}>
+        <summary class="settings-acc-sum"><span>Esperienza &amp; Diagnostica</span><span class="settings-acc-meta">Basica / Esperto</span></summary>
+        <div class="settings-acc-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;font-size:12px;">
+            <span><strong>Modalità interfaccia</strong></span>
+            <select id="gsUiMode" style="width:auto;min-width:130px;">
+              <option value="basic">Basica</option>
+              <option value="expert">Esperto</option>
+            </select>
+          </div>
+          <div class="muted" style="font-size:10.5px;margin-bottom:8px;">Sblocca controlli AI manuali, scheduler, statistiche e modalità Debug.</div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:2px;">
+            <input type="checkbox" id="gsDebugMode" />
+            Modalità Debug (icona 🔧 in header)
+          </label>
+          <div id="gsDebugHint" class="muted" style="font-size:10.5px;margin:0 0 6px 22px;">Attiva modalità Esperto per usare Debug.</div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;">
+            <input type="checkbox" id="gsHaptics" />
+            Feedback tattile (mobile)
+          </label>
         </div>
       </details>
       <details class="settings-acc" data-acc="sync" ${_accOpen("sync")}>
@@ -1242,11 +1232,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.33</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.34</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.33 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.34 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">

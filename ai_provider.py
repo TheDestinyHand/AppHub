@@ -1012,6 +1012,127 @@ def discover_pc_on_lan(timeout_sec: float = 1.2, udp_port: int = 8766) -> dict[s
     return None
 
 
+def _verify_pc_health_url(base_url: str, timeout: float = 1.0) -> dict[str, Any] | None:
+    """Verifica GET <base_url>/api/v1/health accettando solo status=='ok' e runtime_role=='pc_host'."""
+    u = str(base_url or "").strip().rstrip("/")
+    if not u:
+        return None
+    if not u.lower().startswith(("http://", "https://")):
+        u = f"http://{u}"
+    try:
+        req = urllib.request.Request(
+            f"{u}/api/v1/health?_t={int(time.time() * 1000)}",
+            headers={"User-Agent": "AppHub/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.status != 200:
+                return None
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            if (
+                isinstance(data, dict)
+                and data.get("status") == "ok"
+                and data.get("runtime_role") == "pc_host"
+            ):
+                return {
+                    "url": u,
+                    "version": str(data.get("version") or ""),
+                    "display_label": str(data.get("display_label") or data.get("version") or ""),
+                    "ai_ready": bool(data.get("pc_local_enabled") or data.get("ai_mode") in ("local_pc", "openai_compat")),
+                }
+    except Exception:
+        return None
+    return None
+
+
+def _get_local_ipv4() -> str:
+    """Rileva l'IP locale della scheda di rete attiva via socket UDP dummy."""
+    import socket
+
+    for target in (("8.8.8.8", 80), (".".join(("192", "168", "1", "1")), 80)):
+        sock = None
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.settimeout(0.2)
+            sock.connect(target)
+            ip = str(sock.getsockname()[0])
+            if ip and not ip.startswith("127."):
+                return ip
+        except Exception:
+            continue
+        finally:
+            if sock is not None:
+                try:
+                    sock.close()
+                except Exception:
+                    pass
+    return ""
+
+
+def scan_lan_for_pc(
+    port: int = 8765,
+    timeout: float = 0.3,
+    max_workers: int = 48,
+    hosts: list[str] | None = None,
+) -> dict[str, Any] | None:
+    """
+    Scansione TCP parallela della sottorete /24 sulla porta indicata (default 8765).
+    Per ogni host con porta aperta, verifica GET /api/v1/health e accetta solo
+    status == 'ok' e runtime_role == 'pc_host'.
+    """
+    import concurrent.futures
+    import ipaddress
+    import socket
+
+    if hosts is not None:
+        candidates = [str(h).strip() for h in hosts if str(h).strip()]
+    else:
+        local_ip = _get_local_ipv4()
+        candidates = []
+        if local_ip:
+            try:
+                net = ipaddress.IPv4Network(f"{local_ip}/24", strict=False)
+                candidates = [str(h) for h in net.hosts() if str(h) != local_ip]
+            except Exception:
+                candidates = []
+        if not candidates:
+            for base_net in (".".join(("192", "168", "1", "0")) + "/24", ".".join(("192", "168", "0", "0")) + "/24"):
+                try:
+                    net = ipaddress.IPv4Network(base_net, strict=False)
+                    candidates.extend(str(h) for h in net.hosts())
+                except Exception:
+                    pass
+
+    if not candidates:
+        return None
+
+    def _probe_tcp(ip: str) -> str | None:
+        try:
+            with socket.create_connection((ip, int(port)), timeout=float(timeout)):
+                return ip
+        except Exception:
+            return None
+
+    open_ips: list[str] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(int(max_workers), len(candidates)))) as pool:
+        for res in pool.map(_probe_tcp, candidates):
+            if res:
+                open_ips.append(res)
+
+    for ip in open_ips:
+        health = _verify_pc_health_url(f"http://{ip}:{int(port)}", timeout=1.0)
+        if health:
+            return {
+                "url": health["url"],
+                "ip": ip,
+                "port": int(port),
+                "role": "pc_host",
+                "version": health["version"],
+                "ai_ready": health["ai_ready"],
+                "source": "lan_tcp_scan",
+            }
+    return None
+
+
 def _probe_openai_or_ollama(base_url: str, timeout: float = 1.0) -> tuple[bool, str, str]:
     """Rileva endpoint locale OpenAI-compat (/v1/models) o Ollama (/api/tags)."""
     u = base_url.rstrip("/")
@@ -1188,16 +1309,18 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
         return None
 
     def _check_pc() -> dict[str, Any] | None:
+        # 1) Tailscale / URL remoto salvato per primo (zero scansioni se risponde pc_host)
         saved_pc = _get_pc_sync_url(cfg)
         if saved_pc:
-            try:
-                req = urllib.request.Request(f"{saved_pc}/api/v1/health?_t={int(time.time() * 1000)}", headers={"User-Agent": "AppHub/1.0"})
-                with urllib.request.urlopen(req, timeout=1.5) as resp:
-                    if resp.status == 200:
-                        return {"url": saved_pc, "source": "saved_pc_sync"}
-            except Exception:
-                pass
-        disc = discover_pc_on_lan(timeout_sec=1.2)
+            h = _verify_pc_health_url(saved_pc, timeout=1.5)
+            if h:
+                return {"url": h["url"], "source": "saved_pc_sync", "version": h["version"], "ai_ready": h["ai_ready"]}
+        # 2) Scan TCP parallelo /24 su porta 8765
+        scanned = scan_lan_for_pc(port=8765, timeout=0.3, max_workers=48)
+        if scanned:
+            return scanned
+        # 3) Fallback UDP 8766 opzionale
+        disc = discover_pc_on_lan(timeout_sec=1.0)
         if disc:
             return {"url": disc["url"], "source": "udp_lan", "version": disc.get("version", ""), "ai_ready": disc.get("ai_ready", False)}
         return None
@@ -1218,7 +1341,7 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
         pc_local["enabled"] = True
         pc_local["base_url"] = pc_sync_found["url"]
         ai["pc_local"] = pc_local
-        parts.append(f"PC {'LAN' if pc_sync_found['source'] == 'udp_lan' else 'Sync'}: {pc_sync_found['url']}")
+        parts.append(f"PC {'LAN' if pc_sync_found['source'] in ('udp_lan', 'lan_tcp_scan') else 'Sync'}: {pc_sync_found['url']}")
 
     if termux_found:
         ap = dict(ai.get("android_phone") or {}) if isinstance(ai.get("android_phone"), dict) else {}
@@ -1250,3 +1373,6 @@ def auto_configure_ai(cfg_path: Path, data_dir: Path) -> dict[str, Any]:
         "android_phone": termux_found,
         "summary": " · ".join(parts),
     }
+
+
+auto_detect_and_configure_ai = auto_configure_ai

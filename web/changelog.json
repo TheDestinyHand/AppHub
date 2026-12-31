@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.19",
+  "version": "1.14.0-beta.20",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.20",
+      "title": "Tailscale-first, Scan TCP LAN /24 & scaffolding llama.cpp APK",
+      "summary": "Auto-configure PC prova prima Tailscale poi scan TCP parallelo /24 su :8765; infrastruttura nativa llama.cpp ARM64 e import .gguf pronta in android_wrapper/.",
+      "highlights": [
+        {
+          "label": "Scan TCP sottorete /24",
+          "detail": "Rileva il PC AppHub verificando status == 'ok' e runtime_role == 'pc_host'.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Scaffolding llama.cpp nativo APK",
+          "detail": "CMake/JNI, LocalLlamaService, LocalLlamaServer (:8082) e bridge importGgufModel().",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.19",
       "title": "Consolidamento: Proxy Sync PC, APK Bootstrap & Auto-discovery LAN",

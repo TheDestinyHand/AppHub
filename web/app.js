@@ -1137,8 +1137,12 @@
           </div>
           <div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg-elevated);" id="aiCardTermux">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <strong>Telefono Android (Termux)</strong>
+              <strong id="aiTmCardTitle">Modello locale mobile</strong>
               <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="aiTmEnabled" /> Attivo</label>
+            </div>
+            <div id="aiNativeGgufWrap" style="display:none;margin-bottom:8px;">
+              <button type="button" id="aiImportGgufBtn" class="btn sm" style="width:100%;">Importa file .gguf</button>
+              <div id="aiNativeGgufList" class="muted" style="font-size:11px;margin-top:4px;"></div>
             </div>
             <select id="aiTmProvider" style="width:100%;margin-bottom:6px;">
               <option value="llama_cpp">llama.cpp</option>
@@ -1968,8 +1972,25 @@
       }
       if ($("gsAiAutoUpgrade")) $("gsAiAutoUpgrade").checked = Boolean(aic.auto_upgrade_algo);
       const isAndroidTm = Boolean(state.health && state.health.runtime_role === "android_termux");
-      const roleTxt = isAndroidTm ? "Telefono (Termux)" : "PC";
+      const hasNativeApkHost = Boolean(window.AppHubHost && typeof window.AppHubHost.importGgufModel === "function");
+      const hasNativeLlama = Boolean(window.AppHubHost && typeof window.AppHubHost.hasNativeLlama === "function" && window.AppHubHost.hasNativeLlama());
+      const roleTxt = isAndroidTm ? (hasNativeLlama ? "Android (APK nativo)" : "Android (Mobile)") : "PC";
       $("gsAiEnv").textContent = `Ambiente: ${roleTxt} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
+      if ($("aiTmCardTitle")) {
+        $("aiTmCardTitle").textContent = hasNativeLlama ? "Modello locale integrato (APK)" : "Modello locale mobile (opz. Termux)";
+      }
+      if (hasNativeApkHost && $("aiNativeGgufWrap")) {
+        $("aiNativeGgufWrap").style.display = "";
+        if ($("aiImportGgufBtn")) {
+          $("aiImportGgufBtn").onclick = () => window.AppHubHost.importGgufModel();
+        }
+        try {
+          if (typeof window.AppHubHost.listLocalGgufModels === "function" && $("aiNativeGgufList")) {
+            const arr = JSON.parse(window.AppHubHost.listLocalGgufModels() || "[]");
+            $("aiNativeGgufList").textContent = arr.length ? `Modelli: ${arr.map((m) => m.name).join(", ")}` : "Nessun file .gguf importato in APK.";
+          }
+        } catch (_) {}
+      }
       if ($("aiCardTermux") && !isAndroidTm) {
         $("aiCardTermux").style.display = "none";
       }

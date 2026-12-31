@@ -1602,7 +1602,8 @@
             const safeDl = /^https:\/\/github\.com\/.*\/releases\/download\//i.test(String(r.download_url))
               ? `/api/v1/apk/download?source=github${r.asset_id ? `&asset_id=${encodeURIComponent(r.asset_id)}` : ""}`
               : String(r.download_url);
-            const absDl = /^https?:\/\//i.test(safeDl) ? safeDl : `${location.origin}${safeDl.startsWith("/") ? "" : "/"}${safeDl}`;
+            let absDl = safeDl;
+            try { absDl = new URL(safeDl, window.location.origin).href; } catch (_) {}
             if (out) out.textContent = `Disponibile v${r.version_name || "nuova"}${r.notes ? ` · ${r.notes.slice(0, 80)}` : ""}`;
             if (linkWrap) {
               if (window.AppHubHost && typeof window.AppHubHost.downloadApk === "function") {
@@ -1615,9 +1616,9 @@
                   };
                 }
               } else {
-                linkWrap.innerHTML = `<a class="btn sm ok" href="${esc(safeDl)}" target="_blank" rel="noopener" id="gsApkDlLink" style="text-decoration:none;">Scarica APK</a>`;
+                linkWrap.innerHTML = `<a class="btn sm ok" href="${esc(absDl)}" target="_blank" rel="noopener" id="gsApkDlLink" style="text-decoration:none;">Scarica APK</a>`;
                 const dlLnk = $("gsApkDlLink");
-                if (dlLnk) dlLnk.addEventListener("click", () => toast("Avvio download APK…"));
+                if (dlLnk) dlLnk.addEventListener("click", () => toast("Avvio download APK… Se non parte nell'app, apri il link nel browser o aggiorna l'APK."));
               }
             }
           } else {

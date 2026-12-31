@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.38",
+  "version": "1.14.0-beta.39",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.39",
+      "title": "Ristrutturazione Cataloghi/Dati in sub-schede, Menu e Focus compatti",
+      "summary": "Cataloghi, Dati & Backup riorganizzato in 4 righe cliccabili con sub-schede dedicate e ← Indietro; Menu più leggero con azioni finali sobrie; Focus compatto con clearance per il FAB +Secchio.",
+      "highlights": [
+        {
+          "label": "Cataloghi, Dati & Backup",
+          "detail": "4 sub-schede dedicate (Cataloghi automatici, Manutenzione Notizie, Backup .zip, Meteo/Onboarding/Reset).",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Focus & Menu più leggeri",
+          "detail": "Spaziatura verticale compatta e clearance per non coprire Apri tutte le notizie →.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.38",
       "title": "Fix definitivo Mascotte Focus 2.5D",

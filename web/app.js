@@ -1284,11 +1284,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.38</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.39</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.38 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.39 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1345,28 +1345,60 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="dati" ${_accOpen("dati")}>
-        <summary class="settings-acc-sum"><span>Cataloghi, Dati &amp; Backup</span><span class="settings-acc-meta">.zip / Reset</span></summary>
+        <summary class="settings-acc-sum"><span>Cataloghi, Dati &amp; Backup</span><span class="settings-acc-meta">4 sezioni</span></summary>
         <div class="settings-acc-body">
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Notizie · Manutenzione dati</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <button id="gsNewsClearAlgoBtn" type="button" class="btn sm">Elimina solo notizie algoritmo</button>
-            <button id="gsNewsClearAllBtn" type="button" class="btn sm danger">Elimina tutte le notizie (test)</button>
+          <div id="dataSubNavList">
+            <button type="button" class="ai-subrow-btn" data-data-open="cataloghi">
+              <span><strong>Cataloghi automatici</strong></span>
+              <span class="ai-subrow-meta"><span id="dataSubMetaCat">4 attivi</span><span>›</span></span>
+            </button>
+            <button type="button" class="ai-subrow-btn" data-data-open="news">
+              <span><strong>Manutenzione Notizie</strong></span>
+              <span class="ai-subrow-meta"><span>Pulizia</span><span>›</span></span>
+            </button>
+            <button type="button" class="ai-subrow-btn" data-data-open="backup">
+              <span><strong>Backup &amp; Stanza Dati (.zip)</strong></span>
+              <span class="ai-subrow-meta"><span>Export / Import</span><span>›</span></span>
+            </button>
+            <button type="button" class="ai-subrow-btn" data-data-open="reset">
+              <span><strong>Meteo, Onboarding &amp; Reset</strong></span>
+              <span class="ai-subrow-meta"><span>Sistema</span><span>›</span></span>
+            </button>
           </div>
-          <div id="gsNewsClearOut" class="muted" style="font-size:12px;margin-bottom:10px;"></div>
-          <div id="gsCatalogBox" class="muted" style="font-size:12.5px;font-variant-numeric:tabular-nums;margin-bottom:10px;">Caricamento stato cataloghi…</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <button id="gsExportDataRoomBtn" class="btn sm primary">Esporta Stanza Dati (.zip)</button>
-            <label class="btn sm" style="cursor:pointer;">
-              Importa Stanza Dati (.zip)
-              <input id="gsImportDataRoomInp" type="file" accept=".zip" class="hidden" />
-            </label>
-            <a class="btn sm ghost" style="text-decoration:none;" href="#/app/meteo_outfit/guardaroba">Imposta località meteo →</a>
-            <button id="gsLaunchOnboardBtn" class="btn sm">Rilancia onboarding</button>
-            <button id="gsClearDemoBtn" class="btn sm hidden">Rimuovi dati demo</button>
-            <button id="gsOpenSystemReset" class="btn sm">Apri Reset selettivo / Sistema →</button>
-            <button id="gsFactoryResetBtn" class="btn sm ghost" style="color:var(--danger);">Reset Totale</button>
+          <div id="dataSubPanelHeader" class="hidden">
+            <button type="button" id="dataSubBackBtn" class="btn sm ghost ai-subpanel-back">← Indietro</button>
           </div>
-          <div id="gsDataRoomMsg" class="muted" style="font-size:12px;margin-top:6px;"></div>
+          <div id="dataSubPanelsWrap" class="hidden">
+            <div id="dataSubCataloghi" class="hidden">
+              <div id="gsCatalogBox" class="muted" style="font-size:12.5px;font-variant-numeric:tabular-nums;">Caricamento stato cataloghi…</div>
+            </div>
+            <div id="dataSubNews" class="hidden">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <button id="gsNewsClearAlgoBtn" type="button" class="btn sm">Elimina solo notizie algoritmo</button>
+                <button id="gsNewsClearAllBtn" type="button" class="btn sm danger">Elimina tutte le notizie (test)</button>
+              </div>
+              <div id="gsNewsClearOut" class="muted" style="font-size:12px;"></div>
+            </div>
+            <div id="dataSubBackup" class="hidden">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button id="gsExportDataRoomBtn" class="btn sm primary">Esporta Stanza Dati (.zip)</button>
+                <label class="btn sm" style="cursor:pointer;">
+                  Importa Stanza Dati (.zip)
+                  <input id="gsImportDataRoomInp" type="file" accept=".zip" class="hidden" />
+                </label>
+              </div>
+              <div id="gsDataRoomMsg" class="muted" style="font-size:12px;margin-top:8px;"></div>
+            </div>
+            <div id="dataSubReset" class="hidden">
+              <div style="display:grid;gap:8px;">
+                <a class="btn sm ghost" style="text-decoration:none;text-align:center;" href="#/app/meteo_outfit/guardaroba">Imposta località meteo →</a>
+                <button id="gsLaunchOnboardBtn" class="btn sm">Rilancia onboarding</button>
+                <button id="gsClearDemoBtn" class="btn sm hidden">Rimuovi dati demo</button>
+                <button id="gsOpenSystemReset" class="btn sm">Apri Reset selettivo / Sistema →</button>
+                <button id="gsFactoryResetBtn" class="btn sm danger">Reset Totale</button>
+              </div>
+            </div>
+          </div>
         </div>
       </details>
       <details class="settings-acc" data-acc="debug" ${_accOpen("debug")} style="${isExpert ? "" : "display:none;"}">
@@ -1410,6 +1442,29 @@
       btn.onclick = () => _setAiSubView(btn.dataset.aiOpen);
     });
     if ($("aiSubBackBtn")) $("aiSubBackBtn").onclick = () => _setAiSubView(null);
+    const _setDataSubView = (sub) => {
+      const listEl = $("dataSubNavList");
+      const hdrEl = $("dataSubPanelHeader");
+      const wrapEl = $("dataSubPanelsWrap");
+      const map = { cataloghi: $("dataSubCataloghi"), news: $("dataSubNews"), backup: $("dataSubBackup"), reset: $("dataSubReset") };
+      if (!listEl || !hdrEl || !wrapEl) return;
+      if (!sub) {
+        listEl.classList.remove("hidden");
+        hdrEl.classList.add("hidden");
+        wrapEl.classList.add("hidden");
+        Object.values(map).forEach((el) => { if (el) el.classList.add("hidden"); });
+        return;
+      }
+      listEl.classList.add("hidden");
+      hdrEl.classList.remove("hidden");
+      wrapEl.classList.remove("hidden");
+      Object.entries(map).forEach(([k, el]) => { if (el) el.classList.toggle("hidden", k !== sub); });
+    };
+    _setDataSubView(null);
+    box.querySelectorAll("[data-data-open]").forEach((btn) => {
+      btn.onclick = () => _setDataSubView(btn.dataset.dataOpen);
+    });
+    if ($("dataSubBackBtn")) $("dataSubBackBtn").onclick = () => _setDataSubView(null);
     box.querySelectorAll("details.settings-acc").forEach((det) => {
       det.addEventListener("toggle", () => {
         const key = det.dataset.acc;
@@ -4248,9 +4303,9 @@
           <strong>Progetto casuale (${esc(nudge.status)})</strong>
           <div><b>${esc(nudge.title)}</b> — ${esc(nudge.prompt)}</div>
         </div>` : ""}
-      <div class="row" style="margin-top:12px;">
-        <button class="btn sm" id="menuResetBtn">${state.resetMenuActive ? "Torna al Menu" : "Reset pomeriggio"}</button>
-        ${state.online ? '<button class="btn sm primary" id="menuRegenBtn">Rigenera subito</button>' : ""}
+      <div class="menu-footer-actions">
+        <button class="btn sm ghost" id="menuResetBtn">${state.resetMenuActive ? "Torna al Menu" : "Reset pomeriggio"}</button>
+        ${state.online ? '<button class="btn sm" id="menuRegenBtn">Rigenera subito</button>' : ""}
       </div>
     `;
   }
@@ -5641,7 +5696,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.38";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.39";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">
@@ -5691,8 +5746,8 @@
         </div>`;
       if (secSlot) {
         secSlot.innerHTML = `
-          <div class="focus-card">
-            <div class="focus-card-kicker">Alert leggeri</div>
+          <div class="focus-card focus-alert-compact">
+            <div class="focus-card-kicker" style="margin-bottom:2px;">Alert leggeri</div>
             <div class="muted" style="font-size:12px;">Nessuna urgenza bloccante al momento.</div>
           </div>`;
       }

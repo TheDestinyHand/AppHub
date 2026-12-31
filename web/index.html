@@ -7,13 +7,13 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>AppHub</title>
-  <script src="/platform.js?v=1.14.0-beta.34"></script>
-  <script src="/mascot.js?v=1.14.0-beta.34"></script>
-  <script src="/appearance.js?v=1.14.0-beta.34"></script>
+  <script src="/platform.js?v=1.14.0-beta.35"></script>
+  <script src="/mascot.js?v=1.14.0-beta.35"></script>
+  <script src="/appearance.js?v=1.14.0-beta.35"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
   <script src="/onboarding.js"></script>
-  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.34">
+  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.35">
 </head>
 <body>
   <div id="toast" class="toast"></div>
@@ -369,11 +369,27 @@
       </section>
     </main>
 
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-view="oggi">Focus</button>
-      <button class="nav-btn" data-view="news">Notizie</button>
-      <button class="nav-btn" data-view="menu">Menu</button>
-      <button class="nav-btn" data-view="hub">Hub</button>
+    <nav class="bottom-nav bottom-nav-5" aria-label="Navigazione principale">
+      <button class="nav-btn active" data-view="oggi">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>
+        <span>Focus</span>
+      </button>
+      <button class="nav-btn" data-view="news">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+        <span>Notizie</span>
+      </button>
+      <button class="nav-btn" data-view="menu">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2"/></svg>
+        <span>Menu</span>
+      </button>
+      <button class="nav-btn" data-view="hub">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        <span>Hub</span>
+      </button>
+      <button class="nav-btn" data-view="impostazioni">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Impostazioni</span>
+      </button>
     </nav>
   </div>
 
@@ -462,7 +478,7 @@
   <script src="/offline.js"></script>
   <script src="/phone4b.js"></script>
   <script src="/vision_client.js"></script>
-  <script src="/app.js?v=1.14.0-beta.34"></script>
+  <script src="/app.js?v=1.14.0-beta.35"></script>
   <script src="/voice_input.js" defer></script>
 </body>
 </html>

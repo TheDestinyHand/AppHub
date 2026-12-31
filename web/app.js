@@ -378,6 +378,12 @@
   }
 
   function switchTab(v, skipHashReset = false) {
+    if (v === "impostazioni") {
+      if (location.hash !== "#/impostazioni") location.hash = "#/impostazioni";
+      else openGlobalSettings();
+      return;
+    }
+    if (window._apphubOpenSettingsAcc) window._apphubOpenSettingsAcc.clear();
     if (state.activeSubApp) closeSubApp();
     state.activeTab = v;
     if (MAIN_TABS.has(v)) {
@@ -1046,6 +1052,14 @@
       paper: { r: "6px", bgD: "#1E1B18", bgL: "#FFFDF8", ln: "1px solid #9E9281" },
       bento: { r: "14px", bgD: "#181B20", bgL: "#FFFFFF", ln: "1px solid rgba(140,150,170,0.25)" },
     };
+    if (!window._apphubAccAutoCloseBound) {
+      window._apphubAccAutoCloseBound = true;
+      window.addEventListener("hashchange", () => {
+        if (!String(location.hash || "").startsWith("#/impostazioni")) {
+          if (window._apphubOpenSettingsAcc) window._apphubOpenSettingsAcc.clear();
+        }
+      });
+    }
     const openAccSet = window._apphubOpenSettingsAcc || (window._apphubOpenSettingsAcc = new Set());
     const _accOpen = (k) => (openAccSet.has(k) ? "open" : "");
     const curPackId = (window.MorningAppearance && window.MorningAppearance._globalPack) || "originale";
@@ -1053,25 +1067,38 @@
     const curCmode = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
     const curModeLbl = { algo_only: "Solo algo", llm_only: "Solo LLM", best: "Auto", both: "Entrambi" }[curCmode] || "Auto";
     const isExpert = (document.body.dataset.uiMode || localStorage.getItem("apphub_ui_mode") || "basic") === "expert";
+    const _mascotPoseForAcc = (key) => ({ aspetto: "curious", ai: "working", sync: "pc", diagnostica: "debug", debug: "debug" }[key] || "idle");
+    const initMascotPose = _mascotPoseForAcc([...openAccSet][openAccSet.size - 1] || "");
+    const lunaSvg = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+    const sunSvg = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>`;
     state.activeSubApp = { id: "_impostazioni", cleanup: null, hostedNodes: [] };
     box.innerHTML = `
+      <div class="mascot-perched-banner">
+        <div>
+          <div style="font-size:13px;font-weight:700;">Impostazioni</div>
+          <div class="muted" style="font-size:11.5px;">Apri una sezione · tieni premuto Focus per scorciatoie</div>
+        </div>
+        <div id="gsMascotSlot" class="mascot-perched" data-mascot-size="44">${window.FocusMascot ? window.FocusMascot.render(initMascotPose, { size: 44 }) : ""}</div>
+      </div>
       <details class="settings-acc" data-acc="aspetto" ${_accOpen("aspetto")}>
         <summary class="settings-acc-sum"><span>Aspetto &amp; Temi</span><span class="settings-acc-meta" id="gsAccMetaAspetto">${esc(curPackObj.name || curPackId)} · ${ap.theme === "light" ? "Chiaro" : "Scuro"}</span></summary>
         <div class="settings-acc-body">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
-            <button id="gsThemeDark" class="btn sm ${ap.theme === "dark" ? "primary" : ""}">Scura</button>
-            <button id="gsThemeLight" class="btn sm ${ap.theme === "light" ? "primary" : ""}">Chiara</button>
-            <button id="gsAppearanceReset" class="btn sm ghost">Ripristina Originale</button>
-            <button id="gsThemeRemoteCheckBtn" class="btn sm primary">Controlla temi su GitHub</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <div class="seg-toggle" role="group" aria-label="Modalità colore">
+              <button type="button" id="gsThemeDark" class="${ap.theme === "dark" ? "active" : ""}" title="Scura">${lunaSvg}<span>Scura</span></button>
+              <button type="button" id="gsThemeLight" class="${ap.theme === "light" ? "active" : ""}" title="Chiara">${sunSvg}<span>Chiara</span></button>
+            </div>
+            <button type="button" id="gsAppearanceReset" class="btn sm ghost" title="Ripristina Originale" aria-label="Ripristina Originale">↺</button>
           </div>
-          <div style="display:flex;gap:6px;margin-bottom:8px;">
-            <button type="button" id="gsThemeTabLocal" class="btn sm primary">Installati</button>
-            <button type="button" id="gsThemeTabRemote" class="btn sm">Disponibili su GitHub</button>
-            <button type="button" id="gsThemeImportJsonBtn" class="btn sm ghost" style="margin-left:auto;font-size:11px;">Importa JSON…</button>
+          <div class="tab-underline-bar">
+            <button type="button" id="gsThemeTabLocal" class="tab-underline-btn active">Installati</button>
+            <button type="button" id="gsThemeTabRemote" class="tab-underline-btn">Disponibili</button>
+            <button type="button" id="gsThemeImportJsonBtn" class="btn sm ghost" style="margin-left:auto;font-size:11px;padding:3px 8px;">Importa</button>
+            <button type="button" id="gsThemeRemoteRefreshBtn" class="btn sm ghost hidden" title="Aggiorna da GitHub" aria-label="Aggiorna da GitHub" style="padding:3px 7px;">↻</button>
           </div>
           <div id="gsThemeStoreGrid" class="theme-store-grid"><div class="muted" style="font-size:12px;">Caricamento temi…</div></div>
           <div id="gsThemeRemoteWrap" class="hidden">
-            <div id="gsThemeRemoteMsg" class="muted" style="font-size:11.5px;margin-bottom:6px;">Premi “Controlla temi su GitHub” per cercare nuovi temi.</div>
+            <div id="gsThemeRemoteMsg" class="muted" style="font-size:11.5px;margin-bottom:6px;">Caricamento catalogo GitHub…</div>
             <div id="gsThemeRemoteGrid" class="theme-store-grid"></div>
           </div>
         </div>
@@ -1232,11 +1259,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.34</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.35</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.34 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.35 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1326,12 +1353,19 @@
           </div>
         </div>
       </details>`;
+    if ($("gsMascotSlot") && window.FocusMascot) {
+      window.FocusMascot.bindInteractive($("gsMascotSlot"), { size: 44 });
+    }
     box.querySelectorAll("details.settings-acc").forEach((det) => {
       det.addEventListener("toggle", () => {
         const key = det.dataset.acc;
         if (!key) return;
         if (det.open) openAccSet.add(key);
         else openAccSet.delete(key);
+        if ($("gsMascotSlot") && window.FocusMascot) {
+          const latestKey = [...openAccSet][openAccSet.size - 1] || "";
+          $("gsMascotSlot").innerHTML = window.FocusMascot.render(_mascotPoseForAcc(latestKey), { size: 44 });
+        }
       });
     });
     $("gsThemeDark").onclick = () => { applyTheme("dark"); openGlobalSettings(); };
@@ -1557,20 +1591,24 @@
       const remoteWrap = $("gsThemeRemoteWrap");
       const tabL = $("gsThemeTabLocal");
       const tabR = $("gsThemeTabRemote");
+      const refBtn = $("gsThemeRemoteRefreshBtn");
       if (mode === "remote") {
         if (localGrid) localGrid.classList.add("hidden");
         if (remoteWrap) remoteWrap.classList.remove("hidden");
-        if (tabL) tabL.classList.remove("primary");
-        if (tabR) tabR.classList.add("primary");
+        if (tabL) tabL.classList.remove("active");
+        if (tabR) tabR.classList.add("active");
+        if (refBtn) refBtn.classList.remove("hidden");
       } else {
         if (localGrid) localGrid.classList.remove("hidden");
         if (remoteWrap) remoteWrap.classList.add("hidden");
-        if (tabL) tabL.classList.add("primary");
-        if (tabR) tabR.classList.remove("primary");
+        if (tabL) tabL.classList.add("active");
+        if (tabR) tabR.classList.remove("active");
+        if (refBtn) refBtn.classList.add("hidden");
       }
     };
     if ($("gsThemeTabLocal")) $("gsThemeTabLocal").onclick = () => _switchThemeTab("local");
-    if ($("gsThemeTabRemote")) $("gsThemeTabRemote").onclick = () => _switchThemeTab("remote");
+    if ($("gsThemeTabRemote")) $("gsThemeTabRemote").onclick = () => _loadRemoteThemes();
+    if ($("gsThemeRemoteRefreshBtn")) $("gsThemeRemoteRefreshBtn").onclick = () => _loadRemoteThemes();
     const _loadRemoteThemes = async () => {
       _switchThemeTab("remote");
       const msg = $("gsThemeRemoteMsg");
@@ -4088,11 +4126,23 @@
     const isMsDone = (id) => !!state.menuProgress[`ms_${state.selectedEnergy}_${id}`];
     const isSlotDone = (k) => !!state.menuProgress[`slot_${state.selectedEnergy}_${k}`];
 
+    const _energyMeta = {
+      scarico: { lbl: "Scarico", dur: "1–2h", ico: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/></svg>` },
+      normale: { lbl: "Normale", dur: "2–3h", ico: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" opacity="0.3"/></svg>` },
+      carico: { lbl: "Carico", dur: "3–4h+", ico: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>` },
+    };
+    const _allSlotsDone = slotDefs.length > 0 && slotDefs.every(([k]) => isSlotDone(k));
+    const _menuMascot = window.FocusMascot
+      ? `<div class="mascot-perched-banner" style="margin:6px 0 10px;"><div><strong style="font-size:12.5px;">Menu di oggi</strong><div class="muted" style="font-size:11px;">${_allSlotsDone ? "Tutto completato — Focus si riposa" : "Spunta le sotto-azioni per avanzare"}</div></div><div class="mascot-perched" data-mascot-size="40">${window.FocusMascot.render(_allSlotsDone ? "sleep" : "idle", { size: 40 })}</div></div>`
+      : "";
+
     return `
+      ${_menuMascot}
       <div class="energy-switch">
-        ${["scarico", "normale", "carico"].map((lvl) =>
-          `<button class="energy-btn ${(!state.resetMenuActive && state.selectedEnergy === lvl) ? "active" : ""}" data-energy="${lvl}">${lvl}</button>`
-        ).join("")}
+        ${["scarico", "normale", "carico"].map((lvl) => {
+          const m = _energyMeta[lvl];
+          return `<button class="energy-btn ${(!state.resetMenuActive && state.selectedEnergy === lvl) ? "active" : ""}" data-energy="${lvl}">${m.ico}<span>${m.lbl}</span><span class="energy-dur">${m.dur}</span></button>`;
+        }).join("")}
       </div>
       <div class="menu-slots">
         ${slotDefs.map(([key, label]) => {

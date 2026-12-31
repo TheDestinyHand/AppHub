@@ -1,47 +1,222 @@
-/* Mascotte "Focus" (gatto nero SVG semantico animato) + Barra FocusProgress. Zero dipendenze. */
+/* Mascotte "Focus" — Motore 2.5D a 5 livelli (PNG trasparenti + fallback SVG zero-dipendenze) + FocusProgress. */
 (function () {
   "use strict";
 
-  function _svgHead(size, state, cls) {
-    const px = Math.max(18, Math.min(160, Number(size) || 44));
-    return `<svg viewBox="0 0 64 64" width="${px}" height="${px}" class="focus-mascot focus-mascot-${state} ${cls || ""}" aria-hidden="true" role="img">`;
+  const MASCOTS = new Map();
+  const SILENT_KEY = "apphub_silent_room";
+
+  MASCOTS.set("focus_cat", {
+    id: "focus_cat",
+    name: "Focus (Gatto Nero)",
+    author: "AppHub",
+    version: "2.0.0",
+    builtin: true,
+    useRaster: true,
+    sprites: {
+      main: "/assets/mascots/focus_cat/main.png",
+      sleep: "/assets/mascots/focus_cat/sleep.png",
+      tail: "/assets/mascots/focus_cat/tail.png",
+    },
+  });
+
+  function _getActiveId() {
+    try {
+      const fromAp = window.MorningAppearance && window.MorningAppearance.get && window.MorningAppearance.get().mascot_id;
+      if (fromAp && MASCOTS.has(fromAp)) return fromAp;
+    } catch (_) {}
+    return "focus_cat";
   }
 
-  function _catSvg(state, size, cls) {
+  function _isSilentRoom() {
+    try {
+      return localStorage.getItem(SILENT_KEY) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function _accessoryForState(state, explicit) {
+    if (explicit) return String(explicit).toLowerCase();
+    const st = String(state || "").toLowerCase();
+    if (st === "ai" || st === "working" || st === "pc" || st === "termux" || st === "palestra") return "headphones";
+    if (st === "cucina" || st === "chef") return "chef";
+    if (st === "rain" || st === "meteo") return "umbrella";
+    if (st === "orto" || st === "leaf") return "leaf";
+    if (st === "debug" || st === "diagnostica") return "wrench";
+    if (st === "notizie" || st === "studio" || st === "curious") return "glasses";
+    return "";
+  }
+
+  function _accessorySvg(acc) {
+    if (!acc) return "";
+    if (acc === "headphones") {
+      return `<svg viewBox="0 0 64 64" class="fm-acc fm-acc-headphones" aria-hidden="true"><path d="M16 30 C16 14 48 14 48 30" fill="none" stroke="var(--mascot-accent, #D52B1E)" stroke-width="3.2" stroke-linecap="round"/><rect x="12" y="26" width="7" height="12" rx="3.5" fill="var(--mascot-accent, #D52B1E)"/><rect x="45" y="26" width="7" height="12" rx="3.5" fill="var(--mascot-accent, #D52B1E)"/></svg>`;
+    }
+    if (acc === "chef") {
+      return `<svg viewBox="0 0 64 64" class="fm-acc fm-acc-chef" aria-hidden="true"><path d="M22 18 C16 18 16 10 23 10 C25 5 39 5 41 10 C48 10 48 18 42 18 Z" fill="#F8F8F8" stroke="rgba(0,0,0,0.22)" stroke-width="1.4"/><rect x="22" y="16" width="20" height="5" rx="1.5" fill="#F1F1F1" stroke="rgba(0,0,0,0.2)" stroke-width="1.2"/></svg>`;
+    }
+    if (acc === "umbrella") {
+      return `<svg viewBox="0 0 64 64" class="fm-acc fm-acc-umbrella" aria-hidden="true"><path d="M36 16 Q50 8 60 22 Z" fill="var(--mascot-accent, #4C8BF5)"/><path d="M48 18 L44 34" stroke="#E5E7EB" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    }
+    if (acc === "leaf") {
+      return `<svg viewBox="0 0 64 64" class="fm-acc fm-acc-leaf" aria-hidden="true"><path d="M32 14 C38 6 48 8 46 16 C40 20 34 18 32 14 Z" fill="#4F9A65"/><path d="M32 16 L32 21" stroke="#366E46" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    }
+    if (acc === "wrench") {
+      return `<svg viewBox="0 0 64 64" class="fm-acc fm-acc-wrench" aria-hidden="true"><path d="M44 40 L55 51 M46 37 a5 5 0 0 0 -6 6" fill="none" stroke="var(--mascot-accent, #E68A1E)" stroke-width="3" stroke-linecap="round"/></svg>`;
+    }
+    if (acc === "glasses") {
+      return `<svg viewBox="0 0 64 64" class="fm-acc fm-acc-glasses" aria-hidden="true"><circle cx="24" cy="30" r="6" fill="none" stroke="var(--mascot-accent, #D1C9FF)" stroke-width="2"/><circle cx="40" cy="30" r="6" fill="none" stroke="var(--mascot-accent, #D1C9FF)" stroke-width="2"/><path d="M30 30 L34 30" stroke="var(--mascot-accent, #D1C9FF)" stroke-width="2"/></svg>`;
+    }
+    return "";
+  }
+
+  function _catSvgFallback(state, size, cls) {
     const st = String(state || "idle").toLowerCase();
-    let eyes = "";
-    let extra = "";
-    let ears = "M16 26 L12 9 L28 19 Q32 17 36 19 L52 9 L48 26";
-    if (st === "working") {
-      eyes = `<g class="mascot-eyes"><circle cx="24" cy="34" r="3.4" fill="var(--mascot-eye)"/><circle cx="40" cy="34" r="3.4" fill="var(--mascot-eye)"/></g>`;
-    } else if (st === "algo") {
-      eyes = `<path d="M19 34 Q24 37 29 34" fill="none" stroke="var(--mascot-eye)" stroke-width="2.6" stroke-linecap="round"/><path d="M35 34 Q40 37 45 34" fill="none" stroke="var(--mascot-eye)" stroke-width="2.6" stroke-linecap="round"/>`;
-    } else if (st === "pc") {
-      ears = "M16 26 L10 6 L28 19 Q32 17 36 19 L54 6 L48 26";
-      eyes = `<g class="mascot-eyes"><ellipse cx="24" cy="34" rx="3.4" ry="3.8" fill="var(--mascot-eye)"/><ellipse cx="40" cy="34" rx="3.4" ry="3.8" fill="var(--mascot-eye)"/></g>`;
-      extra = `<circle cx="52" cy="14" r="4" fill="var(--mascot-accent)" opacity="0.9"/>`;
-    } else if (st === "termux") {
-      eyes = `<g class="mascot-eyes"><rect x="20" y="32" width="8" height="4" rx="2" fill="var(--mascot-eye)"/><rect x="36" y="32" width="8" height="4" rx="2" fill="var(--mascot-eye)"/></g>`;
-      extra = `<circle cx="32" cy="48" r="2.2" fill="var(--mascot-accent)"/>`;
-    } else if (st === "debug") {
-      eyes = `<g class="mascot-eyes"><circle cx="24" cy="34" r="3" fill="var(--mascot-eye)"/><circle cx="40" cy="34" r="3" fill="var(--mascot-eye)"/></g>`;
-      extra = `<path d="M47 45 L55 53 M53 43 a4 4 0 0 1 -5 5" fill="none" stroke="var(--mascot-accent)" stroke-width="2.8" stroke-linecap="round"/>`;
-    } else if (st === "offline" || st === "error") {
-      eyes = `<g class="mascot-eyes"><circle cx="22" cy="34" r="2.9" fill="var(--mascot-eye)"/><circle cx="38" cy="34" r="2.9" fill="var(--mascot-eye)"/></g>`;
-      extra = `<text x="51" y="20" font-size="16" font-weight="800" fill="var(--mascot-accent)" text-anchor="middle">?</text>`;
-    } else {
-      eyes = `<g class="mascot-eyes"><ellipse cx="24" cy="34" rx="3.2" ry="3.4" fill="var(--mascot-eye)"/><ellipse cx="40" cy="34" rx="3.2" ry="3.4" fill="var(--mascot-eye)"/></g>`;
+    const ears = "M16 26 L12 9 L28 19 Q32 17 36 19 L52 9 L48 26";
+    const eyes = st === "sleep"
+      ? `<path d="M19 35 Q24 38 29 35" fill="none" stroke="var(--mascot-eye)" stroke-width="2.4" stroke-linecap="round"/><path d="M35 35 Q40 38 45 35" fill="none" stroke="var(--mascot-eye)" stroke-width="2.4" stroke-linecap="round"/>`
+      : `<g class="mascot-eyes"><ellipse cx="24" cy="34" rx="3.2" ry="3.4" fill="var(--mascot-eye)"/><ellipse cx="40" cy="34" rx="3.2" ry="3.4" fill="var(--mascot-eye)"/></g>`;
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="focus-mascot focus-mascot-${st} ${cls || ""}" aria-hidden="true"><g class="mascot-body-grp"><path d="${ears} C56 32 54 48 44 53 Q32 58 20 53 C10 48 8 32 16 26 Z" fill="var(--mascot-body)" stroke="var(--mascot-rim)" stroke-width="2" stroke-linejoin="round"/>${eyes}<path d="M29 41 L32 44 L35 41" fill="none" stroke="var(--mascot-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+  }
+
+  function _renderMascotMarkup(state = "idle", opts = {}) {
+    const pack = MASCOTS.get(opts.mascotId || _getActiveId()) || MASCOTS.get("focus_cat");
+    const size = Math.max(20, Math.min(160, Number(opts.size) || 48));
+    const cls = opts.className || "";
+    const effState = _isSilentRoom() ? "sleep" : String(state || "idle").toLowerCase();
+    const acc = _accessoryForState(effState, opts.accessory);
+
+    if (!pack.useRaster || !pack.sprites || !pack.sprites.main) {
+      return _catSvgFallback(effState, size, cls);
     }
 
+    const bodySrc = effState === "sleep" && pack.sprites.sleep ? pack.sprites.sleep : pack.sprites.main;
+    const tailSrc = pack.sprites.tail || "";
+    const fxHtml = effState === "sleep"
+      ? `<span class="fm-fx-z fm-fx-z1">z</span><span class="fm-fx-z fm-fx-z2">z</span>`
+      : "";
+    const errFallback = `this.parentNode && this.parentNode.classList.add('fm-use-fallback');`;
+    const isOffline = effState === "offline" || effState === "error";
+
     return (
-      _svgHead(size, st, cls) +
-      `<g class="mascot-body-grp">` +
-      `<path d="${ears} C56 32 54 48 44 53 Q32 58 20 53 C10 48 8 32 16 26 Z" fill="var(--mascot-body)" stroke="var(--mascot-rim)" stroke-width="2" stroke-linejoin="round"/>` +
-      eyes +
-      `<path d="M29 41 L32 44 L35 41" fill="none" stroke="var(--mascot-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` +
-      extra +
-      `</g></svg>`
+      `<span class="fm-stage focus-mascot focus-mascot-${effState} ${isOffline ? "is-tilted" : ""} ${cls}" style="width:${size}px;height:${size}px;" data-fm-state="${effState}">` +
+        (tailSrc ? `<img src="${tailSrc}" class="fm-layer fm-layer-tail" alt="" aria-hidden="true" draggable="false" onerror="this.style.display='none'" />` : "") +
+        `<img src="${bodySrc}" class="fm-layer fm-layer-body" alt="" aria-hidden="true" draggable="false" onerror="${errFallback}" />` +
+        (effState !== "sleep" ? `<span class="fm-layer fm-layer-eyes" aria-hidden="true"><span class="fm-eyelid fm-eyelid-l"></span><span class="fm-eyelid fm-eyelid-r"></span></span>` : "") +
+        (acc ? `<span class="fm-layer fm-layer-acc" aria-hidden="true">${_accessorySvg(acc)}</span>` : "") +
+        `<span class="fm-layer fm-layer-fx" aria-hidden="true">${fxHtml}</span>` +
+        `<span class="fm-fallback-svg" aria-hidden="true">${_catSvgFallback(effState, size, "")}</span>` +
+      `</span>`
     );
+  }
+
+  function _sparkleBurst(el) {
+    if (!el || !el.getBoundingClientRect) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = el.getBoundingClientRect();
+    for (let i = 0; i < 5; i++) {
+      const sp = document.createElement("span");
+      sp.className = "mascot-sparkle";
+      const ang = (Math.PI * 2 * i) / 5 + Math.random() * 0.4;
+      const dist = 16 + Math.random() * 14;
+      sp.style.left = `${rect.left + rect.width / 2}px`;
+      sp.style.top = `${rect.top + rect.height / 2}px`;
+      sp.style.setProperty("--dx", `${Math.cos(ang) * dist}px`);
+      sp.style.setProperty("--dy", `${Math.sin(ang) * dist}px`);
+      document.body.appendChild(sp);
+      setTimeout(() => sp.remove(), 460);
+    }
+  }
+
+  function _startLaserGame(anchorEl) {
+    const old = document.getElementById("focusLaserDot");
+    if (old) old.remove();
+    const dot = document.createElement("div");
+    dot.id = "focusLaserDot";
+    dot.className = "focus-laser-dot";
+    dot.style.left = `${Math.round(window.innerWidth * 0.5)}px`;
+    dot.style.top = `${Math.round(window.innerHeight * 0.45)}px`;
+    document.body.appendChild(dot);
+
+    const target = (anchorEl && anchorEl.querySelector(".fm-stage")) || anchorEl || document.querySelector(".fm-stage");
+    if (target) target.classList.add("is-chasing");
+
+    const onMove = (ev) => {
+      const pt = ev.touches ? ev.touches[0] : ev;
+      if (!pt) return;
+      dot.style.left = `${pt.clientX}px`;
+      dot.style.top = `${pt.clientY}px`;
+      const curTarget = target || document.querySelector(".fm-stage");
+      if (curTarget && curTarget.getBoundingClientRect) {
+        const r = curTarget.getBoundingClientRect();
+        const dx = pt.clientX - (r.left + r.width / 2);
+        const tilt = Math.max(-14, Math.min(14, dx / 20));
+        curTarget.style.setProperty("--fm-tilt", `${tilt.toFixed(1)}deg`);
+      }
+    };
+    const cleanup = () => {
+      dot.remove();
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("touchmove", onMove);
+      const curTarget = target || document.querySelector(".fm-stage");
+      if (curTarget) {
+        curTarget.classList.remove("is-chasing");
+        curTarget.style.removeProperty("--fm-tilt");
+      }
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("touchmove", onMove, { passive: true });
+    dot.addEventListener("click", cleanup, { once: true });
+    setTimeout(cleanup, 12000);
+  }
+
+  function _openQuickSheet(anchorEl) {
+    const uiMode = localStorage.getItem("apphub_ui_mode") || "basic";
+    const silent = _isSilentRoom();
+    const gpsPill = (document.getElementById("gpsPillBtn") && document.getElementById("gpsPillBtn").textContent) || "Auto";
+    const verEl = document.getElementById("gsVerLabel");
+    const verTxt = (verEl && verEl.textContent) || "—";
+    const html = `
+      <div style="display:grid;gap:10px;padding:4px 0;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${_renderMascotMarkup(silent ? "sleep" : "curious", { size: 46 })}
+          <div>
+            <div style="font-weight:700;font-size:14px;">Focus</div>
+            <div class="muted" style="font-size:11.5px;">${uiMode === "expert" ? "Esperto" : "Basica"} · GPS: ${gpsPill} · ${verTxt}</div>
+          </div>
+        </div>
+        <button type="button" id="fmSilentBtn" class="btn sm ${silent ? "primary" : ""}" style="width:100%;">
+          Stanza Silenziosa: ${silent ? "Attiva" : "Disattiva"}
+        </button>
+        <button type="button" id="fmLaserBtn" class="btn sm" style="width:100%;">Gioca col puntino</button>
+      </div>`;
+
+    const bind = (closeFn) => {
+      const sb = document.getElementById("fmSilentBtn");
+      if (sb) {
+        sb.onclick = () => {
+          const next = !_isSilentRoom();
+          try { localStorage.setItem(SILENT_KEY, next ? "1" : "0"); } catch (_) {}
+          document.body.classList.toggle("silent-room", next);
+          if (anchorEl) anchorEl.innerHTML = _renderMascotMarkup(next ? "sleep" : "idle", { size: Number(anchorEl.dataset.mascotSize || 48) });
+          if (closeFn) closeFn();
+        };
+      }
+      const lb = document.getElementById("fmLaserBtn");
+      if (lb) {
+        lb.onclick = () => {
+          if (closeFn) closeFn();
+          _startLaserGame(anchorEl);
+        };
+      }
+    };
+
+    if (window.AppHubSheet && typeof window.AppHubSheet.open === "function") {
+      window.AppHubSheet.open({ title: "Focus", html, onMount: () => bind(() => window.AppHubSheet.close()) });
+    } else if (typeof window.openModal === "function") {
+      window.openModal(html);
+      bind(() => window.closeModal && window.closeModal());
+    }
   }
 
   function _fmtMMSS(sec) {
@@ -50,22 +225,93 @@
   }
 
   window.FocusMascot = {
+    register(pack) {
+      if (!pack || !pack.id) return false;
+      MASCOTS.set(String(pack.id), { ...pack });
+      return true;
+    },
+    list() {
+      return Array.from(MASCOTS.values()).map((m) => ({
+        id: m.id,
+        name: m.name,
+        author: m.author || "custom",
+        version: m.version || "1.0.0",
+        builtin: Boolean(m.builtin),
+        useRaster: Boolean(m.useRaster),
+      }));
+    },
+    getActiveId: _getActiveId,
+    isSilentRoom: _isSilentRoom,
     render(state = "idle", opts = {}) {
-      const size = opts.size || 44;
-      const cls = opts.className || "";
-      return _catSvg(state, size, cls);
+      return _renderMascotMarkup(state, opts);
     },
     react(el) {
       if (!el) return;
-      const svg = el.matches && el.matches("svg.focus-mascot") ? el : el.querySelector("svg.focus-mascot");
-      if (!svg) return;
-      svg.classList.remove("is-poked", "mascot-tap-react");
-      void svg.offsetWidth;
-      svg.classList.add("is-poked", "mascot-tap-react");
-      setTimeout(() => svg.classList.remove("is-poked", "mascot-tap-react"), 450);
+      const node = el.matches && el.matches(".focus-mascot") ? el : el.querySelector(".focus-mascot");
+      if (!node) return;
+      node.classList.remove("is-poked", "mascot-tap-react");
+      void node.offsetWidth;
+      node.classList.add("is-poked", "mascot-tap-react");
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (_) {}
+      _sparkleBurst(node);
+      setTimeout(() => node.classList.remove("is-poked", "mascot-tap-react"), 480);
+    },
+    setGlobalPose(state = "idle", accessory = "") {
+      document.querySelectorAll("[data-mascot-size]").forEach((slot) => {
+        const size = Number(slot.dataset.mascotSize || 44);
+        slot.innerHTML = _renderMascotMarkup(state, { size, accessory });
+      });
+    },
+    bounce() {
+      document.querySelectorAll(".focus-mascot").forEach((n) => this.react(n));
+    },
+    bindInteractive(el, opts = {}) {
+      if (!el || el.dataset.fmBound === "1") return;
+      el.dataset.fmBound = "1";
+      const size = Number(opts.size || el.dataset.mascotSize || 48);
+      el.dataset.mascotSize = String(size);
+      let pressTimer = null;
+      let longPressed = false;
+      let idleT1 = null;
+      let idleT2 = null;
+
+      const resetIdle = () => {
+        if (idleT1) clearTimeout(idleT1);
+        if (idleT2) clearTimeout(idleT2);
+        if (_isSilentRoom()) return;
+        idleT1 = setTimeout(() => {
+          if (el.isConnected && !_isSilentRoom()) el.innerHTML = _renderMascotMarkup("curious", { size });
+        }, 15000);
+        idleT2 = setTimeout(() => {
+          if (el.isConnected) el.innerHTML = _renderMascotMarkup("sleep", { size });
+        }, 45000);
+      };
+
+      const startPress = () => {
+        longPressed = false;
+        pressTimer = setTimeout(() => {
+          longPressed = true;
+          _openQuickSheet(el);
+        }, 520);
+      };
+      const cancelPress = () => {
+        if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+      };
+
+      el.addEventListener("pointerdown", startPress);
+      el.addEventListener("pointerup", () => {
+        cancelPress();
+        if (!longPressed) {
+          this.react(el);
+          resetIdle();
+        }
+      });
+      el.addEventListener("pointerleave", cancelPress);
+      el.addEventListener("pointercancel", cancelPress);
+      resetIdle();
     },
     renderEmpty(title = "Ancora nessun dato", hint = "Questa sezione è pronta: crea il primo elemento per iniziare.", ctaLabel = "", ctaId = "") {
-      const cat = _catSvg("idle", 56, "mascot-empty");
+      const cat = _renderMascotMarkup("idle", { size: 64, className: "mascot-empty" });
       const btn = ctaLabel ? `<button type="button" class="btn sm primary" id="${ctaId}" style="margin-top:10px;border-radius:999px;padding:7px 16px;">${ctaLabel}</button>` : "";
       return `<div class="focus-empty-state" style="text-align:center;padding:24px 16px;border-radius:var(--radius-lg,24px);background:var(--surface-low,var(--surface));">${cat}<div style="font-size:14px;font-weight:700;margin-top:8px;">${title}</div><div class="muted" style="font-size:12.5px;margin-top:4px;max-width:300px;margin-inline:auto;">${hint}</div>${btn}</div>`;
     },
@@ -85,9 +331,13 @@
           </div>
           <div class="focus-prog-track">
             <div class="focus-prog-fill" style="${isInd ? "" : `width:${pct}%;`}"></div>
-            <div class="focus-prog-cat" style="${isInd ? "" : `left:calc(${pct}% - 12px);`}">${_catSvg(engineState, 22, "focus-prog-cat-svg")}</div>
+            <div class="focus-prog-cat" style="${isInd ? "" : `left:calc(${pct}% - 12px);`}">${_renderMascotMarkup(engineState, { size: 24, className: "focus-prog-cat-svg" })}</div>
           </div>
         </div>`;
     },
   };
+
+  if (_isSilentRoom()) {
+    document.addEventListener("DOMContentLoaded", () => document.body.classList.add("silent-room"), { once: true });
+  }
 })();

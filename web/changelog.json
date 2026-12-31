@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.34",
+  "version": "1.14.0-beta.35",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.35",
+      "title": "Restyling #/impostazioni & Mascotte Focus viva",
+      "summary": "Accordion auto-chiusi al cambio pagina, segmented control Luna/Sole, tab a sottolineatura con fetch automatico temi remoti e FocusMascot estendibile con PNG/WebP + Easter egg puntino.",
+      "highlights": [
+        {
+          "label": "Impostazioni essenziali",
+          "detail": "Superfici tonali leggere e auto-chiusura al cambio scheda.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "FocusMascot viva",
+          "detail": "Registro MASCOTS, long-press AppHubSheet, Stanza Silenziosa e puntino laser.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.34",
       "title": "Fix annidamento fisarmonica #/impostazioni",

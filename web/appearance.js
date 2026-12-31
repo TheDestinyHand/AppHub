@@ -223,7 +223,7 @@
     computeCustomVars,
     _themePacks: [],
     _pluginThemes: {},
-    _globalPack: "m3_expressive",
+    _globalPack: "originale",
     _dayNight: { enabled: false },
     async loadThemePacks() {
       try {
@@ -232,17 +232,22 @@
         const data = await res.json();
         this._themePacks = Array.isArray(data.themes) ? data.themes : [];
         this._pluginThemes = data.plugin_themes || {};
-        this._globalPack = data.global_theme_pack || "m3_expressive";
+        this._globalPack = data.global_theme_pack || "originale";
         this._dayNight = data.day_night_themes || { enabled: false };
         this.injectThemePackCSS(this._themePacks);
         let eff = this._globalPack;
+        if (!this._themePacks.some((t) => t.id === eff)) eff = "originale";
         if (this._dayNight.enabled) {
           const hm = new Date().toTimeString().slice(0, 5);
           const ds = this._dayNight.day_start || "07:00";
           const ns = this._dayNight.night_start || "19:00";
           eff = (hm >= ds && hm < ns) ? (this._dayNight.day_theme || eff) : (this._dayNight.night_theme || eff);
         }
-        if (eff) document.documentElement.dataset.themePack = eff;
+        // Pulisce eventuali override inline legacy prima di applicare il pack attivo
+        ["--accent", "--accent-hover", "--accent-text", "--accent-soft", "--on-accent"].forEach((k) => {
+          document.documentElement.style.removeProperty(k);
+        });
+        document.documentElement.dataset.themePack = eff;
         const pack = this._themePacks.find((t) => t.id === eff);
         if (pack && (pack.mode === "light" || pack.mode === "dark")) {
           document.documentElement.dataset.theme = pack.mode;
@@ -262,10 +267,46 @@
       const rules = [];
       (themes || []).forEach((t) => {
         if (!t || !t.id || !t.tokens) return;
-        const decls = Object.entries(t.tokens).map(([k, v]) => `${k}: ${v};`).join(" ");
-        rules.push(`:root[data-theme-pack="${t.id}"], [data-theme-pack="${t.id}"] { ${decls} }`);
+        const tokens = { ...t.tokens };
+        if (tokens["--accent"] && /^#[0-9a-fA-F]{6}$/.test(tokens["--accent"])) {
+          const d = computeCustomVars(tokens["--accent"], t.mode || "dark");
+          if (!tokens["--accent-hover"]) tokens["--accent-hover"] = d["--accent-hover"];
+          if (!tokens["--accent-text"]) tokens["--accent-text"] = d["--accent-text"];
+          if (!tokens["--accent-soft"]) tokens["--accent-soft"] = d["--accent-soft"];
+          if (!tokens["--on-accent"]) tokens["--on-accent"] = d["--on-accent"];
+        }
+        if (tokens["--muted"] && !tokens["--text-muted"]) tokens["--text-muted"] = tokens["--muted"];
+        const decls = Object.entries(tokens).map(([k, v]) => `${k}: ${v};`).join(" ");
+        rules.push(`html[data-theme-pack="${t.id}"], [data-theme-pack="${t.id}"] { ${decls} }`);
+        const bw = tokens["--border-width"];
+        const bs = tokens["--border-style"];
+        const r = tokens["--radius"] || tokens["--radius-md"];
+        if (bw || bs || r) {
+          const cardDecls = [];
+          if (bw) cardDecls.push(`border-width: ${bw};`);
+          if (bs) cardDecls.push(`border-style: ${bs};`);
+          if (r) cardDecls.push(`border-radius: ${r};`);
+          rules.push(`html[data-theme-pack="${t.id}"] .panel, html[data-theme-pack="${t.id}"] .card, [data-theme-pack="${t.id}"] .panel, [data-theme-pack="${t.id}"] .card { ${cardDecls.join(" ")} }`);
+        }
       });
       styleEl.textContent = rules.join("\n");
+    },
+    async activateThemePack(id, modeOverride) {
+      const patch = { global_theme_pack: id };
+      if (modeOverride === "dark" || modeOverride === "light") patch.theme = modeOverride;
+      await patchServer(patch);
+      await this.loadThemePacks();
+      if (modeOverride === "dark" || modeOverride === "light") {
+        document.documentElement.dataset.theme = modeOverride;
+      }
+      window.dispatchEvent(new CustomEvent("morningai:appearance", { detail: this.get() }));
+    },
+    async setPluginTheme(pluginId, themeId) {
+      const next = { ...(this._pluginThemes || {}) };
+      if (themeId) next[pluginId] = themeId;
+      else delete next[pluginId];
+      this._pluginThemes = next;
+      await patchServer({ plugin_themes: next, scope_themes: next });
     },
     applyPluginTheme(el, pluginId) {
       if (!el) return;

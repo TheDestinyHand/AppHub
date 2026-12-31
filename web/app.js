@@ -1046,65 +1046,37 @@
       paper: { r: "6px", bgD: "#1E1B18", bgL: "#FFFDF8", ln: "1px solid #9E9281" },
       bento: { r: "14px", bgD: "#181B20", bgL: "#FFFFFF", ln: "1px solid rgba(140,150,170,0.25)" },
     };
+    const openAccSet = window._apphubOpenSettingsAcc || (window._apphubOpenSettingsAcc = new Set());
+    const _accOpen = (k) => (openAccSet.has(k) ? "open" : "");
+    const curPackId = (window.MorningAppearance && window.MorningAppearance._globalPack) || "originale";
+    const curPackObj = (window.MorningAppearance && (window.MorningAppearance._themePacks || []).find((t) => t.id === curPackId)) || { name: "Originale" };
+    const curCmode = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
+    const curModeLbl = { algo_only: "Solo algo", llm_only: "Solo LLM", best: "Auto", both: "Entrambi" }[curCmode] || "Auto";
+    const isExpert = (document.body.dataset.uiMode || localStorage.getItem("apphub_ui_mode") || "basic") === "expert";
     state.activeSubApp = { id: "_impostazioni", cleanup: null, hostedNodes: [] };
     box.innerHTML = `
-      <div class="panel">
-        <h3>Aspetto</h3>
-        <div class="muted" style="font-size:11.5px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;">Stile grafico</div>
-        <div class="mai-style-grid" id="gsStyleGrid">
-          ${apStyles.map((st) => {
-            const pm = previewMeta[st.id] || previewMeta.swiss;
-            const pbg = ap.theme === "light" ? pm.bgL : pm.bgD;
-            return `<button type="button" class="mai-style-card ${ap.style === st.id ? "active" : ""}" data-gs-style="${st.id}">
-              <div class="mai-style-preview" style="border-radius:${pm.r};background:${pbg};border:${pm.ln};">
-                <div style="width:58%;height:6px;background:var(--accent);border-radius:${st.id === "bento" ? "99px" : pm.r};"></div>
-                <div style="display:flex;gap:4px;">
-                  <div style="flex:1;height:5px;background:var(--line-strong);border-radius:${pm.r};"></div>
-                  <div style="width:28%;height:5px;background:var(--line-strong);border-radius:${pm.r};"></div>
-                </div>
-              </div>
-              <div style="font-size:12.5px;font-weight:700;">${esc(st.label)}</div>
-              <div class="muted" style="font-size:11px;margin-top:2px;">${esc(st.desc)}</div>
-            </button>`;
-          }).join("")}
+      <details class="settings-acc" data-acc="aspetto" ${_accOpen("aspetto")}>
+        <summary class="settings-acc-sum"><span>Aspetto &amp; Temi</span><span class="settings-acc-meta" id="gsAccMetaAspetto">${esc(curPackObj.name || curPackId)} · ${ap.theme === "light" ? "Chiaro" : "Scuro"}</span></summary>
+        <div class="settings-acc-body">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+            <button id="gsThemeDark" class="btn sm ${ap.theme === "dark" ? "primary" : ""}">Scura</button>
+            <button id="gsThemeLight" class="btn sm ${ap.theme === "light" ? "primary" : ""}">Chiara</button>
+            <button id="gsAppearanceReset" class="btn sm ghost">Ripristina Originale</button>
+          </div>
+          <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;">Store dei Temi (clicca un tema per azioni o modifica copia)</div>
+          <div id="gsThemeStoreGrid" class="theme-store-grid"><div class="muted" style="font-size:12px;">Caricamento temi…</div></div>
         </div>
-        <div class="muted" style="font-size:11.5px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em;">Modalità</div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button id="gsThemeDark" class="btn sm ${ap.theme === "dark" ? "primary" : ""}">Scura</button>
-          <button id="gsThemeLight" class="btn sm ${ap.theme === "light" ? "primary" : ""}">Chiara</button>
-        </div>
-        <div class="muted" style="font-size:11.5px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em;">Colore segnale</div>
-        <div class="mai-swatch-row">
-          ${apAccents.map((ac) => `<button type="button" class="mai-swatch ${ap.accent === ac.id ? "active" : ""}" data-gs-accent="${ac.id}" title="${esc(ac.label)}" aria-label="${esc(ac.label)}" style="background:${ac.hex};"></button>`).join("")}
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-left:4px;">
-            <input id="gsAccentCustom" type="color" value="${esc(ap.custom_hex || "#D52B1E")}" style="width:28px;height:28px;padding:0;border:1px solid var(--line-strong);background:transparent;cursor:pointer;" />
-            <span class="muted">Colore personalizzato</span>
-          </label>
-        </div>
-        <div style="margin-top:12px;">
-          <button id="gsAppearanceReset" class="btn sm ghost">Ripristina default (Svizzera / Rosso)</button>
-        </div>
-      </div>
-      <div class="panel">
-        <h3>Home &amp; Griglia (7 slot + Tutti)</h3>
-        <div class="muted" style="font-size:12px;margin-bottom:8px;">Scegli i 7 plugin rapidi mostrati nella schermata Home. L'8° slot resta sempre <strong>Tutti</strong>.</div>
-        <div id="gsHomeGridEditor" style="display:grid;gap:6px;"></div>
-        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-          <button type="button" id="gsHomeGridSave" class="btn sm primary">Salva griglia</button>
-          <button type="button" id="gsHomeGridReset" class="btn sm ghost">Ripristina predefiniti</button>
-        </div>
-      </div>
-      <div class="panel">
-        <h3>Modalità motori (Algoritmo vs LLM)</h3>
+      </details>
+      <details class="settings-acc" data-acc="ai" ${_accOpen("ai")}>
+        <summary class="settings-acc-sum"><span>Motore AI &amp; Modalità</span><span class="settings-acc-meta">${esc(curModeLbl)}</span></summary>
+        <div class="settings-acc-body">
         <div class="muted" style="font-size:12px;margin-bottom:8px;">Scegli se mostrare solo algoritmo, solo LLM, il meglio per ogni azione, oppure entrambi affiancati.</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="gsComputeModeRow">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" id="gsComputeModeRow">
           ${[["algo_only", "Solo algoritmo"], ["llm_only", "Solo LLM"], ["best", "Il meglio per ogni azione"], ["both", "Entrambi"]].map(([val, lbl]) => {
-            const cur = localStorage.getItem("apphub_compute_mode") || (window.MorningAppearance && window.MorningAppearance.get().compute_mode) || "best";
-            return `<button type="button" class="btn sm ${cur === val ? "primary" : ""}" data-gs-cmode="${val}">${lbl}</button>`;
+            return `<button type="button" class="btn sm ${curCmode === val ? "primary" : ""}" data-gs-cmode="${val}">${lbl}</button>`;
           }).join("")}
         </div>
-      </div>
-      <div class="panel" id="gsMotoreAiPanel">
+      <div id="gsMotoreAiPanel">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <h3 style="margin:0;">Motore AI</h3>
           <span id="aiDerivedBadge" class="badge" style="font-size:10.5px;">PC Locale</span>
@@ -1175,19 +1147,6 @@
             <div id="aiTmModelWrap" style="margin-bottom:6px;"><input id="aiTmModel" type="text" placeholder="Modello (auto-rilevato)" style="width:100%;" data-no-voice="true" /></div>
             <button type="button" id="aiTmDetectBtn" class="btn sm primary" style="width:100%;">Rileva automaticamente</button>
             <div id="aiTmDetectMsg" class="muted" style="font-size:11px;margin-top:4px;"></div>
-            <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;">
-              <div class="muted" style="font-size:10.5px;margin-bottom:4px;text-transform:uppercase;">Taglia modello RAM Android</div>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <select id="gsMobRam" style="flex:1;">
-                  <option value="6">4–6 GB RAM</option>
-                  <option value="8" selected>8 GB RAM</option>
-                  <option value="12">12 GB RAM</option>
-                  <option value="16">16+ GB RAM</option>
-                </select>
-                <button type="button" id="gsMobAdvBtn" class="btn sm">Suggerisci</button>
-              </div>
-              <div id="gsMobAdvOut" class="muted" style="font-size:11px;margin-top:4px;"></div>
-            </div>
             </div>
           </details>
         </div>
@@ -1269,11 +1228,14 @@
           </div>
         </div>
       </div>
-      <div class="panel">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Versione &amp; Aggiornamenti</div>
+        </div>
+      </details>
+      <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.32</span></summary>
+        <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.31 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.32 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1316,68 +1278,279 @@
           </div>
           <div id="gsApkLinkWrap" style="margin-top:6px;"></div>
         </div>
-      </div>
-      <div class="panel">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Notizie · Manutenzione dati</div>
-        <div class="muted" style="font-size:12px;margin-bottom:8px;">Utile sul telefono per ripulire gli articoli e fare prove pulite.</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="gsNewsClearAlgoBtn" type="button" class="btn sm">Elimina solo notizie algoritmo</button>
-          <button id="gsNewsClearAllBtn" type="button" class="btn sm danger">Elimina tutte le notizie (test)</button>
         </div>
-        <div id="gsNewsClearOut" class="muted" style="font-size:12px;margin-top:6px;"></div>
-      </div>
-      <div class="panel">
-        <h3>Cataloghi &amp; Novità</h3>
-        <div id="gsCatalogBox" class="muted" style="font-size:12.5px;font-variant-numeric:tabular-nums;">Caricamento stato cataloghi…</div>
-      </div>
-      <div class="panel">
-        <h3>Backup, Stanza Dati &amp; Reset</h3>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button id="gsExportDataRoomBtn" class="btn sm primary">Esporta Stanza Dati (.zip)</button>
-          <label class="btn sm" style="cursor:pointer;">
-            Importa Stanza Dati (.zip)
-            <input id="gsImportDataRoomInp" type="file" accept=".zip" class="hidden" />
-          </label>
-          <a class="btn sm ghost" style="text-decoration:none;" href="#/app/meteo_outfit/guardaroba">Imposta località meteo →</a>
-          <button id="gsLaunchOnboardBtn" class="btn sm">Rilancia onboarding</button>
-          <button id="gsClearDemoBtn" class="btn sm hidden">Rimuovi dati demo</button>
-          <button id="gsOpenSystemReset" class="btn sm">Apri Reset selettivo / Sistema →</button>
-          <button id="gsFactoryResetBtn" class="btn sm ghost" style="color:var(--danger);">Reset Totale</button>
-          <a class="btn sm ghost" style="text-decoration:none;" href="#/hub">← Torna all'Hub</a>
+      </details>
+      <details class="settings-acc" data-acc="griglia" ${_accOpen("griglia")}>
+        <summary class="settings-acc-sum"><span>Home &amp; Griglia</span><span class="settings-acc-meta">7 slot + Tutti</span></summary>
+        <div class="settings-acc-body">
+          <div class="muted" style="font-size:12px;margin-bottom:8px;">Scegli i 7 plugin rapidi mostrati nella schermata Home. L'8° slot resta sempre <strong>Tutti</strong>.</div>
+          <div id="gsHomeGridEditor" style="display:grid;gap:6px;"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button type="button" id="gsHomeGridSave" class="btn sm primary">Salva griglia</button>
+            <button type="button" id="gsHomeGridReset" class="btn sm ghost">Ripristina predefiniti</button>
+          </div>
         </div>
-        <div id="gsDataRoomMsg" class="muted" style="font-size:12px;margin-top:6px;"></div>
-      </div>
-      <div class="panel">
-        <h3>Accesso &amp; Sessione</h3>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="gsLogoutBtn" class="btn sm ghost">Esci / Logout</button>
+      </details>
+      <details class="settings-acc" data-acc="dati" ${_accOpen("dati")}>
+        <summary class="settings-acc-sum"><span>Cataloghi, Dati &amp; Backup</span><span class="settings-acc-meta">.zip / Reset</span></summary>
+        <div class="settings-acc-body">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Notizie · Manutenzione dati</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button id="gsNewsClearAlgoBtn" type="button" class="btn sm">Elimina solo notizie algoritmo</button>
+            <button id="gsNewsClearAllBtn" type="button" class="btn sm danger">Elimina tutte le notizie (test)</button>
+          </div>
+          <div id="gsNewsClearOut" class="muted" style="font-size:12px;margin-bottom:10px;"></div>
+          <div id="gsCatalogBox" class="muted" style="font-size:12.5px;font-variant-numeric:tabular-nums;margin-bottom:10px;">Caricamento stato cataloghi…</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button id="gsExportDataRoomBtn" class="btn sm primary">Esporta Stanza Dati (.zip)</button>
+            <label class="btn sm" style="cursor:pointer;">
+              Importa Stanza Dati (.zip)
+              <input id="gsImportDataRoomInp" type="file" accept=".zip" class="hidden" />
+            </label>
+            <a class="btn sm ghost" style="text-decoration:none;" href="#/app/meteo_outfit/guardaroba">Imposta località meteo →</a>
+            <button id="gsLaunchOnboardBtn" class="btn sm">Rilancia onboarding</button>
+            <button id="gsClearDemoBtn" class="btn sm hidden">Rimuovi dati demo</button>
+            <button id="gsOpenSystemReset" class="btn sm">Apri Reset selettivo / Sistema →</button>
+            <button id="gsFactoryResetBtn" class="btn sm ghost" style="color:var(--danger);">Reset Totale</button>
+          </div>
+          <div id="gsDataRoomMsg" class="muted" style="font-size:12px;margin-top:6px;"></div>
         </div>
-      </div>`;
+      </details>
+      <details class="settings-acc" data-acc="debug" ${_accOpen("debug")} style="${isExpert ? "" : "display:none;"}">
+        <summary class="settings-acc-sum"><span>Diagnostica &amp; Debug</span><span class="settings-acc-meta">Esperto</span></summary>
+        <div class="settings-acc-body">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="gsLogoutBtn" class="btn sm ghost">Esci / Logout</button>
+            <a class="btn sm ghost" style="text-decoration:none;" href="#/hub">← Torna all'Hub</a>
+          </div>
+        </div>
+      </details>`;
+    box.querySelectorAll("details.settings-acc").forEach((det) => {
+      det.addEventListener("toggle", () => {
+        const key = det.dataset.acc;
+        if (!key) return;
+        if (det.open) openAccSet.add(key);
+        else openAccSet.delete(key);
+      });
+    });
     $("gsThemeDark").onclick = () => { applyTheme("dark"); openGlobalSettings(); };
     $("gsThemeLight").onclick = () => { applyTheme("light"); openGlobalSettings(); };
-    box.querySelectorAll("[data-gs-style]").forEach((el) => {
-      el.onclick = () => {
-        if (window.MorningAppearance) window.MorningAppearance.set({ style: el.dataset.gsStyle });
-        openGlobalSettings();
-      };
-    });
-    box.querySelectorAll("[data-gs-accent]").forEach((el) => {
-      el.onclick = () => {
-        if (window.MorningAppearance) window.MorningAppearance.set({ accent: el.dataset.gsAccent });
-        openGlobalSettings();
-      };
-    });
-    const customPicker = $("gsAccentCustom");
-    if (customPicker) {
-      customPicker.addEventListener("change", () => {
-        if (window.MorningAppearance) window.MorningAppearance.set({ accent: "custom", custom_hex: customPicker.value });
-        openGlobalSettings();
-      });
-    }
-    $("gsAppearanceReset").onclick = () => {
-      if (window.MorningAppearance) window.MorningAppearance.reset();
+    $("gsAppearanceReset").onclick = async () => {
+      if (window.MorningAppearance && window.MorningAppearance.activateThemePack) {
+        await window.MorningAppearance.activateThemePack("originale", "dark");
+      } else if (window.MorningAppearance) {
+        window.MorningAppearance.reset();
+      }
       openGlobalSettings();
     };
+    const _openThemeEditorModal = (themeObj, origTokens) => {
+      const t = JSON.parse(JSON.stringify(themeObj));
+      const tk = t.tokens || {};
+      const orig = origTokens || JSON.parse(JSON.stringify(tk));
+      openModal(`
+        <h3 style="margin:0 0 10px;">Editor Tema: ${esc(t.name)}</h3>
+        <div style="display:grid;gap:8px;font-size:12px;">
+          <label>Nome copia<input id="teName" type="text" value="${esc(t.name)}" style="width:100%;" /></label>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="teModeDark" class="btn sm ${t.mode === "dark" ? "primary" : ""}">Scura</button>
+            <button type="button" id="teModeLight" class="btn sm ${t.mode === "light" ? "primary" : ""}">Chiara</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            ${[
+              ["--bg", "Sfondo (--bg)"],
+              ["--surface", "Card (--surface)"],
+              ["--surface-high", "Card alta"],
+              ["--text", "Testo"],
+              ["--muted", "Testo secondario"],
+              ["--accent", "Accento"],
+              ["--line", "Colore bordo"],
+            ].map(([k, lbl]) => {
+              const val = /^#[0-9a-fA-F]{6}$/.test(tk[k] || "") ? tk[k] : "#2A2A2A";
+              return `<label style="display:grid;gap:2px;">${lbl}<div style="display:flex;gap:4px;"><input type="color" data-te-pick="${k}" value="${esc(val)}" style="width:32px;height:28px;padding:0;" /><input type="text" data-te-hex="${k}" value="${esc(tk[k] || val)}" style="flex:1;" /></div></label>`;
+            }).join("")}
+          </div>
+          <label>Raggio angoli: <span id="teRadiusLbl">${esc(tk["--radius"] || "10px")}</span>
+            <input id="teRadius" type="range" min="0" max="28" value="${parseInt(tk["--radius"] || "10", 10)}" style="width:100%;" />
+          </label>
+          <div style="display:flex;gap:8px;">
+            <label style="flex:1;">Spessore bordo
+              <select id="teBorderW" style="width:100%;">
+                ${["0px", "1px", "2px"].map((v) => `<option value="${v}" ${(tk["--border-width"] || "1px") === v ? "selected" : ""}>${v}</option>`).join("")}
+              </select>
+            </label>
+            <label style="flex:1;">Stile bordo
+              <select id="teBorderS" style="width:100%;">
+                ${["none", "solid", "dashed"].map((v) => `<option value="${v}" ${(tk["--border-style"] || "solid") === v ? "selected" : ""}>${v}</option>`).join("")}
+              </select>
+            </label>
+          </div>
+          <div id="tePreview" style="padding:12px;margin-top:4px;">
+            <div style="font-weight:700;font-size:13px;">Anteprima Mini-Card</div>
+            <div id="tePreviewMuted" style="font-size:11px;margin:2px 0 8px;">Testo secondario di esempio</div>
+            <span id="tePreviewBtn" style="display:inline-block;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:600;">Pulsante accento</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px;">
+            <button type="button" id="teRestoreBtn" class="btn sm ghost">Ripristina valori originali</button>
+            <button type="button" id="teCancelBtn" class="btn sm">Annulla</button>
+            <button type="button" id="teSaveBtn" class="btn sm primary">Salva e applica</button>
+          </div>
+        </div>
+      `);
+      const _syncPrev = () => {
+        const pv = $("tePreview");
+        if (!pv) return;
+        const g = (k) => (document.querySelector(`[data-te-hex="${k}"]`) || {}).value || tk[k] || "";
+        pv.style.background = g("--surface") || "#141414";
+        pv.style.color = g("--text") || "#F2F2F2";
+        pv.style.border = `${$("teBorderW").value} ${$("teBorderS").value} ${g("--line") || "#2A2A2A"}`;
+        pv.style.borderRadius = `${$("teRadius").value}px`;
+        if ($("teRadiusLbl")) $("teRadiusLbl").textContent = `${$("teRadius").value}px`;
+        if ($("tePreviewMuted")) $("tePreviewMuted").style.color = g("--muted") || "#9A9A9A";
+        if ($("tePreviewBtn")) {
+          const ac = g("--accent") || "#D52B1E";
+          $("tePreviewBtn").style.background = ac;
+          $("tePreviewBtn").style.color = (window.MorningAppearance && window.MorningAppearance.computeCustomVars(ac, t.mode)["--on-accent"]) || "#FFFFFF";
+        }
+      };
+      document.querySelectorAll("[data-te-pick]").forEach((p) => {
+        p.oninput = () => {
+          const h = document.querySelector(`[data-te-hex="${p.dataset.tePick}"]`);
+          if (h) h.value = p.value.toUpperCase();
+          _syncPrev();
+        };
+      });
+      document.querySelectorAll("[data-te-hex]").forEach((h) => {
+        h.oninput = () => {
+          if (/^#[0-9a-fA-F]{6}$/.test(h.value)) {
+            const p = document.querySelector(`[data-te-pick="${h.dataset.teHex}"]`);
+            if (p) p.value = h.value;
+          }
+          _syncPrev();
+        };
+      });
+      if ($("teRadius")) $("teRadius").oninput = _syncPrev;
+      if ($("teBorderW")) $("teBorderW").onchange = _syncPrev;
+      if ($("teBorderS")) $("teBorderS").onchange = _syncPrev;
+      if ($("teModeDark")) $("teModeDark").onclick = () => { t.mode = "dark"; $("teModeDark").classList.add("primary"); $("teModeLight").classList.remove("primary"); _syncPrev(); };
+      if ($("teModeLight")) $("teModeLight").onclick = () => { t.mode = "light"; $("teModeLight").classList.add("primary"); $("teModeDark").classList.remove("primary"); _syncPrev(); };
+      if ($("teCancelBtn")) $("teCancelBtn").onclick = () => closeModal();
+      if ($("teRestoreBtn")) $("teRestoreBtn").onclick = () => _openThemeEditorModal({ ...t, tokens: { ...orig } }, orig);
+      if ($("teSaveBtn")) $("teSaveBtn").onclick = async () => {
+        const nextTokens = {
+          "--radius": `${$("teRadius").value}px`,
+          "--border-width": $("teBorderW").value,
+          "--border-style": $("teBorderS").value,
+        };
+        document.querySelectorAll("[data-te-hex]").forEach((h) => { nextTokens[h.dataset.teHex] = h.value.trim(); });
+        try {
+          const res = await api(`/api/v1/themes/${encodeURIComponent(t.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ name: ($("teName").value || t.name).trim(), mode: t.mode, tokens: nextTokens }),
+          });
+          if (res.ok && window.MorningAppearance) {
+            await window.MorningAppearance.activateThemePack(t.id, t.mode);
+            toast("Tema personalizzato salvato e applicato.");
+          }
+          closeModal();
+          openGlobalSettings();
+        } catch (err) {
+          toast(`Errore salvataggio tema: ${err.message || err}`);
+        }
+      };
+      _syncPrev();
+    };
+    const _openThemeActionsModal = (t) => {
+      const scopes = [
+        ["focus", "Focus"], ["notizie", "Notizie"], ["menu", "Menu"], ["hub", "Hub"],
+        ["cucina_dispensa", "Cucina"], ["palestra", "Palestra"], ["spese_budget", "Spese"],
+        ["umore_mente", "Umore"], ["armadio", "Armadio"],
+      ];
+      openModal(`
+        <h3 style="margin:0 0 6px;">${esc(t.name)}</h3>
+        <div class="muted" style="font-size:12px;margin-bottom:10px;">${esc(t.description || (t.builtin ? "Tema base" : "Tema personalizzato"))}</div>
+        <div style="display:grid;gap:6px;">
+          <button type="button" id="thActApply" class="btn sm primary">Applica e attiva</button>
+          <button type="button" id="thActScope" class="btn sm">Applica solo a schede/plugin</button>
+          <button type="button" id="thActDup" class="btn sm">Modifica (crea copia)</button>
+          ${t.id !== "originale" && !t.builtin ? `<button type="button" id="thActDel" class="btn sm danger">Elimina</button>` : ""}
+        </div>
+        <div id="thScopeWrap" class="hidden" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;">
+          <div class="muted" style="font-size:11px;margin-bottom:6px;">Scegli le schede/plugin a cui assegnare questo tema:</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px;">
+            ${scopes.map(([id, lbl]) => {
+              const curMap = (window.MorningAppearance && window.MorningAppearance._pluginThemes) || {};
+              return `<label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" data-th-scope="${id}" ${curMap[id] === t.id ? "checked" : ""} /> ${lbl}</label>`;
+            }).join("")}
+          </div>
+          <button type="button" id="thScopeSaveBtn" class="btn sm primary" style="margin-top:8px;width:100%;">Salva assegnazioni</button>
+        </div>
+      `);
+      if ($("thActApply")) $("thActApply").onclick = async () => {
+        if (window.MorningAppearance) await window.MorningAppearance.activateThemePack(t.id, t.mode);
+        toast(`Tema attivo: ${t.name}`);
+        closeModal();
+        openGlobalSettings();
+      };
+      if ($("thActScope")) $("thActScope").onclick = () => $("thScopeWrap").classList.toggle("hidden");
+      if ($("thScopeSaveBtn")) $("thScopeSaveBtn").onclick = async () => {
+        const nextMap = { ...((window.MorningAppearance && window.MorningAppearance._pluginThemes) || {}) };
+        document.querySelectorAll("[data-th-scope]").forEach((cb) => {
+          if (cb.checked) nextMap[cb.dataset.thScope] = t.id;
+          else if (nextMap[cb.dataset.thScope] === t.id) delete nextMap[cb.dataset.thScope];
+        });
+        await api("/api/v1/appearance", { method: "PATCH", body: JSON.stringify({ plugin_themes: nextMap, scope_themes: nextMap }) });
+        if (window.MorningAppearance) window.MorningAppearance._pluginThemes = nextMap;
+        toast("Assegnazioni salvate.");
+        closeModal();
+      };
+      if ($("thActDup")) $("thActDup").onclick = async () => {
+        try {
+          const r = await api(`/api/v1/themes/${encodeURIComponent(t.id)}/duplicate`, { method: "POST", body: "{}" });
+          if (r.ok && r.theme) {
+            _openThemeEditorModal(r.theme, t.tokens);
+          } else {
+            toast(r.error || "Errore creazione copia.");
+          }
+        } catch (err) { toast(`Errore: ${err.message || err}`); }
+      };
+      if ($("thActDel")) $("thActDel").onclick = async () => {
+        if (!confirm(`Eliminare il tema "${t.name}"?`)) return;
+        try {
+          await api(`/api/v1/themes/${encodeURIComponent(t.id)}`, { method: "DELETE" });
+          if (window.MorningAppearance) await window.MorningAppearance.loadThemePacks();
+          toast("Tema eliminato.");
+          closeModal();
+          openGlobalSettings();
+        } catch (err) { toast(`Errore: ${err.message || err}`); }
+      };
+    };
+    const _renderThemeStore = async () => {
+      const grid = $("gsThemeStoreGrid");
+      if (!grid) return;
+      try {
+        const data = window.MorningAppearance ? await window.MorningAppearance.loadThemePacks() : await api("/api/v1/themes");
+        const list = (data && data.themes) || [];
+        const activeId = (data && data.global_theme_pack) || "originale";
+        grid.innerHTML = list.map((t) => {
+          const dots = (t.preview_colors || ["#0A0A0A", "#141414", "#D52B1E"]).slice(0, 3)
+            .map((c) => `<span class="theme-swatch-dot" style="background:${esc(c)};"></span>`).join("");
+          return `<button type="button" class="theme-store-card ${t.id === activeId ? "active" : ""}" data-open-theme="${esc(t.id)}">
+            <div class="theme-swatch-dots">${dots}</div>
+            <div style="font-size:12.5px;font-weight:700;">${esc(t.name)}</div>
+            <div class="muted" style="font-size:10.5px;">${t.builtin ? "Base" : "Copia"} · ${t.mode === "light" ? "Chiaro" : "Scuro"}${t.id === activeId ? " · Attivo" : ""}</div>
+          </button>`;
+        }).join("");
+        grid.querySelectorAll("[data-open-theme]").forEach((btn) => {
+          btn.onclick = () => {
+            const picked = list.find((x) => x.id === btn.dataset.openTheme);
+            if (picked) _openThemeActionsModal(picked);
+          };
+        });
+      } catch (err) {
+        grid.innerHTML = `<div class="muted" style="font-size:12px;">Errore caricamento temi.</div>`;
+      }
+    };
+    _renderThemeStore();
     // Editor griglia 7 plugin Home
     const hgBox = $("gsHomeGridEditor");
     if (hgBox) {
@@ -2381,16 +2554,7 @@
         $("gsAiTestOut").textContent = "Errore test: " + (err.message || err);
       }
     };
-    $("gsMobAdvBtn").onclick = async () => {
-      const ram = Number($("gsMobRam").value || 8);
-      try {
-        const rec = await api("/api/v1/ai/recommend-mobile", { method: "POST", body: JSON.stringify({ ram_gb: ram }) });
-        const fams = Array.isArray(rec.families) ? rec.families.join(", ") : "";
-        $("gsMobAdvOut").innerHTML = `<strong>${esc(rec.tier || `${ram} GB`)}</strong> (~${esc(rec.usable_ram_est_gb ?? "")} GB liberi) · modalità: <code>${esc(rec.recommended_mode || "")}</code><br>${esc(rec.model_class || "—")}${fams ? `<br><span class="muted">Famiglie: ${esc(fams)}</span>` : ""}${rec.notes ? `<br><span class="muted">${esc(rec.notes)}</span>` : ""}${rec.termux_command ? `<pre style="margin:6px 0 0;padding:6px 8px;background:var(--bg);border:1px solid var(--line);font-size:11px;overflow:auto;">${esc(rec.termux_command)}</pre>` : ""}`;
-      } catch (err) {
-        $("gsMobAdvOut").textContent = "Errore suggerimento: " + (err.message || err);
-      }
-    };
+    if ($("gsMobAdvBtn")) $("gsMobAdvBtn").onclick = () => {};
     try {
       const vs = await api("/api/v1/vision/status");
       $("gsVisionBox").innerHTML = `Vision: <strong style="color:${vs.files_found ? "var(--ok)" : "var(--accent-text)"};">${vs.files_found ? "pronto offline" : "non configurato"}</strong> · ${esc(vs.model_label || "—")} · ctx ${vs.ctx_size || 4096}${vs.last_run_sec ? ` · ultimo ${vs.last_run_sec}s` : ""}`;

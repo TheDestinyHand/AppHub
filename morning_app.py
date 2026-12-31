@@ -4190,6 +4190,16 @@ def make_handler(state: AppState):
                     self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": f"{type(exc).__name__}: {exc}"})
                 return
 
+            m_th_dup = re.match(r"^/api/v1/themes/([a-z0-9_-]+)/duplicate$", path)
+            if m_th_dup:
+                try:
+                    new_name = str((body or {}).get("name") or "").strip()
+                    created = theme_manager.duplicate_theme(mc.DATA_DIR, m_th_dup.group(1), new_name=new_name)
+                    self._send_json(HTTPStatus.OK, {"ok": True, "theme": created})
+                except ValueError as ve:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(ve)})
+                return
+
             if path == "/api/v1/updates/apply":
                 tag = str((body or {}).get("tag") or "").strip()
                 confirmed = bool((body or {}).get("confirmed", False))
@@ -6034,6 +6044,22 @@ def make_handler(state: AppState):
                 )
                 return
 
+            if parsed.path.startswith("/api/v1/themes/"):
+                if not self._require_auth(mutating=True):
+                    return
+                tid = parsed.path.split("/")[-1].strip().lower()
+                try:
+                    body = self._read_json()
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                try:
+                    updated = theme_manager.update_theme(mc.DATA_DIR, tid, body if isinstance(body, dict) else {})
+                    self._send_json(HTTPStatus.OK, {"ok": True, "theme": updated})
+                except ValueError as ve:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(ve)})
+                return
+
             if parsed.path == "/api/v1/updates/config":
                 if not self._require_auth(mutating=True):
                     return
@@ -6493,7 +6519,7 @@ def make_handler(state: AppState):
                         ap_obj = json.loads(ap_file.read_text(encoding="utf-8"))
                         changed = False
                         if ap_obj.get("global_theme_pack") == tid:
-                            ap_obj["global_theme_pack"] = "m3_expressive"
+                            ap_obj["global_theme_pack"] = "originale"
                             changed = True
                         pt = ap_obj.get("plugin_themes")
                         if isinstance(pt, dict):

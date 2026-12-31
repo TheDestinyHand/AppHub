@@ -26,14 +26,20 @@ ALLOWED_TOKENS = {
     "--surface-highest",
     "--text",
     "--muted",
+    "--text-muted",
     "--line",
     "--accent",
+    "--accent-hover",
     "--accent-soft",
     "--accent-text",
+    "--on-accent",
+    "--radius",
     "--radius-sm",
     "--radius-md",
     "--radius-lg",
     "--radius-xl",
+    "--border-width",
+    "--border-style",
     "--font-sans",
     "--mascot-body",
     "--mascot-rim",
@@ -45,6 +51,46 @@ _FORBIDDEN_SUBSTRINGS = ("@import", "url(", "expression(", "javascript:", "<", "
 VALID_MASCOT_SKINS = ("default", "minimal", "blueprint", "ink")
 
 BUILTIN_THEMES: dict[str, dict[str, Any]] = {
+    "originale": {
+        "format": THEME_FORMAT,
+        "id": "originale",
+        "name": "Originale (AppHub)",
+        "description": "Tema base AppHub ad alto contrasto con accento rosso segnale #D52B1E.",
+        "author": "AppHub",
+        "version": "1.0.0",
+        "mode": "dark",
+        "preview_colors": ["#0A0A0A", "#141414", "#D52B1E"],
+        "mascot_skin": "default",
+        "builtin": True,
+        "tokens": {
+            "--bg": "#0A0A0A",
+            "--surface-lowest": "#070707",
+            "--surface-low": "#101010",
+            "--surface": "#141414",
+            "--surface-high": "#1C1C1C",
+            "--surface-highest": "#242424",
+            "--text": "#F2F2F2",
+            "--muted": "#9A9A9A",
+            "--text-muted": "#9A9A9A",
+            "--line": "#2A2A2A",
+            "--accent": "#D52B1E",
+            "--accent-hover": "#B52419",
+            "--accent-soft": "rgba(213, 43, 30, 0.18)",
+            "--accent-text": "#FF6B5E",
+            "--on-accent": "#FFFFFF",
+            "--radius": "10px",
+            "--radius-sm": "6px",
+            "--radius-md": "10px",
+            "--radius-lg": "14px",
+            "--radius-xl": "18px",
+            "--border-width": "1px",
+            "--border-style": "solid",
+            "--mascot-body": "#181818",
+            "--mascot-rim": "rgba(242, 242, 242, 0.24)",
+            "--mascot-accent": "#D52B1E",
+            "--mascot-eye": "#FF6B5E",
+        },
+    },
     "m3_expressive": {
         "format": THEME_FORMAT,
         "id": "m3_expressive",
@@ -385,6 +431,140 @@ def install_theme(data_dir: Path, payload: dict[str, Any] | None = None, url: st
     tmp.write_text(json.dumps(clean, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(dst)
     return clean
+
+
+def _compute_accent_derivatives(accent_hex: str, mode: str = "dark") -> dict[str, str]:
+    s = str(accent_hex or "").strip()
+    if not re.match(r"^#[0-9a-fA-F]{6}$", s):
+        return {}
+    r = int(s[1:3], 16)
+    g = int(s[3:5], 16)
+    b = int(s[5:7], 16)
+
+    def _lin(c: int) -> float:
+        v = c / 255.0
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+
+    lum = 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
+    on_accent = "#111111" if lum > 0.45 else "#FFFFFF"
+    hr, hg, hb = max(0, int(r * 0.84)), max(0, int(g * 0.84)), max(0, int(b * 0.84))
+    hover = f"#{hr:02X}{hg:02X}{hb:02X}"
+    alpha = 0.12 if mode == "light" else 0.18
+    soft = f"rgba({r}, {g}, {b}, {alpha})"
+    if mode == "light":
+        tr, tg, tb = (int(r * 0.65), int(g * 0.65), int(b * 0.65)) if lum > 0.35 else (r, g, b)
+    else:
+        if lum < 0.32:
+            tr = int(r + (255 - r) * 0.38)
+            tg = int(g + (255 - g) * 0.38)
+            tb = int(b + (255 - b) * 0.38)
+        else:
+            tr, tg, tb = r, g, b
+    return {
+        "--accent": s.upper(),
+        "--accent-hover": hover,
+        "--accent-text": f"#{tr:02X}{tg:02X}{tb:02X}",
+        "--accent-soft": soft,
+        "--on-accent": on_accent,
+    }
+
+
+def _save_theme_file(data_dir: Path, theme_obj: dict[str, Any]) -> dict[str, Any]:
+    clean = validate_theme_pack(theme_obj)
+    if theme_obj.get("parent_id"):
+        clean["parent_id"] = str(theme_obj["parent_id"])
+    dst = _themes_dir(data_dir) / f"{clean['id']}.json"
+    tmp = dst.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(clean, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(dst)
+    return clean
+
+
+def get_theme(data_dir: Path, theme_id: str) -> dict[str, Any] | None:
+    tid = str(theme_id or "").strip().lower()
+    if tid in BUILTIN_THEMES:
+        return json.loads(json.dumps(BUILTIN_THEMES[tid]))
+    if not _ID_RE.match(tid):
+        return None
+    fp = data_dir / "themes" / f"{tid}.json"
+    if fp.is_file():
+        try:
+            raw = json.loads(fp.read_text(encoding="utf-8"))
+            clean = validate_theme_pack(raw)
+            clean["builtin"] = False
+            if raw.get("parent_id"):
+                clean["parent_id"] = str(raw["parent_id"])
+            return clean
+        except Exception:
+            return None
+    return None
+
+
+def duplicate_theme(data_dir: Path, theme_id: str, new_name: str = "") -> dict[str, Any]:
+    src = get_theme(data_dir, theme_id)
+    if not src:
+        raise ValueError(f"Tema '{theme_id}' non trovato.")
+    base_slug = re.sub(r"[^a-z0-9_-]", "_", f"{src['id']}_copy".lower())[:30].strip("_-") or "custom"
+    tdir = _themes_dir(data_dir)
+    cand = base_slug
+    idx = 2
+    while cand in BUILTIN_THEMES or (tdir / f"{cand}.json").exists():
+        cand = f"{base_slug}_{idx}"
+        idx += 1
+    copy_name = (new_name or f"{src['name']} (Copia)").strip()[:60]
+    copy_obj = {
+        "format": THEME_FORMAT,
+        "id": cand,
+        "name": copy_name,
+        "description": str(src.get("description") or "")[:180],
+        "author": "custom",
+        "version": "1.0.0",
+        "mode": src.get("mode", "dark"),
+        "preview_colors": list(src.get("preview_colors") or []),
+        "mascot_skin": src.get("mascot_skin", "default"),
+        "parent_id": src["id"],
+        "builtin": False,
+        "tokens": dict(src.get("tokens") or {}),
+    }
+    return _save_theme_file(data_dir, copy_obj)
+
+
+def update_theme(data_dir: Path, theme_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+    tid = str(theme_id or "").strip().lower()
+    if tid in BUILTIN_THEMES:
+        raise ValueError("Non puoi modificare direttamente un tema integrato. Crea prima una copia.")
+    cur = get_theme(data_dir, tid)
+    if not cur:
+        raise ValueError(f"Tema '{tid}' non trovato.")
+    if isinstance(patch.get("name"), str) and patch["name"].strip():
+        cur["name"] = patch["name"].strip()[:60]
+    if patch.get("mode") in ("dark", "light"):
+        cur["mode"] = str(patch["mode"])
+    tokens = dict(cur.get("tokens") or {})
+    raw_t = patch.get("tokens")
+    if isinstance(raw_t, dict):
+        if "--accent" in raw_t:
+            deriv = _compute_accent_derivatives(str(raw_t["--accent"]), cur["mode"])
+            tokens.update(deriv)
+        for k, v in raw_t.items():
+            ks = str(k).strip()
+            if ks not in ALLOWED_TOKENS:
+                continue
+            vs = str(v).strip()
+            if vs:
+                tokens[ks] = vs
+        if "--muted" in tokens:
+            tokens["--text-muted"] = tokens["--muted"]
+        if "--radius" in tokens:
+            tokens.setdefault("--radius-md", tokens["--radius"])
+            tokens["--radius-md"] = tokens["--radius"]
+    cur["tokens"] = tokens
+    cur["preview_colors"] = [
+        tokens.get("--bg", "#0A0A0A"),
+        tokens.get("--surface", "#141414"),
+        tokens.get("--accent", "#D52B1E"),
+    ]
+    return _save_theme_file(data_dir, cur)
 
 
 def delete_theme(data_dir: Path, theme_id: str) -> bool:

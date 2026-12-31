@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.31",
+  "version": "1.14.0-beta.32",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.32",
+      "title": "Impostazioni a fisarmonica, Store Temi unico & Editor Tema",
+      "summary": "Sezioni collassabili chiuse di default, rimozione doppio sistema Stile grafico, azioni Applica/Schede/Modifica(copia)/Elimina e Editor Tema con colori, raggio e bordi.",
+      "highlights": [
+        {
+          "label": "Store Temi & Editor copia",
+          "detail": "Duplica qualsiasi tema e personalizza sfondo, card, accento, raggio e bordo.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Impostazioni compatte",
+          "detail": "Sezioni a fisarmonica che restano aperte durante la modifica.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.31",
       "title": "Repository pubblico: stop token GitHub obbligatorio",

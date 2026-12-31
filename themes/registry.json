@@ -1,0 +1,46 @@
+{
+  "format": "apphub_theme_registry_v1",
+  "updated_at": "2026-12-31",
+  "themes": [
+    {
+      "id": "gruvbox_warm",
+      "name": "Gruvbox Warm",
+      "description": "Scuro caldo ambra e arancione con contrasto morbido e leggibile.",
+      "author": "AppHub",
+      "version": "1.0.0",
+      "mode": "dark",
+      "preview_colors": ["#1D2021", "#282828", "#FE8019"],
+      "file": "gruvbox_warm.json"
+    },
+    {
+      "id": "nord_clean",
+      "name": "Nord Clean",
+      "description": "Scuro freddo blu-ghiaccio essenziale e riposante.",
+      "author": "AppHub",
+      "version": "1.0.0",
+      "mode": "dark",
+      "preview_colors": ["#2E3440", "#3B4252", "#88C0D0"],
+      "file": "nord_clean.json"
+    },
+    {
+      "id": "emerald_lab",
+      "name": "Emerald Lab",
+      "description": "Scuro verde smeraldo ad alto contrasto per sessioni di lavoro intense.",
+      "author": "AppHub",
+      "version": "1.0.0",
+      "mode": "dark",
+      "preview_colors": ["#0A120E", "#12211A", "#10B981"],
+      "file": "emerald_lab.json"
+    },
+    {
+      "id": "paper_light",
+      "name": "Paper Light",
+      "description": "Chiaro editoriale pulito con accenti ardesia e ottima leggibilità diurna.",
+      "author": "AppHub",
+      "version": "1.0.0",
+      "mode": "light",
+      "preview_colors": ["#F8F6F1", "#EFECE5", "#C25E3A"],
+      "file": "paper_light.json"
+    }
+  ]
+}

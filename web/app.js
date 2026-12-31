@@ -1062,9 +1062,18 @@
             <button id="gsThemeDark" class="btn sm ${ap.theme === "dark" ? "primary" : ""}">Scura</button>
             <button id="gsThemeLight" class="btn sm ${ap.theme === "light" ? "primary" : ""}">Chiara</button>
             <button id="gsAppearanceReset" class="btn sm ghost">Ripristina Originale</button>
+            <button id="gsThemeRemoteCheckBtn" class="btn sm primary">Controlla temi su GitHub</button>
           </div>
-          <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;">Store dei Temi (clicca un tema per azioni o modifica copia)</div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button type="button" id="gsThemeTabLocal" class="btn sm primary">Installati</button>
+            <button type="button" id="gsThemeTabRemote" class="btn sm">Disponibili su GitHub</button>
+            <button type="button" id="gsThemeImportJsonBtn" class="btn sm ghost" style="margin-left:auto;font-size:11px;">Importa JSON…</button>
+          </div>
           <div id="gsThemeStoreGrid" class="theme-store-grid"><div class="muted" style="font-size:12px;">Caricamento temi…</div></div>
+          <div id="gsThemeRemoteWrap" class="hidden">
+            <div id="gsThemeRemoteMsg" class="muted" style="font-size:11.5px;margin-bottom:6px;">Premi “Controlla temi su GitHub” per cercare nuovi temi.</div>
+            <div id="gsThemeRemoteGrid" class="theme-store-grid"></div>
+          </div>
         </div>
       </details>
       <details class="settings-acc" data-acc="ai" ${_accOpen("ai")}>
@@ -1212,8 +1221,11 @@
           Feedback tattile (mobile)
         </label>
       </div>
-      <div class="panel">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Sincronizzazione PC</div>
+        </div>
+      </details>
+      <details class="settings-acc" data-acc="sync" ${_accOpen("sync")}>
+        <summary class="settings-acc-sum"><span>Sincronizzazione col PC</span><span class="settings-acc-meta">LAN / Tailscale</span></summary>
+        <div class="settings-acc-body">
         <div class="muted" style="font-size:11.5px;margin-bottom:6px;">Indirizzo del PC (Tailscale HTTPS o IP LAN) per sincronizzare notizie e delegare la sintesi LLM dal telefono.</div>
         <div style="display:grid;gap:6px;">
           <input id="gsSyncUrl" type="text" placeholder="https://<URL-TAILSCALE> o http://<IP-LAN>:8765" data-no-voice="true" />
@@ -1227,15 +1239,14 @@
             <span id="gsSyncMsg" class="muted" style="font-size:11.5px;"></span>
           </div>
         </div>
-      </div>
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.32</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.33</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.32 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.33 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1551,6 +1562,126 @@
       }
     };
     _renderThemeStore();
+    const _switchThemeTab = (mode) => {
+      const localGrid = $("gsThemeStoreGrid");
+      const remoteWrap = $("gsThemeRemoteWrap");
+      const tabL = $("gsThemeTabLocal");
+      const tabR = $("gsThemeTabRemote");
+      if (mode === "remote") {
+        if (localGrid) localGrid.classList.add("hidden");
+        if (remoteWrap) remoteWrap.classList.remove("hidden");
+        if (tabL) tabL.classList.remove("primary");
+        if (tabR) tabR.classList.add("primary");
+      } else {
+        if (localGrid) localGrid.classList.remove("hidden");
+        if (remoteWrap) remoteWrap.classList.add("hidden");
+        if (tabL) tabL.classList.add("primary");
+        if (tabR) tabR.classList.remove("primary");
+      }
+    };
+    if ($("gsThemeTabLocal")) $("gsThemeTabLocal").onclick = () => _switchThemeTab("local");
+    if ($("gsThemeTabRemote")) $("gsThemeTabRemote").onclick = () => _switchThemeTab("remote");
+    const _loadRemoteThemes = async () => {
+      _switchThemeTab("remote");
+      const msg = $("gsThemeRemoteMsg");
+      const grid = $("gsThemeRemoteGrid");
+      if (msg) msg.textContent = "Controllo catalogo temi su GitHub…";
+      if (grid) grid.innerHTML = "";
+      try {
+        const res = await api(`/api/v1/themes/remote?force=1&_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
+        if (!res || !res.ok) {
+          if (msg) msg.textContent = (res && res.error) || "Catalogo GitHub non disponibile.";
+          return;
+        }
+        const list = res.themes || [];
+        if (msg) msg.textContent = `${list.length} temi trovati su ${res.repo_slug || "GitHub"} (${res.branch || "beta"}).`;
+        if (grid) {
+          grid.innerHTML = list.map((t) => {
+            const dots = (t.preview_colors || ["#0A0A0A", "#141414", "#D52B1E"]).slice(0, 3)
+              .map((c) => `<span class="theme-swatch-dot" style="background:${esc(c)};"></span>`).join("");
+            return `<div class="theme-store-card">
+              <div class="theme-swatch-dots">${dots}</div>
+              <div style="font-size:12.5px;font-weight:700;">${esc(t.name)}</div>
+              <div class="muted" style="font-size:10.5px;">${esc(t.author || "AppHub")} · ${t.mode === "light" ? "Chiaro" : "Scuro"} · ${t.installed ? "Installato" : "Disponibile"}</div>
+              <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">
+                ${t.installed
+                  ? `<button type="button" class="btn sm primary" data-rem-apply="${esc(t.id)}" data-rem-mode="${esc(t.mode)}">Applica</button><button type="button" class="btn sm danger" data-rem-del="${esc(t.id)}">Disinstalla</button>`
+                  : `<button type="button" class="btn sm primary" data-rem-inst="${esc(t.id)}">Installa</button>`}
+              </div>
+            </div>`;
+          }).join("");
+          grid.querySelectorAll("[data-rem-inst]").forEach((b) => {
+            b.onclick = async () => {
+              b.disabled = true;
+              b.textContent = "Installazione…";
+              try {
+                const ir = await api("/api/v1/themes/remote/install", { method: "POST", body: JSON.stringify({ id: b.dataset.remInst }) });
+                if (ir.ok) {
+                  toast(`Tema "${ir.theme.name}" installato.`);
+                  if (window.MorningAppearance) await window.MorningAppearance.loadThemePacks();
+                  _renderThemeStore();
+                  _loadRemoteThemes();
+                } else {
+                  toast(ir.error || "Errore installazione tema.");
+                  b.disabled = false;
+                  b.textContent = "Installa";
+                }
+              } catch (err) {
+                toast(`Errore: ${err.message || err}`);
+                b.disabled = false;
+                b.textContent = "Installa";
+              }
+            };
+          });
+          grid.querySelectorAll("[data-rem-apply]").forEach((b) => {
+            b.onclick = async () => {
+              if (window.MorningAppearance) await window.MorningAppearance.activateThemePack(b.dataset.remApply, b.dataset.remMode);
+              toast("Tema applicato.");
+              _renderThemeStore();
+            };
+          });
+          grid.querySelectorAll("[data-rem-del]").forEach((b) => {
+            b.onclick = async () => {
+              if (!confirm(`Disinstallare il tema "${b.dataset.remDel}"?`)) return;
+              try {
+                await api(`/api/v1/themes/${encodeURIComponent(b.dataset.remDel)}`, { method: "DELETE" });
+                if (window.MorningAppearance) await window.MorningAppearance.loadThemePacks();
+                toast("Tema disinstallato.");
+                _renderThemeStore();
+                _loadRemoteThemes();
+              } catch (err) { toast(`Errore: ${err.message || err}`); }
+            };
+          });
+        }
+      } catch (err) {
+        if (msg) msg.textContent = `Errore: ${err.message || err}`;
+      }
+    };
+    if ($("gsThemeRemoteCheckBtn")) $("gsThemeRemoteCheckBtn").onclick = _loadRemoteThemes;
+    if ($("gsThemeImportJsonBtn")) {
+      $("gsThemeImportJsonBtn").onclick = () => {
+        openModal(`
+          <h3 style="margin:0 0 8px;">Importa tema JSON locale</h3>
+          <textarea id="thImpJsonTxt" rows="7" placeholder='{"format":"apphub_theme_v1","id":"...","name":"...","mode":"dark","tokens":{...}}' style="width:100%;font-family:var(--font-mono);font-size:11px;"></textarea>
+          <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;">
+            <button type="button" id="thImpCancel" class="btn sm">Annulla</button>
+            <button type="button" id="thImpGo" class="btn sm primary">Importa</button>
+          </div>
+        `);
+        if ($("thImpCancel")) $("thImpCancel").onclick = () => closeModal();
+        if ($("thImpGo")) $("thImpGo").onclick = async () => {
+          try {
+            const obj = JSON.parse(($("thImpJsonTxt").value || "").trim());
+            const r = await api("/api/v1/themes/install", { method: "POST", body: JSON.stringify({ theme: obj }) });
+            if (r.ok) {
+              toast(`Tema "${r.theme.name}" importato.`);
+              closeModal();
+              _renderThemeStore();
+            } else toast(r.error || "Errore importazione");
+          } catch (err) { toast(`JSON non valido: ${err.message || err}`); }
+        };
+      };
+    }
     // Editor griglia 7 plugin Home
     const hgBox = $("gsHomeGridEditor");
     if (hgBox) {

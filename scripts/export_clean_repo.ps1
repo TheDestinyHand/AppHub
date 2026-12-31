@@ -38,7 +38,7 @@ foreach ($pat in $RootFiles) {
 }
 
 # Cartelle sorgente pulite
-$CopyDirs = @("web", "plugins", "morning_modules", "PLUGIN_TEMPLATE", "docs", "store", "catalog_packs")
+$CopyDirs = @("web", "plugins", "morning_modules", "PLUGIN_TEMPLATE", "docs", "store", "catalog_packs", "themes")
 foreach ($d in $CopyDirs) {
     $src = Join-Path $Root $d
     if (-not (Test-Path $src)) { continue }

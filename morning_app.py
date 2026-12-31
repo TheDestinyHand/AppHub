@@ -2034,6 +2034,13 @@ def make_handler(state: AppState):
                 )
                 return
 
+            if path == "/api/v1/themes/remote":
+                force = (qs.get("force") or ["0"])[0] == "1"
+                ch_q = (qs.get("channel") or [""])[0].strip()
+                res = theme_manager.fetch_remote_themes(mc.BASE_DIR, mc.DATA_DIR, channel=ch_q, force=force)
+                self._send_json(HTTPStatus.OK, res)
+                return
+
             if path == "/api/v1/themes":
                 ap_file = mc.DATA_DIR / "appearance.json"
                 ap_obj: dict[str, Any] = {}
@@ -4176,6 +4183,18 @@ def make_handler(state: AppState):
 
                 threading.Thread(target=_algo_worker, args=(cfg,), daemon=True, name="algo-fetch-worker").start()
                 self._send_json(HTTPStatus.ACCEPTED, {"ok": True, "status": "running", "progress": _get_algo_fetch_snapshot()})
+                return
+
+            if path == "/api/v1/themes/remote/install":
+                try:
+                    tid = str((body or {}).get("id") or "").strip().lower()
+                    ch_b = str((body or {}).get("channel") or "").strip()
+                    installed = theme_manager.install_remote_theme(mc.BASE_DIR, mc.DATA_DIR, theme_id=tid, channel=ch_b)
+                    self._send_json(HTTPStatus.OK, {"ok": True, "theme": installed})
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": f"{type(exc).__name__}: {exc}"})
                 return
 
             if path == "/api/v1/themes/install":

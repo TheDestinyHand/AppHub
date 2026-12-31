@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.32",
+  "version": "1.14.0-beta.33",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.33",
+      "title": "Store dei Temi online su GitHub & Sincronizzazione PC separata",
+      "summary": "Aggiunti themes/registry.json e 4 temi pronti, installazione/disinstallazione diretta da GitHub senza token e fisarmonica dedicata Sincronizzazione col PC.",
+      "highlights": [
+        {
+          "label": "Controlla temi su GitHub",
+          "detail": "Tab Installati / Disponibili su GitHub con installazione in 1 click.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Sincronizzazione col PC separata",
+          "detail": "Fisarmonica dedicata tra Motore AI e Home & Griglia.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.32",
       "title": "Impostazioni a fisarmonica, Store Temi unico & Editor Tema",

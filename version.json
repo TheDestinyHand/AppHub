@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.32",
+  "version": "1.14.0-beta.33",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-31",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Impostazioni a fisarmonica, unificazione sullo Store dei Temi con Editor copia modificabile e rimozione suggeritore RAM Android.",
+  "notes_summary": "Store dei Temi online su GitHub (themes/registry.json), 4 temi pronti e sezione Sincronizzazione col PC separata.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.32",
+    "version": "1.14.0-beta.33",
     "branch": "beta",
-    "notes": "Impostazioni a fisarmonica, unificazione sullo Store dei Temi con Editor copia modificabile e rimozione suggeritore RAM Android."
+    "notes": "Store dei Temi online su GitHub (themes/registry.json), 4 temi pronti e sezione Sincronizzazione col PC separata."
   }
 }

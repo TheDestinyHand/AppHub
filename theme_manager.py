@@ -473,11 +473,131 @@ def _save_theme_file(data_dir: Path, theme_obj: dict[str, Any]) -> dict[str, Any
     clean = validate_theme_pack(theme_obj)
     if theme_obj.get("parent_id"):
         clean["parent_id"] = str(theme_obj["parent_id"])
+    if theme_obj.get("source"):
+        clean["source"] = str(theme_obj["source"])
     dst = _themes_dir(data_dir) / f"{clean['id']}.json"
     tmp = dst.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(clean, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(dst)
     return clean
+
+
+def _get_repo_and_branches(base_dir: Path, data_dir: Path, channel: str = "") -> tuple[str, list[str]]:
+    slug = "TheDestinyHand/AppHub"
+    ch = str(channel or "").strip().lower()
+    prefs_p = data_dir / "preferences.json"
+    if prefs_p.is_file():
+        try:
+            prefs = json.loads(prefs_p.read_text(encoding="utf-8"))
+            if isinstance(prefs, dict):
+                if prefs.get("update_repo_slug"):
+                    slug = str(prefs["update_repo_slug"]).strip()
+                if not ch:
+                    ch = str(prefs.get("update_channel") or "").strip().lower()
+        except Exception:
+            pass
+    v_p = base_dir / "version.json"
+    if v_p.is_file() and not ch:
+        try:
+            vo = json.loads(v_p.read_text(encoding="utf-8"))
+            ch = str(vo.get("channel") or "beta").strip().lower()
+        except Exception:
+            ch = "beta"
+    branches = ["beta", "main"] if ch == "beta" else ["main", "beta"]
+    return slug, branches
+
+
+def _fetch_remote_registry(slug: str, branches: list[str], timeout: float = 8.0) -> tuple[dict[str, Any], str]:
+    last_err = "Impossibile raggiungere il catalogo temi."
+    for br in branches:
+        url = f"https://raw.githubusercontent.com/{slug}/{br}/themes/registry.json"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "AppHub-ThemeStore/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read(MAX_THEME_BYTES + 1)
+                if len(raw) > MAX_THEME_BYTES:
+                    raise ValueError("Catalogo temi troppo grande.")
+                data = json.loads(raw.decode("utf-8", errors="replace"))
+                if isinstance(data, dict) and isinstance(data.get("themes"), list):
+                    return data, br
+        except Exception as exc:
+            last_err = f"{type(exc).__name__}: {exc}"
+    raise RuntimeError(last_err)
+
+
+def fetch_remote_themes(
+    base_dir: Path,
+    data_dir: Path,
+    channel: str = "",
+    force: bool = False,
+) -> dict[str, Any]:
+    _ = force
+    slug, branches = _get_repo_and_branches(base_dir, data_dir, channel=channel)
+    try:
+        reg, used_branch = _fetch_remote_registry(slug, branches, timeout=8.0)
+    except Exception as exc:
+        return {"ok": False, "error": f"Catalogo GitHub non raggiungibile: {exc}", "themes": []}
+
+    local_map = {t["id"]: t for t in list_themes(data_dir)}
+    out: list[dict[str, Any]] = []
+    for item in reg.get("themes") or []:
+        if not isinstance(item, dict):
+            continue
+        tid = str(item.get("id") or "").strip().lower()
+        rel_file = str(item.get("file") or f"{tid}.json").strip().lstrip("/")
+        if not _ID_RE.match(tid) or ".." in rel_file:
+            continue
+        dl_url = f"https://raw.githubusercontent.com/{slug}/{used_branch}/themes/{rel_file}"
+        loc = local_map.get(tid)
+        installed = loc is not None
+        rem_ver = str(item.get("version") or "1.0.0")
+        upd_avail = bool(installed and str(loc.get("version") or "") != rem_ver and not loc.get("builtin"))
+        out.append({
+            "id": tid,
+            "name": str(item.get("name") or tid),
+            "description": str(item.get("description") or ""),
+            "author": str(item.get("author") or "AppHub"),
+            "version": rem_ver,
+            "mode": str(item.get("mode") or "dark"),
+            "preview_colors": list(item.get("preview_colors") or ["#0A0A0A", "#141414", "#D52B1E"])[:3],
+            "file": rel_file,
+            "download_url": dl_url,
+            "installed": installed,
+            "update_available": upd_avail,
+        })
+    return {
+        "ok": True,
+        "repo_slug": slug,
+        "branch": used_branch,
+        "updated_at": str(reg.get("updated_at") or ""),
+        "themes": out,
+    }
+
+
+def install_remote_theme(base_dir: Path, data_dir: Path, theme_id: str, channel: str = "") -> dict[str, Any]:
+    tid = str(theme_id or "").strip().lower()
+    if not _ID_RE.match(tid):
+        raise ValueError("ID tema non valido.")
+    if tid in BUILTIN_THEMES:
+        raise ValueError(f"Il tema '{tid}' è già integrato.")
+    slug, branches = _get_repo_and_branches(base_dir, data_dir, channel=channel)
+    reg, used_branch = _fetch_remote_registry(slug, branches, timeout=8.0)
+    entry = next((x for x in (reg.get("themes") or []) if isinstance(x, dict) and str(x.get("id") or "").strip().lower() == tid), None)
+    if not entry:
+        raise ValueError(f"Tema '{tid}' non trovato nel catalogo GitHub.")
+    rel_file = str(entry.get("file") or f"{tid}.json").strip().lstrip("/")
+    if ".." in rel_file:
+        raise ValueError("Percorso tema remoto non valido.")
+    url = f"https://raw.githubusercontent.com/{slug}/{used_branch}/themes/{rel_file}"
+    req = urllib.request.Request(url, headers={"User-Agent": "AppHub-ThemeStore/1.0"})
+    with urllib.request.urlopen(req, timeout=8.0) as resp:
+        raw_bytes = resp.read(MAX_THEME_BYTES + 1)
+        if len(raw_bytes) > MAX_THEME_BYTES:
+            raise ValueError(f"Tema remoto troppo grande (max {MAX_THEME_BYTES} byte).")
+        obj = json.loads(raw_bytes.decode("utf-8", errors="replace"))
+    clean = validate_theme_pack(obj)
+    clean["source"] = "github"
+    return _save_theme_file(data_dir, clean)
 
 
 def get_theme(data_dir: Path, theme_id: str) -> dict[str, Any] | None:

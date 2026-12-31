@@ -131,7 +131,9 @@ _model_dl_state: dict[str, Any] = {
     "downloaded_bytes": 0,
     "total_bytes": 0,
     "progress_pct": 0.0,
+    "percent": 0.0,
     "speed_mb_s": 0.0,
+    "dest_path": "",
     "error": "",
 }
 
@@ -235,8 +237,9 @@ def _pick_latest_github_apk_release(slug: str, tok: str = "") -> dict[str, Any] 
 def _start_gguf_download(model_entry: dict[str, Any]) -> dict[str, Any]:
     with _model_dl_lock:
         if _model_dl_state.get("status") == "downloading":
-            return {"ok": False, "error": "Download già in corso."}
+            return {"ok": True, "already_running": True, "state": dict(_model_dl_state)}
         dst_dir = _local_models_dir()
+        dst_path = dst_dir / model_entry["filename"]
         approx = int(model_entry.get("approx_bytes") or 0)
         try:
             free_b = shutil.disk_usage(str(dst_dir)).free
@@ -252,12 +255,14 @@ def _start_gguf_download(model_entry: dict[str, Any]) -> dict[str, Any]:
             "downloaded_bytes": 0,
             "total_bytes": approx,
             "progress_pct": 0.0,
+            "percent": 0.0,
             "speed_mb_s": 0.0,
+            "dest_path": str(dst_path),
             "error": "",
         })
 
     def _worker() -> None:
-        dst = _local_models_dir() / model_entry["filename"]
+        dst = dst_path
         part = dst.with_suffix(dst.suffix + ".part")
         t0 = time.monotonic()
         done = 0
@@ -279,13 +284,21 @@ def _start_gguf_download(model_entry: dict[str, Any]) -> dict[str, Any]:
                         done += len(chunk)
                         dt = max(0.1, time.monotonic() - t0)
                         pct = round((done / total) * 100.0, 1) if total > 0 else 0.0
+                        pct_capped = min(99.9, pct)
                         with _model_dl_lock:
                             _model_dl_state["downloaded_bytes"] = done
-                            _model_dl_state["progress_pct"] = min(99.9, pct)
+                            _model_dl_state["progress_pct"] = pct_capped
+                            _model_dl_state["percent"] = pct_capped
                             _model_dl_state["speed_mb_s"] = round((done / (1024 * 1024)) / dt, 2)
             part.replace(dst)
             with _model_dl_lock:
-                _model_dl_state.update({"status": "completed", "progress_pct": 100.0, "downloaded_bytes": done, "error": ""})
+                _model_dl_state.update({
+                    "status": "done",
+                    "progress_pct": 100.0,
+                    "percent": 100.0,
+                    "downloaded_bytes": done,
+                    "error": "",
+                })
         except InterruptedError:
             try:
                 part.unlink(missing_ok=True)

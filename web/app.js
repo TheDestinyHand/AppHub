@@ -1273,7 +1273,7 @@
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Versione &amp; Aggiornamenti</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.28 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.29 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -2082,15 +2082,18 @@
           const cancelBtn = $("aiModelDlCancelBtn");
           if (!wrap || !st) return;
           const s = String(st.status || "").toLowerCase();
+          const pct = typeof st.percent === "number" ? st.percent : (st.progress_pct || 0);
           if (s === "downloading" || s === "running" || s === "queued") {
             wrap.classList.remove("hidden");
             if (cancelBtn) cancelBtn.style.display = "";
-            if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = `${st.filename} · ${st.speed_mb_s || 0} MB/s`;
-            if ($("aiModelDlPct")) $("aiModelDlPct").textContent = `${st.progress_pct || 0}%`;
-            if ($("aiModelDlBar")) $("aiModelDlBar").style.width = `${st.progress_pct || 0}%`;
+            const mbDone = (Number(st.downloaded_bytes || 0) / (1024 * 1024)).toFixed(1);
+            const mbTot = Number(st.total_bytes || 0) > 0 ? (Number(st.total_bytes) / (1024 * 1024)).toFixed(0) : "?";
+            if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = `${st.filename} · ${mbDone}/${mbTot} MB · ${st.speed_mb_s || 0} MB/s`;
+            if ($("aiModelDlPct")) $("aiModelDlPct").textContent = `${pct}%`;
+            if ($("aiModelDlBar")) $("aiModelDlBar").style.width = `${pct}%`;
             return "active";
           }
-          if (s === "completed" || s === "done" || s === "ready" || Number(st.progress_pct) >= 100) {
+          if (s === "completed" || s === "done" || s === "ready" || Number(pct) >= 100) {
             wrap.classList.add("hidden");
             if (cancelBtn) cancelBtn.style.display = "none";
             return "completed";
@@ -2113,7 +2116,7 @@
             const st = await api(`/api/v1/ai/models/download/status?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
             const phase = _renderDlBanner(st);
             if (phase === "active") {
-              window._apphubModelDlTimer = setTimeout(_pollModelDl, 1200);
+              window._apphubModelDlTimer = setTimeout(_pollModelDl, 1000);
             } else if (phase === "completed") {
               if ($("aiTmModel") && st.filename) $("aiTmModel").value = st.filename;
               if ($("aiTmEnabled") && st.filename) $("aiTmEnabled").checked = true;
@@ -2130,8 +2133,11 @@
             const cat = await api(`/api/v1/ai/models/catalog?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
             const dl = cat.download || {};
             const dlActive = ["downloading", "running", "queued"].includes(String(dl.status || "").toLowerCase());
+            const dlPct = typeof dl.percent === "number" ? dl.percent : (dl.progress_pct || 0);
             const instSet = new Set((cat.installed || []).map((x) => x.name.toLowerCase()));
-            const dirNote = cat.models_dir ? `<div class="muted" style="font-size:10px;margin-bottom:4px;word-break:break-all;">Cartella: ${esc(cat.models_dir)}</div>` : "";
+            const dirNote = cat.models_dir
+              ? `<div class="muted" style="font-size:10px;margin-bottom:4px;word-break:break-all;">Cartella: ${esc(cat.models_dir)} · Si preserva aggiornando sopra l'APK (per sopravvivere alla disinstallazione usa una cartella SAF esterna).</div>`
+              : "";
             $("aiModelCatalogList").innerHTML = dirNote + (cat.catalog || []).map((m) => {
               const installed = instSet.has(String(m.filename || "").toLowerCase());
               const isThisDl = dlActive && dl.model_id === m.id;
@@ -2139,7 +2145,7 @@
               if (installed) {
                 actionHtml = `<div style="display:flex;gap:4px;"><button type="button" class="btn sm ghost" data-use-gguf="${esc(m.filename)}">Usa</button><button type="button" class="btn sm danger" data-del-gguf="${esc(m.filename)}">Elimina</button></div>`;
               } else if (isThisDl) {
-                actionHtml = `<button type="button" class="btn sm" disabled>In download… ${dl.progress_pct || 0}%</button>`;
+                actionHtml = `<button type="button" class="btn sm" disabled>In download… ${dlPct}%</button>`;
               } else {
                 actionHtml = `<button type="button" class="btn sm primary" data-dl-gguf="${esc(m.id)}" ${dlActive ? "disabled" : ""}>Scarica</button>`;
               }

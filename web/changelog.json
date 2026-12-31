@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.28",
+  "version": "1.14.0-beta.29",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.29",
+      "title": "Download modelli .gguf persistente & ripristino barra UI",
+      "summary": "Lock anti-doppio avvio (already_running: true), polling 1s con MB scaricati/totali e ripristino immediato al rientro in Impostazioni.",
+      "highlights": [
+        {
+          "label": "Barra download persistente",
+          "detail": "Ripristinata automaticamente uscendo e rientrando in Impostazioni.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Nota cartella modelli",
+          "detail": "Percorso reale visibile (filesDir/models/ fuori da app_code/ + scan SAF/Download).",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.28",
       "title": "Toast diagnostico downloadApk & bump APK 1.1.2",

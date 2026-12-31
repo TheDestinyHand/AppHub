@@ -1107,7 +1107,7 @@
         <summary class="settings-acc-sum"><span>Motore AI &amp; Modalità</span><span class="settings-acc-meta">${esc(curModeLbl)}</span></summary>
         <div class="settings-acc-body">
         <div class="muted" style="font-size:12px;margin-bottom:8px;">Scegli se mostrare solo algoritmo, solo LLM, il meglio per ogni azione, oppure entrambi affiancati.</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" id="gsComputeModeRow">
+        <div id="gsComputeModeRow">
           ${[["algo_only", "Solo algoritmo"], ["llm_only", "Solo LLM"], ["best", "Il meglio per ogni azione"], ["both", "Entrambi"]].map(([val, lbl]) => {
             return `<button type="button" class="btn sm ${curCmode === val ? "primary" : ""}" data-gs-cmode="${val}">${lbl}</button>`;
           }).join("")}
@@ -1203,25 +1203,30 @@
             </div>
           </details>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-          <button id="gsAiSaveBtn" type="button" class="btn sm primary">Salva motore AI</button>
-          <button id="gsAiTestBtn" type="button" class="btn sm">Test connessione</button>
-          <button type="button" class="btn sm ghost" data-ai-wizard="external_pc">Wizard PC</button>
-          <button type="button" class="btn sm ghost" data-ai-wizard="android_phone">Wizard Termux</button>
-          <span id="gsAiTestOut" class="muted" style="font-size:12px;font-variant-numeric:tabular-nums;"></span>
-        </div>
-        <div style="border-top:1px solid var(--line);padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
-          <span class="muted"><strong>Motore LLM preferito (Ibrido)</strong></span>
-          <select id="gsAiTarget" style="width:auto;min-width:165px;">
-            <option value="auto">Auto (PC → Telefono)</option>
-            <option value="pc_local">PC Locale</option>
-            <option value="android_phone">Telefono (Termux)</option>
-          </select>
-        </div>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--text-muted);">
-          <input type="checkbox" id="gsAiAutoUpgrade" />
-          Auto-sintetizza bozze algoritmo con LLM quando attivo
-        </label>
+        <details class="ai-adv-details">
+          <summary>Avanzate &amp; salvataggio manuale ▾</summary>
+          <div class="ai-adv-body">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="gsAiSaveBtn" type="button" class="btn sm primary">Salva motore AI</button>
+              <button id="gsAiTestBtn" type="button" class="btn sm">Test connessione</button>
+              <button type="button" class="btn sm ghost" data-ai-wizard="external_pc">Wizard PC</button>
+              <button type="button" class="btn sm ghost" data-ai-wizard="android_phone">Wizard Termux</button>
+              <span id="gsAiTestOut" class="muted" style="font-size:12px;font-variant-numeric:tabular-nums;"></span>
+            </div>
+            <div style="border-top:1px solid var(--line);padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+              <span class="muted"><strong>Motore LLM preferito (Ibrido)</strong></span>
+              <select id="gsAiTarget" style="width:auto;min-width:165px;">
+                <option value="auto">Auto (PC → Telefono)</option>
+                <option value="pc_local">PC Locale</option>
+                <option value="android_phone">Telefono (Termux)</option>
+              </select>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);">
+              <input type="checkbox" id="gsAiAutoUpgrade" />
+              Auto-sintetizza bozze algoritmo con LLM quando attivo
+            </label>
+          </div>
+        </details>
         <div id="aiVoiceSubWrap" class="hidden" style="padding:10px;border-radius:10px;background:var(--surface-low,var(--bg-elevated));margin-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
             <span class="muted"><strong>Voce / Whisper locale</strong></span>
@@ -1279,11 +1284,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.36</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.37</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.36 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.37 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -2793,14 +2798,14 @@
           ${Object.keys(labels).map((d) => {
             const info = doms[d] || {};
             const lr = info.last_refresh ? `${info.last_refresh.ran_at.slice(0, 10)} (+${info.last_refresh.added_count || 0} / -${info.last_refresh.pruned_count || 0})` : "mai";
-            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:12px;">
-              <span><strong>${labels[d]}</strong> <span class="muted">· bloccati ${info.dismissed_count || 0} · ultimo: ${esc(lr)}</span></span>
-              <span style="display:inline-flex;gap:6px;align-items:center;">
-                <select data-cat-freq="${d}" style="width:auto;padding:2px 6px;font-size:11.5px;">
+            return `<div class="cat-row">
+              <div style="min-width:0;"><strong>${labels[d]}</strong><div class="muted" style="font-size:11px;">bloccati ${info.dismissed_count || 0} · ultimo: ${esc(lr)}</div></div>
+              <span class="cat-row-ctrl">
+                <select data-cat-freq="${d}">
                   <option value="daily" ${info.frequency === "daily" ? "selected" : ""}>Giornaliero</option>
                   <option value="weekly" ${info.frequency !== "daily" ? "selected" : ""}>Settimanale</option>
                 </select>
-                <button class="btn sm ghost" data-cat-run="${d}" style="padding:2px 8px;font-size:11px;">↻</button>
+                <button class="btn sm ghost icon-round-btn" data-cat-run="${d}" title="Aggiorna ${labels[d]}" aria-label="Aggiorna ${labels[d]}">↻</button>
               </span>
             </div>`;
           }).join("")}
@@ -4181,9 +4186,16 @@
       carico: { lbl: "Carico", dur: "3–4h+", ico: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>` },
     };
     const _allSlotsDone = slotDefs.length > 0 && slotDefs.every(([k]) => isSlotDone(k));
-    const _menuMascot = window.FocusMascot
-      ? `<div class="mascot-perched-banner" style="margin:24px 0 10px;"><div><strong style="font-size:13px;">Menu di oggi</strong><div class="muted" style="font-size:11px;">${_allSlotsDone ? "Tutto completato — Focus si riposa" : "Spunta le sotto-azioni per avanzare"}</div></div><div class="mascot-perched" data-mascot-size="88">${window.FocusMascot.render(_allSlotsDone ? "sleep" : "idle", { size: 88 })}</div></div>`
-      : "";
+    const _doneCount = slotDefs.filter(([k]) => isSlotDone(k)).length;
+    const _menuMascot = `
+      <div class="focus-card mascot-card-wrap" style="margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3 style="margin:0;">Menu di oggi</h3>
+          <span class="badge ok">${_doneCount}/${slotDefs.length} completate</span>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:4px;">${_allSlotsDone ? "Tutto completato — Focus si riposa" : "Spunta le sotto-azioni per avanzare"}</div>
+        ${window.FocusMascot ? `<div class="mascot-perched-abs" data-mascot-size="92">${window.FocusMascot.render(_allSlotsDone ? "sleep" : "idle", { size: 92 })}</div>` : ""}
+      </div>`;
 
     return `
       ${_menuMascot}
@@ -4198,6 +4210,8 @@
           const s = getSlotData(menus, key);
           const msList = Array.isArray(s.milestones) ? s.milestones : [];
           const done = isSlotDone(key);
+          const msDoneCnt = msList.filter((m) => isMsDone(m.id)).length;
+          const pct = done ? 100 : (msList.length ? Math.round((msDoneCnt / msList.length) * 100) : 0);
           const timeTags = key === "piatto" ? [["30", "30m"], ["60", "1h"], ["120", "2h"], ["180", "3h+"]] : [["15", "15m"], ["30", "30m"], ["60", "1h"]];
           return `
             <div class="menu-slot ${done ? "slot-done" : ""}">
@@ -4211,11 +4225,12 @@
                 </div>
               </div>
               <div class="menu-slot-title">${esc(s.title)}</div>
+              <div class="menu-slot-prog"><span style="width:${pct}%;"></span></div>
               ${s.azione_specifica ? `<div class="menu-slot-action">${esc(s.azione_specifica)}</div>` : ""}
               ${msList.length ? `
-                <div style="margin-top:6px;display:grid;gap:4px;">
+                <div style="margin-top:6px;display:grid;gap:5px;">
                   ${msList.map((m) => `
-                    <label style="font-size:12px;display:flex;gap:6px;align-items:flex-start;color:${isMsDone(m.id) ? "var(--ok)" : "var(--text)"};">
+                    <label style="font-size:12px;display:flex;gap:8px;align-items:flex-start;color:${isMsDone(m.id) ? "var(--ok)" : "var(--text)"};">
                       <input type="checkbox" data-ms-id="${esc(m.id)}" ${isMsDone(m.id) ? "checked" : ""}>
                       <span>${esc(m.label)} <span class="muted">(${esc(m.time || "")})</span></span>
                     </label>`).join("")}
@@ -4233,9 +4248,9 @@
           <strong>Progetto casuale (${esc(nudge.status)})</strong>
           <div><b>${esc(nudge.title)}</b> — ${esc(nudge.prompt)}</div>
         </div>` : ""}
-      <div class="row" style="margin-top:10px;">
-        <button class="btn sm warn" id="menuResetBtn">${state.resetMenuActive ? "Torna al Menu" : "Reset pomeriggio"}</button>
-        ${state.online ? '<button class="btn sm" id="menuRegenBtn">Rigenera Subito</button>' : ""}
+      <div class="row" style="margin-top:12px;">
+        <button class="btn sm" id="menuResetBtn">${state.resetMenuActive ? "Torna al Menu" : "Reset pomeriggio"}</button>
+        ${state.online ? '<button class="btn sm primary" id="menuRegenBtn">Rigenera subito</button>' : ""}
       </div>
     `;
   }
@@ -5625,29 +5640,28 @@
       ? `<div class="focus-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;"><span><strong>⚙ ${esc(_activeJobList[0].label || "Job attivo")}</strong></span><button type="button" class="btn sm ghost" data-focus-nav="news">Vedi Notizie</button></div>`
       : "";
 
-    const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 48 }) : "";
+    const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 92 }) : "";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.37";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
-        <div class="focus-head">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span id="focusMascotBtn" title="Tap per reazione · Doppio tap o pressione lunga per azioni rapide" style="cursor:pointer;display:inline-flex;align-items:center;">${catHtml}</span>
-            <div>
-              <div style="display:flex;align-items:baseline;gap:8px;">
-                <h1 class="focus-title">Focus</h1>
-                <span class="muted" style="font-size:12px;">${bandLabel}${timeOverride !== "real" ? " · anteprima" : ""}</span>
-              </div>
-            </div>
+        <div class="focus-head" style="padding-bottom:0;">
+          <div style="display:flex;align-items:baseline;gap:8px;min-width:0;">
+            <h1 class="focus-title">Focus ${bandLabel}</h1>
+            <button type="button" class="muted" id="focusVerBtn" style="border:none;background:none;padding:0;font-size:11px;font-variant-numeric:tabular-nums;cursor:pointer;">${esc(shortVer)}</button>
+            ${timeOverride !== "real" ? `<span class="muted" style="font-size:11px;">· anteprima</span>` : ""}
           </div>
-          <button type="button" class="focus-ver-badge" id="focusVerBtn">${esc(verLbl)}</button>
         </div>
         ${jobLine}`;
     }
 
+    const _perchedCat = window.FocusMascot ? `<span id="focusMascotBtn" class="mascot-perched-abs" title="Tap per reazione · Doppio tap o pressione lunga per azioni rapide">${catHtml}</span>` : "";
+
     if (band === "morning") {
       primSlot.innerHTML = `
-        <div class="focus-card">
+        <div class="focus-card mascot-card-wrap">
+          ${_perchedCat}
           <div class="focus-card-kicker">Menu di oggi</div>
-          <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
             <button type="button" class="btn sm ${state.selectedEnergy === "scarico" ? "primary" : ""}" data-focus-en="scarico">Scarico</button>
             <button type="button" class="btn sm ${state.selectedEnergy === "normale" ? "primary" : ""}" data-focus-en="normale">Normale</button>
             <button type="button" class="btn sm ${state.selectedEnergy === "carico" ? "primary" : ""}" data-focus-en="carico">Carico</button>
@@ -5658,7 +5672,7 @@
         secSlot.innerHTML = `
           <div class="focus-card">
             <div class="focus-card-kicker">Azione rapida</div>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:8px;">
               <button type="button" class="btn sm primary" id="focusQuickBucket">+ Secchio</button>
               <button type="button" class="btn sm" data-focus-nav="hub">Hub →</button>
             </div>
@@ -5666,10 +5680,11 @@
       }
     } else if (band === "afternoon") {
       primSlot.innerHTML = `
-        <div class="focus-card">
+        <div class="focus-card mascot-card-wrap">
+          ${_perchedCat}
           <div class="focus-card-kicker">Prossimo passo attivo</div>
-          <div style="font-size:13px;margin-bottom:8px;">Riprendi il piatto principale o contorno dal tuo Menu di oggi.</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <div style="font-size:13.5px;margin-bottom:10px;">Riprendi il piatto principale o contorno dal tuo Menu di oggi.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn sm primary" data-focus-nav="menu">Apri Menu</button>
             <button type="button" class="btn sm" id="focusResetPmBtn">Reset pomeriggio</button>
           </div>
@@ -5683,9 +5698,10 @@
       }
     } else {
       primSlot.innerHTML = `
-        <div class="focus-card">
+        <div class="focus-card mascot-card-wrap">
+          ${_perchedCat}
           <div class="focus-card-kicker">Dove eri rimasto?</div>
-          <div style="font-size:13px;margin-bottom:8px;">Lascia una nota di chiusura veloce così domani riparti senza attrito.</div>
+          <div style="font-size:13.5px;margin-bottom:10px;">Lascia una nota di chiusura veloce così domani riparti senza attrito.</div>
           <button type="button" class="btn sm primary" id="focusEveningStopBtn">Sto staccando</button>
         </div>`;
       if (secSlot) {

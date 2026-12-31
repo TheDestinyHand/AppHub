@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.36",
+  "version": "1.14.0-beta.37",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-31",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Fix visivi mobile: bottom-nav a 5 colonne reali, FAB sopra la nav, Mascotte Focus più grande e leggibile, pannello Notizie compatto, durate Menu verticali e sub-schede Motore AI.",
+  "notes_summary": "Allineamento visivo totale Material 3 Expressive: card 20px, input 14px, pulsanti a pillola 999px, superfici tonali morbide, bottom-nav a pillola con Impost., Focus 92px sul bordo card e sub-pannello Avanzate in Motore AI.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.36",
+    "version": "1.14.0-beta.37",
     "branch": "beta",
-    "notes": "Fix visivi mobile: bottom-nav a 5 colonne reali, FAB sopra la nav, Mascotte Focus più grande e leggibile, pannello Notizie compatto, durate Menu verticali e sub-schede Motore AI."
+    "notes": "Allineamento visivo totale Material 3 Expressive: card 20px, input 14px, pulsanti a pillola 999px, superfici tonali morbide, bottom-nav a pillola con Impost., Focus 92px sul bordo card e sub-pannello Avanzate in Motore AI."
   }
 }

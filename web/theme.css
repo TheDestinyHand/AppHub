@@ -1,42 +1,50 @@
-/* MorningAI — Sistema Grafico Multi-Stile (4 stili × Scura/Chiara × 6 colori segnale + custom) */
-/* Default: Svizzera / Tecnica (swiss) + Scuro (dark) + Rosso Svizzero (#D52B1E) */
+/* MorningAI — Sistema Grafico Material 3 Expressive (default) + Store dei Temi */
+/* Default: Material 3 Expressive scuro (#0D0E12 / #171921 / #212430) */
 
 :root {
   color-scheme: dark;
-  --bg: #0A0A0A;
-  --bg-elevated: #111111;
-  --surface: #141414;
-  --surface-hover: #1C1C1C;
-  --line: #262626;
-  --line-strong: #3F3F46;
-  --text: #F4F4F0;
-  --text-muted: #A1A1AA;
-  --text-subtle: #71717A;
+  --bg: #0D0E12;
+  --bg-elevated: #212430;
+  --surface-lowest: #090A0D;
+  --surface-low: #12141A;
+  --surface: #171921;
+  --surface-high: #212430;
+  --surface-highest: #282C3A;
+  --surface-hover: #282C3A;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --text: #F4F4F6;
+  --text-muted: #9FA5B5;
+  --text-subtle: #767D90;
 
-  /* Accento default: Rosso Svizzero */
-  --accent: #D52B1E;
-  --accent-hover: #B92217;
-  --accent-text: #FF4D40;
-  --accent-soft: rgba(213, 43, 30, 0.14);
-  --on-accent: #FFFFFF;
+  /* Accento default: Material 3 Expressive Indigo morbido */
+  --accent: #7B8CDE;
+  --accent-hover: #6A7BD1;
+  --accent-text: #C5CEFA;
+  --accent-soft: rgba(123, 140, 222, 0.18);
+  --on-accent: #0F1222;
 
-  /* Stati semantici sobri */
-  --ok: #2E9E5B;
-  --warn: #C2982B;
-  --danger: #D52B1E;
+  /* Stati semantici morbidi */
+  --ok: #34D399;
+  --warn: #FBBF24;
+  --danger: #F87171;
 
-  /* Geometria e tipografia Svizzera */
-  --radius: 2px;
-  --radius-sm: 0px;
-  --border: 1px solid var(--line);
+  /* Geometria Material 3 Expressive */
+  --radius: 20px;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+  --border: 1px solid rgba(255, 255, 255, 0.06);
   --shadow: none;
-  --panel-pad: 14px;
-  --grid-gap: 10px;
+  --panel-pad: 16px;
+  --grid-gap: 12px;
   --font-sans: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
   /* Alias compatibilità per viste e plugin */
-  --surface-2: var(--bg-elevated);
+  --surface-2: var(--surface-high);
   --muted: var(--text-muted);
   --sfizio: var(--text-muted);
   --offscreen: var(--ok);
@@ -981,25 +989,27 @@ body.ui-basic #debugWrenchBtn {
 /* [v1.14.0-beta.10] Unificazione Temi: Modalità Chiara reale + Override Colore segnale + M3 Expressive */
 :root[data-theme-pack="m3_expressive"],
 :root:not([data-style="swiss"]):not([data-theme-pack="swiss"]):not([data-theme-pack="carta_calda"]):not([data-theme-pack="botanico"]):not([data-theme-pack="officina"]):not([data-theme-pack="graphite"]):not([data-theme-pack="bento"]) {
-  --bg: #0F1014;
-  --surface-lowest: #0B0C10;
-  --surface-low: #171920;
-  --surface: #1F222C;
-  --surface-high: #2A2E3B;
-  --surface-highest: #353A4A;
-  --bg-elevated: #1F222C;
-  --text: #F1F3F8;
-  --text-muted: #A3AABB;
-  --muted: #A3AABB;
-  --line: rgba(255, 255, 255, 0.08);
-  --accent: #8B7CF6;
-  --accent-text: #D1C9FF;
-  --accent-soft: rgba(139, 124, 246, 0.18);
-  --on-accent: #0F0A28;
+  --bg: #0D0E12;
+  --surface-lowest: #090A0D;
+  --surface-low: #12141A;
+  --surface: #171921;
+  --surface-high: #212430;
+  --surface-highest: #282C3A;
+  --bg-elevated: #212430;
+  --surface-hover: #282C3A;
+  --text: #F4F4F6;
+  --text-muted: #9FA5B5;
+  --muted: #9FA5B5;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --accent: #7B8CDE;
+  --accent-text: #C5CEFA;
+  --accent-soft: rgba(123, 140, 222, 0.18);
+  --on-accent: #0F1222;
   --mascot-body: #242836;
-  --mascot-rim: rgba(209, 201, 255, 0.28);
-  --mascot-accent: #8B7CF6;
-  --mascot-eye: #D1C9FF;
+  --mascot-rim: rgba(255, 198, 120, 0.35);
+  --mascot-accent: #7B8CDE;
+  --mascot-eye: #C5CEFA;
 }
 
 /* Modalità Chiara REALE sopra ogni preset base */

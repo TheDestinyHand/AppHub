@@ -7,13 +7,13 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>AppHub</title>
-  <script src="/platform.js?v=1.14.0-beta.36"></script>
-  <script src="/mascot.js?v=1.14.0-beta.36"></script>
-  <script src="/appearance.js?v=1.14.0-beta.36"></script>
+  <script src="/platform.js?v=1.14.0-beta.37"></script>
+  <script src="/mascot.js?v=1.14.0-beta.37"></script>
+  <script src="/appearance.js?v=1.14.0-beta.37"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
   <script src="/onboarding.js"></script>
-  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.36">
+  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.37">
 </head>
 <body>
   <div id="toast" class="toast"></div>
@@ -32,18 +32,18 @@
     <header class="topbar" style="flex-wrap:nowrap;overflow:hidden;">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
         <div class="brand" style="white-space:nowrap;">AppHub</div>
-        <span id="instanceStatusDot" title="Stato connessione" style="width:8px;height:8px;border-radius:999px;background:var(--text-muted);display:inline-block;flex-shrink:0;"></span>
         <span id="instanceStatusBadge" class="hidden" aria-hidden="true"></span>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
-        <button id="gpsPillBtn" type="button" class="gps-pill" title="Motore GPS (Goal → Plan → System)">🎯 Auto</button>
-        <button id="debugWrenchBtn" class="btn sm ghost hidden" style="display:none;padding:4px 7px;align-items:center;" title="Diagnostica Debug" aria-label="Diagnostica Debug">🔧</button>
-        <button id="openGlobalSearchBtn" class="btn sm ghost" style="padding:4px 8px;display:inline-flex;align-items:center;" title="Cerca ovunque (Ctrl+K)" aria-label="Cerca ovunque">
+        <button id="gpsPillBtn" type="button" class="gps-pill" title="Motore GPS (Goal → Plan → System)">
+          <span id="instanceStatusDot" class="gps-dot" title="Stato connessione"></span>
+          <span id="gpsPillText">Auto</span>
+        </button>
+        <button id="debugWrenchBtn" class="btn sm ghost hidden" style="display:none;padding:6px 9px;align-items:center;" title="Diagnostica Debug" aria-label="Diagnostica Debug">🔧</button>
+        <button id="openGlobalSearchBtn" class="btn sm ghost icon-round-btn" title="Cerca ovunque (Ctrl+K)" aria-label="Cerca ovunque">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         </button>
-        <button id="openGlobalSettingsBtn" class="btn sm ghost hidden" style="padding:4px 8px;" title="Impostazioni globali" aria-label="Impostazioni globali">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
+        <button id="openGlobalSettingsBtn" class="btn sm ghost hidden" style="display:none;" title="Impostazioni globali" aria-label="Impostazioni globali"></button>
         <span id="connStatus" class="status-pill hidden" aria-hidden="true">verifica…</span>
       </div>
     </header>
@@ -95,40 +95,41 @@
 
       <!-- Vista 0: Notizie (pool settimanale 30-40) -->
       <section id="view-news" class="view">
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h3 style="margin:0;">Notizie</h3>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <button id="newsViewModeToggle" type="button" class="btn sm ghost hidden" title="Alterna vista Algoritmo / LLM">LLM</button>
-              <button id="newsFetchAlgoBtn" type="button" class="btn sm" title="Scarica e analizza feed">↓ Scarica</button>
-              <button id="newsUpgradeAlgoBtn" type="button" class="btn sm" title="Converti le bozze algoritmo in sintesi LLM">Sintetizza bozze</button>
-              <span id="newsLlmTargetWrap" class="hidden" aria-hidden="true">
-                <select id="newsLlmTarget" class="hidden">
-                  <option value="auto">Auto</option>
-                  <option value="pc_local">PC Locale</option>
-                  <option value="android_phone">Telefono (Termux)</option>
-                </select>
-              </span>
-              <span id="newsLlmStaticBadge" class="badge hidden" style="font-size:11px;"></span>
-              <button id="newsMoreMenuBtn" type="button" class="btn sm ghost" title="Altre opzioni notizie" style="padding:3px 8px;font-weight:700;">⋮</button>
-              <button id="newsForceBatchBtn" type="button" class="btn sm ghost hidden" title="Forza raccolta e sintesi notizie">↻ Forza notizie</button>
-              <button id="newsClearMenuBtn" type="button" class="btn sm ghost hidden" title="Elimina notizie per prove pulite">Pulisci</button>
-              <button id="newsSourcesBtn" type="button" class="btn sm primary hidden">+ Aggiungi fonti</button>
-              <button id="newsCircleBtn" type="button" class="btn sm ghost hidden">Cerchia</button>
-              <span id="newsCounter" class="muted"></span>
+        <div class="panel news-ctrl-panel">
+          <div class="news-ctrl-row1">
+            <div class="chip-tabs" id="newsTabs" style="margin:0;padding:0;">
+              <button class="chip-tab active" data-news-filter="unread">Non lette</button>
+              <button class="chip-tab" data-news-filter="all">Tutte</button>
+              <button class="chip-tab" data-news-filter="today">★ Per oggi</button>
             </div>
+            <span id="newsCounter" class="muted news-counter-pill"></span>
           </div>
-          <div id="newsSyncStatus" class="muted" style="font-size:11px;margin-top:4px;"></div>
-          <div id="newsAlgoBanner" class="hidden" style="margin-top:8px;padding:8px 10px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--radius,6px);background:var(--surface,#141414);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;"></div>
-          <div id="newsUpgradeBanner" class="hidden" style="margin-top:8px;padding:8px 10px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--radius,6px);background:var(--surface,#141414);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;"></div>
+          <div class="news-ctrl-row2">
+            <button id="newsViewModeToggle" type="button" class="btn sm ghost hidden" title="Alterna vista Algoritmo / LLM">LLM</button>
+            <button id="newsFetchAlgoBtn" type="button" class="btn sm primary" title="Scarica e analizza feed">↓ Scarica</button>
+            <button id="newsUpgradeAlgoBtn" type="button" class="btn sm" title="Converti le bozze algoritmo in sintesi LLM">Sintetizza bozze</button>
+            <span id="newsLlmTargetWrap" class="hidden" aria-hidden="true">
+              <select id="newsLlmTarget" class="hidden">
+                <option value="auto">Auto</option>
+                <option value="pc_local">PC Locale</option>
+                <option value="android_phone">Telefono (Termux)</option>
+              </select>
+            </span>
+            <span id="newsLlmStaticBadge" class="badge hidden" style="font-size:11px;"></span>
+            <button id="newsMoreMenuBtn" type="button" class="btn sm ghost icon-round-btn" title="Altre opzioni notizie" aria-label="Altre opzioni notizie" style="margin-left:auto;font-weight:700;">⋮</button>
+            <button id="newsForceBatchBtn" type="button" class="btn sm ghost hidden" title="Forza raccolta e sintesi notizie">↻ Forza notizie</button>
+            <button id="newsClearMenuBtn" type="button" class="btn sm ghost hidden" title="Elimina notizie per prove pulite">Pulisci</button>
+            <button id="newsSourcesBtn" type="button" class="btn sm primary hidden">+ Aggiungi fonti</button>
+            <button id="newsCircleBtn" type="button" class="btn sm ghost hidden">Cerchia</button>
+          </div>
+          <div id="newsSyncStatus" class="muted" style="font-size:11px;margin-top:6px;"></div>
+          <div id="newsAlgoBanner" class="hidden" style="margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--surface-high);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;"></div>
+          <div id="newsUpgradeBanner" class="hidden" style="margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--surface-high);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;"></div>
           <div id="newsPendingBar" class="row hidden" style="margin-top:8px;">
             <button id="summarizePendingBtn" class="btn sm primary">Sintetizza in coda</button>
           </div>
-          <div class="chip-tabs" id="newsTabs" style="margin-top:8px;">
-            <button class="chip-tab active" data-news-filter="unread">Non lette</button>
-            <button class="chip-tab" data-news-filter="all">Tutte</button>
-            <button class="chip-tab" data-news-filter="today">⭐ Per oggi</button>
-          </div>
+        </div>
+        <div class="panel">
           <div id="newsList" class="muted">Caricamento…</div>
         </div>
       </section>
@@ -145,13 +146,8 @@
 
       <!-- Vista 1b: Menu di oggi (sempre accessibile) -->
       <section id="view-menu" class="view">
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <h3 style="margin:0;">Menu di oggi</h3>
-            <span id="menuProgressBadge" class="badge ok">0/4 completate</span>
-          </div>
-          <div id="menuStandaloneBody" style="margin-top:8px;">Caricamento…</div>
-        </div>
+        <div id="menuStandaloneBody">Caricamento…</div>
+        <span id="menuProgressBadge" class="badge ok hidden" aria-hidden="true">0/3 completate</span>
       </section>
 
       <!-- Vista 2: Progetti Attivi con recap a 4 blocchi -->
@@ -196,17 +192,12 @@
 
       <!-- Vista 3b: HUB (solo griglia app attive + Gestisci moduli) -->
       <section id="view-hub" class="view">
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-            <h3 style="margin:0;">Hub Moduli</h3>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button id="openFeaturesBtn" class="btn sm ghost">Esplora funzioni</button>
-              <button id="openPanoramicaBtn" class="btn sm ghost">◫ Panoramica 90gg</button>
-              <button id="managePluginsBtn" class="btn sm ghost">⚙ Gestisci moduli</button>
-            </div>
-          </div>
-          <div id="hubGrid" class="hub-grid" style="margin-top:12px;"></div>
+        <div class="hub-quick-scroll" aria-label="Azioni rapide Hub">
+          <button id="openFeaturesBtn" class="btn sm ghost">Esplora funzioni</button>
+          <button id="openPanoramicaBtn" class="btn sm ghost">◫ Panoramica 90gg</button>
+          <button id="managePluginsBtn" class="btn sm ghost">⚙ Gestisci moduli</button>
         </div>
+        <div id="hubGrid" class="hub-grid" style="margin-top:12px;"></div>
       </section>
 
       <!-- Vista 4: Altro (sezioni avanzate interne a morning_ai) -->
@@ -370,24 +361,24 @@
 
     <nav class="bottom-nav bottom-nav-5" aria-label="Navigazione principale">
       <button class="nav-btn active" data-view="oggi">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg></span>
         <span>Focus</span>
       </button>
       <button class="nav-btn" data-view="news">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
         <span>Notizie</span>
       </button>
       <button class="nav-btn" data-view="menu">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2"/></svg>
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2"/></svg></span>
         <span>Menu</span>
       </button>
       <button class="nav-btn" data-view="hub">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>
         <span>Hub</span>
       </button>
       <button class="nav-btn" data-view="impostazioni">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Impostazioni</span>
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        <span>Impost.</span>
       </button>
     </nav>
   </div>

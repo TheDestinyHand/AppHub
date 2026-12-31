@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.36",
+  "version": "1.14.0-beta.37",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.37",
+      "title": "Allineamento visivo Material 3 Expressive",
+      "summary": "Override globale M3 Expressive: card 20px, input/sub-card 14px, pulsanti a pillola 999px, bottoni danger/warn morbidi, tipografia normale (stop uppercase), header 56px pulito, bottom-nav 5 colonne con Impost. e pillola attiva, Focus 92px sul bordo superiore delle card, pannello Notizie 2 righe, energia Menu a pillola con mini-barre progresso e Hub a pillole scrollabili.",
+      "highlights": [
+        {
+          "label": "Geometria M3 Expressive",
+          "detail": "Superfici tonali (#0D0E12 / #171921 / #212430), raggi 20px/14px/999px ovunque.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Mascotte Focus & Nav",
+          "detail": "Gatto Focus 92px appoggiato sul bordo superiore delle card e pillola attiva sulla bottom-nav.",
+          "route": "#/menu"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.36",
       "title": "Fix visivi mobile (nav 5 colonne, Menu, Notizie, sub-schede AI)",

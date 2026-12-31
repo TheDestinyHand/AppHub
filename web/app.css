@@ -1375,3 +1375,565 @@ textarea { min-height: 110px; resize: vertical; }
   border-top: 1px solid var(--line, #242424);
   font-size: 12px;
 }
+
+/* =========================================================================
+   [1.14.0-beta.37] ALLINEAMENTO VISIVO TOTALE — MATERIAL 3 EXPRESSIVE
+   Override finale globale: elimina lo stile squadrato Svizzero ovunque
+   (resta attivo solo se l'utente sceglie esplicitamente data-theme-pack="swiss")
+   ========================================================================= */
+
+:root:not([data-theme-pack="swiss"]) {
+  --radius: 20px;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --border: 1px solid rgba(255, 255, 255, 0.06);
+  --mascot-rim: rgba(255, 198, 120, 0.35);
+}
+
+/* 1. Superfici tonali & angoli 20px su TUTTE le card / pannelli / accordion */
+:root:not([data-theme-pack="swiss"]) .panel,
+:root:not([data-theme-pack="swiss"]) .home-meteo-card,
+:root:not([data-theme-pack="swiss"]) .home-news-panel,
+:root:not([data-theme-pack="swiss"]) .focus-card,
+:root:not([data-theme-pack="swiss"]) .plugin-card,
+:root:not([data-theme-pack="swiss"]) .swipe-card,
+:root:not([data-theme-pack="swiss"]) .menu-slot,
+:root:not([data-theme-pack="swiss"]) .nudge-box,
+:root:not([data-theme-pack="swiss"]) .example-box,
+:root:not([data-theme-pack="swiss"]) .news-meta-grid,
+:root:not([data-theme-pack="swiss"]) .proj-block,
+:root:not([data-theme-pack="swiss"]) .login-screen,
+:root:not([data-theme-pack="swiss"]) details.settings-acc {
+  border-radius: 20px !important;
+  background: var(--surface, #171921) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  box-shadow: none !important;
+}
+:root:not([data-theme-pack="swiss"]) .panel,
+:root:not([data-theme-pack="swiss"]) .focus-card,
+:root:not([data-theme-pack="swiss"]) .home-meteo-card,
+:root:not([data-theme-pack="swiss"]) .home-news-panel {
+  padding: 16px 18px;
+}
+:root:not([data-theme-pack="swiss"]) details.settings-acc {
+  margin-bottom: 10px;
+}
+:root:not([data-theme-pack="swiss"]) details.settings-acc[open] {
+  background: var(--surface, #171921) !important;
+}
+:root:not([data-theme-pack="swiss"]) details.settings-acc > summary.settings-acc-sum {
+  padding: 15px 18px;
+}
+:root:not([data-theme-pack="swiss"]) details.settings-acc[open] > summary.settings-acc-sum {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+:root:not([data-theme-pack="swiss"]) details.settings-acc > .settings-acc-body {
+  padding: 14px 18px 16px;
+}
+
+/* Sub-card interne, input, select, dropdown: 14px, h>=44px */
+:root:not([data-theme-pack="swiss"]) input[type="text"],
+:root:not([data-theme-pack="swiss"]) input[type="url"],
+:root:not([data-theme-pack="swiss"]) input[type="password"],
+:root:not([data-theme-pack="swiss"]) input[type="number"],
+:root:not([data-theme-pack="swiss"]) input[type="time"],
+:root:not([data-theme-pack="swiss"]) select,
+:root:not([data-theme-pack="swiss"]) textarea {
+  border-radius: 14px !important;
+  background: var(--surface-high, #212430) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: var(--text) !important;
+  padding: 10px 12px;
+  min-height: 44px;
+}
+:root:not([data-theme-pack="swiss"]) textarea {
+  min-height: 104px;
+}
+:root:not([data-theme-pack="swiss"]) input:focus,
+:root:not([data-theme-pack="swiss"]) select:focus,
+:root:not([data-theme-pack="swiss"]) textarea:focus {
+  border-color: var(--accent) !important;
+}
+
+/* Griglia rapida 4x2 (Focus): .home-tile 18px senza bordi marcati */
+:root:not([data-theme-pack="swiss"]) .home-tile {
+  border-radius: 18px !important;
+  background: var(--surface, #171921) !important;
+  border: 1px solid rgba(255, 255, 255, 0.04) !important;
+  min-height: 70px;
+  padding: 12px 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+:root:not([data-theme-pack="swiss"]) .home-tile svg {
+  width: 22px;
+  height: 22px;
+}
+:root:not([data-theme-pack="swiss"]) .home-tile-more {
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
+  border: none !important;
+}
+:root:not([data-theme-pack="swiss"]) .home-tile:active {
+  background: var(--surface-hover, #282C3A) !important;
+  transform: scale(0.97);
+}
+
+/* TUTTI i pulsanti a pillola (999px) e testo normale */
+:root:not([data-theme-pack="swiss"]) button.btn,
+:root:not([data-theme-pack="swiss"]) .btn,
+:root:not([data-theme-pack="swiss"]) .btn.primary,
+:root:not([data-theme-pack="swiss"]) .btn.ghost,
+:root:not([data-theme-pack="swiss"]) .btn.danger,
+:root:not([data-theme-pack="swiss"]) .btn.warn,
+:root:not([data-theme-pack="swiss"]) .btn.ok,
+:root:not([data-theme-pack="swiss"]) .chip-tab,
+:root:not([data-theme-pack="swiss"]) .mini-chip,
+:root:not([data-theme-pack="swiss"]) .gps-pill,
+:root:not([data-theme-pack="swiss"]) .focus-ver-badge,
+:root:not([data-theme-pack="swiss"]) .home-fab-bucket {
+  border-radius: 999px !important;
+  text-transform: none !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600;
+  letter-spacing: 0 !important;
+}
+:root:not([data-theme-pack="swiss"]) .btn {
+  padding: 10px 18px;
+  background: var(--surface-high, #212430);
+  border: none !important;
+  color: var(--text);
+}
+:root:not([data-theme-pack="swiss"]) .btn:hover {
+  background: var(--surface-highest, #282C3A);
+}
+:root:not([data-theme-pack="swiss"]) .btn.sm {
+  padding: 8px 14px;
+  font-size: 12.5px;
+}
+:root:not([data-theme-pack="swiss"]) .btn.primary {
+  background: var(--accent) !important;
+  color: var(--on-accent, #FFFFFF) !important;
+  border: none !important;
+}
+:root:not([data-theme-pack="swiss"]) .btn.ghost {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--text-muted) !important;
+  border: none !important;
+}
+:root:not([data-theme-pack="swiss"]) .btn.ghost:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: var(--text) !important;
+}
+:root:not([data-theme-pack="swiss"]) .btn.danger,
+:root:not([data-theme-pack="swiss"]) #gsFactoryResetBtn {
+  background: rgba(239, 68, 68, 0.14) !important;
+  color: #FCA5A5 !important;
+  border: none !important;
+}
+:root:not([data-theme-pack="swiss"]) .btn.warn {
+  background: rgba(245, 158, 11, 0.14) !important;
+  color: #FCD34D !important;
+  border: none !important;
+}
+:root:not([data-theme-pack="swiss"]) .btn.ok {
+  background: rgba(52, 211, 153, 0.14) !important;
+  color: #6EE7B7 !important;
+  border: none !important;
+}
+.icon-round-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Tipografia pulita (stop UPPERCASE rigido) */
+:root:not([data-theme-pack="swiss"]) .brand,
+:root:not([data-theme-pack="swiss"]) .panel h3,
+:root:not([data-theme-pack="swiss"]) .nav-btn,
+:root:not([data-theme-pack="swiss"]) .energy-btn,
+:root:not([data-theme-pack="swiss"]) .badge,
+:root:not([data-theme-pack="swiss"]) .subapp-title,
+:root:not([data-theme-pack="swiss"]) .subapp-back,
+:root:not([data-theme-pack="swiss"]) .status-pill,
+:root:not([data-theme-pack="swiss"]) .feas-pill {
+  text-transform: none !important;
+  font-family: var(--font-sans) !important;
+  letter-spacing: -0.01em;
+}
+:root:not([data-theme-pack="swiss"]) .panel h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+:root:not([data-theme-pack="swiss"]) .brand::before {
+  content: none !important;
+  display: none !important;
+}
+:root:not([data-theme-pack="swiss"]) .brand {
+  font-size: 17px;
+  font-weight: 700;
+}
+/* Micro-etichette (uniche in uppercase) */
+.focus-card-kicker,
+.menu-slot strong,
+.nudge-box strong,
+.proj-block label,
+.gs-group-title {
+  font-size: 11px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--text-muted) !important;
+}
+/* Numeri tabulari */
+.home-meteo-temp,
+.badge,
+.energy-dur,
+.news-counter-pill,
+.focus-ver-badge,
+.settings-acc-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Badge morbidi */
+:root:not([data-theme-pack="swiss"]) .badge {
+  border-radius: 999px !important;
+  border: none !important;
+  padding: 3px 9px;
+  font-size: 11px;
+  background: var(--surface-high, #212430);
+}
+:root:not([data-theme-pack="swiss"]) .badge.ok {
+  background: rgba(52, 211, 153, 0.14);
+  color: #6EE7B7;
+}
+:root:not([data-theme-pack="swiss"]) .badge.warn {
+  background: rgba(245, 158, 11, 0.14);
+  color: #FCD34D;
+}
+:root:not([data-theme-pack="swiss"]) .badge.danger {
+  background: rgba(239, 68, 68, 0.16);
+  color: #FCA5A5;
+}
+
+/* 2. Header superiore (~56px, 1 riga pulita) */
+.topbar {
+  min-height: 56px;
+  padding: 10px 16px;
+  border-bottom: none !important;
+  background: var(--bg) !important;
+}
+.gps-pill {
+  padding: 6px 12px;
+  background: var(--surface, #171921);
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  font-size: 12px;
+  gap: 6px;
+}
+.gps-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* 2b. Bottom Nav 5 colonne + Pillola M3 Expressive attorno all'icona */
+.bottom-nav.bottom-nav-5 {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  flex-wrap: nowrap !important;
+  background: var(--surface-low, #12141A) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  padding: 6px 6px calc(env(safe-area-inset-bottom) + 6px) !important;
+}
+.bottom-nav.bottom-nav-5 .nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 2px !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  min-width: 0;
+}
+.bottom-nav.bottom-nav-5 .nav-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.bottom-nav.bottom-nav-5 .nav-btn.active {
+  color: var(--text) !important;
+  background: transparent !important;
+}
+.bottom-nav.bottom-nav-5 .nav-btn.active .nav-ico {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.bottom-nav.bottom-nav-5 .nav-btn:hover {
+  background: transparent !important;
+}
+
+/* 3. Mascotte Focus appoggiata sul bordo superiore della card */
+.mascot-card-wrap {
+  position: relative;
+  overflow: visible !important;
+  margin-top: 32px !important;
+  padding-right: 112px !important;
+}
+.mascot-perched-abs {
+  position: absolute;
+  top: -38px;
+  right: 16px;
+  width: 92px;
+  pointer-events: auto;
+  z-index: 5;
+  cursor: pointer;
+}
+.fm-stage {
+  filter: drop-shadow(0 0 8px rgba(255, 198, 120, 0.35)) !important;
+}
+.mascot-perched-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  margin: 26px 0 12px;
+  border-radius: 20px;
+  background: var(--surface, #171921);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  overflow: visible !important;
+}
+.mascot-perched {
+  position: relative;
+  margin-top: -34px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* 4A. Focus FAB */
+.home-fab-bucket {
+  bottom: calc(var(--nav-h, 68px) + env(safe-area-inset-bottom) + 14px) !important;
+  right: 16px !important;
+  padding: 12px 18px !important;
+  font-size: 13px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42) !important;
+}
+#view-oggi.active {
+  gap: 12px !important;
+}
+
+/* 4B. Notizie pannello 2 righe + bottom sheet arrotondato */
+.news-ctrl-panel {
+  margin-bottom: 12px !important;
+}
+.news-ctrl-row1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.news-ctrl-row2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.news-counter-pill {
+  font-size: 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.modal-sheet,
+.update-bs,
+.ah-sheet {
+  border-radius: 24px 24px 0 0 !important;
+  border: none !important;
+  background: var(--surface, #171921) !important;
+  padding: 18px 18px calc(env(safe-area-inset-bottom) + 22px) !important;
+}
+.modal-backdrop {
+  padding: 0 !important;
+}
+#newsList:empty {
+  padding: 28px 16px;
+}
+
+/* 4C. Menu energia a pillola unica + mini-barra progresso + checkbox morbide */
+.energy-switch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: var(--surface-low, #12141A);
+  padding: 4px;
+  border-radius: 18px;
+  margin: 10px 0 14px;
+}
+:root:not([data-theme-pack="swiss"]) .energy-btn {
+  border: none !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  padding: 10px 6px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  gap: 3px;
+}
+:root:not([data-theme-pack="swiss"]) .energy-btn.active {
+  background: var(--accent) !important;
+  color: var(--on-accent, #FFFFFF) !important;
+}
+.menu-slots {
+  gap: 12px !important;
+}
+.menu-slot-prog {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-high, #212430);
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+.menu-slot-prog > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+input[type="checkbox"] {
+  border-radius: 6px;
+  accent-color: var(--accent);
+}
+:root:not([data-theme-pack="swiss"]) .mini-chip {
+  background: var(--surface-high, #212430) !important;
+  border: none !important;
+  color: var(--text-muted) !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+}
+:root:not([data-theme-pack="swiss"]) .mini-chip:hover,
+:root:not([data-theme-pack="swiss"]) .mini-chip.active {
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
+}
+
+/* 4D. Hub pillole scrollabili orizzontalmente + icona 12px */
+.hub-quick-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.hub-quick-scroll::-webkit-scrollbar {
+  display: none;
+}
+.hub-quick-scroll .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+:root:not([data-theme-pack="swiss"]) .plugin-icon-svg {
+  border-radius: 12px !important;
+  border: none !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
+}
+
+/* 4E. Impostazioni — griglia strategia AI 2x2 + gruppo sub-righe + cataloghi */
+#gsComputeModeRow {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+#gsComputeModeRow .btn {
+  width: 100%;
+  text-align: center;
+  padding: 10px 10px;
+}
+#aiSubNavList {
+  border-radius: 16px !important;
+  background: var(--surface-low, #12141A) !important;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.ai-subrow-btn {
+  padding: 14px 14px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+.ai-subrow-btn:last-child {
+  border-bottom: 0 !important;
+}
+.ai-adv-details {
+  margin-top: 10px;
+  border-radius: 14px;
+  background: var(--surface-low, #12141A);
+  padding: 8px 12px;
+}
+.ai-adv-details > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  list-style: none;
+}
+.ai-adv-details > summary::-webkit-details-marker { display: none; }
+.ai-adv-body {
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+.cat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+}
+.cat-row-ctrl {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+.cat-row-ctrl select {
+  min-height: 36px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  width: auto !important;
+}
+
+/* Modalità chiara: bordi delicati scuri invece che bianchi */
+:root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
+:root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,
+:root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-news-panel,
+:root[data-theme="light"]:not([data-theme-pack="swiss"]) .focus-card,
+:root[data-theme="light"]:not([data-theme-pack="swiss"]) .plugin-card,
+:root[data-theme="light"]:not([data-theme-pack="swiss"]) details.settings-acc {
+  border-color: rgba(24, 26, 34, 0.08) !important;
+}
+

@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.27",
+  "version": "1.14.0-beta.28",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2026-12-31",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Doppio versioning rigoroso Codice (1.14.0-beta.27) vs APK (getAppVersion / apk-v*) e download APK diretto via browser nativo.",
+  "notes_summary": "Toast diagnostico esplicito su downloadApk() + Intent.ACTION_VIEW e bump apk-v1.1.2 (versionCode 8).",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.27",
+    "version": "1.14.0-beta.28",
     "branch": "beta",
-    "notes": "Doppio versioning rigoroso Codice (1.14.0-beta.27) vs APK (getAppVersion / apk-v*) e download APK diretto via browser nativo."
+    "notes": "Toast diagnostico esplicito su downloadApk() + Intent.ACTION_VIEW e bump apk-v1.1.2 (versionCode 8)."
   }
 }

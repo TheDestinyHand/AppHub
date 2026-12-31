@@ -1273,7 +1273,7 @@
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Versione &amp; Aggiornamenti</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.27 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.28 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1620,7 +1620,7 @@
               } else {
                 linkWrap.innerHTML = `<a class="btn sm ok" href="${esc(absDl)}" target="_blank" rel="noopener" id="gsApkDlLink" style="text-decoration:none;">Scarica APK</a>`;
                 const dlLnk = $("gsApkDlLink");
-                if (dlLnk) dlLnk.addEventListener("click", () => toast("Avvio download APK… Se non parte nell'app, apri il link nel browser o aggiorna l'APK."));
+                if (dlLnk) dlLnk.addEventListener("click", () => toast("Bridge nativo assente: aggiorna l'APK o apri in Chrome"));
               }
             }
           } else {
@@ -2071,51 +2071,81 @@
         _refreshNativeGgufList();
       }
       if ($("aiModelCatalogList")) {
-        let _dlTimer = null;
+        const _clearDlTimer = () => {
+          if (window._apphubModelDlTimer) {
+            clearTimeout(window._apphubModelDlTimer);
+            window._apphubModelDlTimer = null;
+          }
+        };
+        const _renderDlBanner = (st) => {
+          const wrap = $("aiModelDlProgress");
+          const cancelBtn = $("aiModelDlCancelBtn");
+          if (!wrap || !st) return;
+          const s = String(st.status || "").toLowerCase();
+          if (s === "downloading" || s === "running" || s === "queued") {
+            wrap.classList.remove("hidden");
+            if (cancelBtn) cancelBtn.style.display = "";
+            if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = `${st.filename} · ${st.speed_mb_s || 0} MB/s`;
+            if ($("aiModelDlPct")) $("aiModelDlPct").textContent = `${st.progress_pct || 0}%`;
+            if ($("aiModelDlBar")) $("aiModelDlBar").style.width = `${st.progress_pct || 0}%`;
+            return "active";
+          }
+          if (s === "completed" || s === "done" || s === "ready" || Number(st.progress_pct) >= 100) {
+            wrap.classList.add("hidden");
+            if (cancelBtn) cancelBtn.style.display = "none";
+            return "completed";
+          }
+          if (s === "error" || s === "cancelled") {
+            wrap.classList.remove("hidden");
+            if (cancelBtn) cancelBtn.style.display = "none";
+            if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = st.error || (s === "cancelled" ? "Download annullato." : "Errore download.");
+            if ($("aiModelDlPct")) $("aiModelDlPct").textContent = "—";
+            return "stopped";
+          }
+          wrap.classList.add("hidden");
+          if (cancelBtn) cancelBtn.style.display = "none";
+          return "idle";
+        };
         const _pollModelDl = async () => {
+          _clearDlTimer();
+          if (!$("aiModelDlProgress")) return;
           try {
             const st = await api(`/api/v1/ai/models/download/status?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
-            const wrap = $("aiModelDlProgress");
-            const cancelBtn = $("aiModelDlCancelBtn");
-            if (!wrap) return;
-            const s = String(st.status || "").toLowerCase();
-            if (s === "downloading" || s === "running" || s === "queued") {
-              wrap.classList.remove("hidden");
-              if (cancelBtn) cancelBtn.style.display = "";
-              if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = `${st.filename} · ${st.speed_mb_s || 0} MB/s`;
-              if ($("aiModelDlPct")) $("aiModelDlPct").textContent = `${st.progress_pct || 0}%`;
-              if ($("aiModelDlBar")) $("aiModelDlBar").style.width = `${st.progress_pct || 0}%`;
-              _dlTimer = setTimeout(_pollModelDl, 1200);
-            } else if (s === "completed" || s === "done" || s === "ready" || Number(st.progress_pct) >= 100) {
-              wrap.classList.add("hidden");
-              if (cancelBtn) cancelBtn.style.display = "none";
+            const phase = _renderDlBanner(st);
+            if (phase === "active") {
+              window._apphubModelDlTimer = setTimeout(_pollModelDl, 1200);
+            } else if (phase === "completed") {
               if ($("aiTmModel") && st.filename) $("aiTmModel").value = st.filename;
               if ($("aiTmEnabled") && st.filename) $("aiTmEnabled").checked = true;
               if (st.filename) toast(`Modello ${st.filename} pronto e selezionato.`);
               _loadModelCatalog();
               _refreshNativeGgufList();
-            } else if (s === "error" || s === "cancelled") {
-              wrap.classList.remove("hidden");
-              if (cancelBtn) cancelBtn.style.display = "none";
-              if ($("aiModelDlLabel")) $("aiModelDlLabel").textContent = st.error || st.status;
-              if ($("aiModelDlPct")) $("aiModelDlPct").textContent = "—";
-            } else {
-              wrap.classList.add("hidden");
-              if (cancelBtn) cancelBtn.style.display = "none";
+            } else if (phase === "stopped") {
+              _loadModelCatalog();
             }
           } catch (_) {}
         };
         const _loadModelCatalog = async () => {
           try {
             const cat = await api(`/api/v1/ai/models/catalog?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true });
+            const dl = cat.download || {};
+            const dlActive = ["downloading", "running", "queued"].includes(String(dl.status || "").toLowerCase());
             const instSet = new Set((cat.installed || []).map((x) => x.name.toLowerCase()));
-            $("aiModelCatalogList").innerHTML = (cat.catalog || []).map((m) => {
+            const dirNote = cat.models_dir ? `<div class="muted" style="font-size:10px;margin-bottom:4px;word-break:break-all;">Cartella: ${esc(cat.models_dir)}</div>` : "";
+            $("aiModelCatalogList").innerHTML = dirNote + (cat.catalog || []).map((m) => {
               const installed = instSet.has(String(m.filename || "").toLowerCase());
+              const isThisDl = dlActive && dl.model_id === m.id;
+              let actionHtml = "";
+              if (installed) {
+                actionHtml = `<div style="display:flex;gap:4px;"><button type="button" class="btn sm ghost" data-use-gguf="${esc(m.filename)}">Usa</button><button type="button" class="btn sm danger" data-del-gguf="${esc(m.filename)}">Elimina</button></div>`;
+              } else if (isThisDl) {
+                actionHtml = `<button type="button" class="btn sm" disabled>In download… ${dl.progress_pct || 0}%</button>`;
+              } else {
+                actionHtml = `<button type="button" class="btn sm primary" data-dl-gguf="${esc(m.id)}" ${dlActive ? "disabled" : ""}>Scarica</button>`;
+              }
               return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:11.5px;">
                 <div><strong>${esc(m.name)}</strong><div class="muted" style="font-size:10.5px;">~${m.size_gb} GB · ${esc(m.ram_hint)}</div></div>
-                ${installed
-                  ? `<div style="display:flex;gap:4px;"><button type="button" class="btn sm ghost" data-use-gguf="${esc(m.filename)}">Usa</button><button type="button" class="btn sm danger" data-del-gguf="${esc(m.filename)}">Elimina</button></div>`
-                  : `<button type="button" class="btn sm primary" data-dl-gguf="${esc(m.id)}">Scarica</button>`}
+                ${actionHtml}
               </div>`;
             }).join("");
             $("aiModelCatalogList").querySelectorAll("[data-dl-gguf]").forEach((b) => {
@@ -2124,7 +2154,9 @@
                 try {
                   const r = await api("/api/v1/ai/models/download", { method: "POST", body: JSON.stringify({ model_id: b.dataset.dlGguf }), noCircuitBreak: true });
                   if (!r.ok) { toast(r.error || "Errore avvio download"); b.disabled = false; return; }
+                  _renderDlBanner(r.state || { status: "downloading", filename: b.dataset.dlGguf, progress_pct: 0 });
                   _pollModelDl();
+                  _loadModelCatalog();
                 } catch (err) { toast(`Errore: ${err.message || err}`); b.disabled = false; }
               };
             });
@@ -2145,12 +2177,16 @@
                 } catch (err) { toast(`Errore: ${err.message || err}`); }
               };
             });
-            if (cat.download && cat.download.status === "downloading") _pollModelDl();
+            const phase = _renderDlBanner(dl);
+            if (phase === "active") {
+              _clearDlTimer();
+              window._apphubModelDlTimer = setTimeout(_pollModelDl, 1200);
+            }
           } catch (_) {}
         };
         if ($("aiModelDlCancelBtn")) {
           $("aiModelDlCancelBtn").onclick = async () => {
-            if (_dlTimer) clearTimeout(_dlTimer);
+            _clearDlTimer();
             await api("/api/v1/ai/models/download/cancel", { method: "POST", body: "{}", noCircuitBreak: true }).catch(() => {});
             _pollModelDl();
           };

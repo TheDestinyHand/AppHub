@@ -137,20 +137,39 @@ _model_dl_state: dict[str, Any] = {
 
 
 def _local_models_dir() -> Path:
-    d = mc.BASE_DIR / "models_gguf" if ai_provider.get_runtime_role() == "pc_host" else (mc.DATA_DIR.parent / "models")
+    if ai_provider.get_runtime_role() == "pc_host":
+        d = mc.BASE_DIR / "models_gguf"
+    else:
+        # Preferisci filesDir/models/ (mai dentro app_code/, garantito senza permessi extra su Android 15)
+        d = mc.DATA_DIR.parent / "models"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def _list_installed_gguf_models() -> list[dict[str, Any]]:
-    d = _local_models_dir()
+    dirs: list[tuple[Path, str]] = [(_local_models_dir(), "internal")]
+    if ai_provider.get_runtime_role() != "pc_host":
+        ext_dir = Path("/storage/emulated/0/Download/AppHub/models")
+        if ext_dir.is_dir():
+            dirs.append((ext_dir, "downloads"))
+    seen: set[str] = set()
     out: list[dict[str, Any]] = []
-    if d.is_dir():
-        for f in sorted(d.glob("*.gguf"), key=lambda p: p.name.lower()):
+    for d, src_lbl in dirs:
+        if not d.is_dir():
+            continue
+        try:
+            files = sorted(d.glob("*.gguf"), key=lambda p: p.name.lower())
+        except OSError:
+            continue
+        for f in files:
             if "mmproj" in f.name.lower():
                 continue
+            key = f.name.lower()
+            if key in seen:
+                continue
+            seen.add(key)
             try:
-                out.append({"name": f.name, "size_bytes": f.stat().st_size, "source": "internal"})
+                out.append({"name": f.name, "size_bytes": f.stat().st_size, "source": src_lbl})
             except OSError:
                 continue
     return out
@@ -1758,6 +1777,7 @@ def make_handler(state: AppState):
                     HTTPStatus.OK,
                     {
                         "ok": True,
+                        "models_dir": str(_local_models_dir()),
                         "catalog": _CURATED_GGUF_MODELS,
                         "installed": _list_installed_gguf_models(),
                         "download": dl_snap,

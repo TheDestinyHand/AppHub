@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.44",
+  "version": "1.14.0-beta.45",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Rimozione barrette/palpebre sovrapposte, scintille e highlight al tap sulla mascotte Focus: resta solo un rimbalzo elastico pulito e micro-vibrazione.",
+  "notes_summary": "Long-press dedicato su Focus in Menu (La Miccia, energie, pausa 15m), Focus perched in Notizie con stati dinamici e quick-sheet, e redesign Hub Bento con 2 Hero card, categorie, squircle e pillola Studio.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.44",
+    "version": "1.14.0-beta.45",
     "branch": "beta",
-    "notes": "Rimozione barrette/palpebre sovrapposte, scintille e highlight al tap sulla mascotte Focus: resta solo un rimbalzo elastico pulito e micro-vibrazione."
+    "notes": "Long-press dedicato su Focus in Menu (La Miccia, energie, pausa 15m), Focus perched in Notizie con stati dinamici e quick-sheet, e redesign Hub Bento con 2 Hero card, categorie, squircle e pillola Studio."
   }
 }

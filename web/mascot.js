@@ -13,9 +13,9 @@
     builtin: true,
     useRaster: true,
     sprites: {
-      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.44",
-      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.44",
-      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.44",
+      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.45",
+      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.45",
+      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.45",
     },
   });
 
@@ -291,7 +291,8 @@
         longPressed = false;
         pressTimer = setTimeout(() => {
           longPressed = true;
-          _openQuickSheet(el);
+          if (typeof opts.onLongPress === "function") opts.onLongPress(el);
+          else _openQuickSheet(el);
         }, 520);
       };
       const cancelPress = () => {

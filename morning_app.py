@@ -1438,7 +1438,12 @@ class AppState:
     def __init__(self, config_path: Path):
         self.config_path = config_path
         self.cfg = mc.load_config(config_path)
-        mc.init_db(self.cfg)
+        try:
+            mc.init_db(self.cfg)
+        except Exception as _db_exc:
+            if "locked" not in str(_db_exc).lower():
+                raise
+            print(f"[MorningApp] DB momentaneamente bloccato (migrazione rinviata): {_db_exc}", flush=True)
         self.token = mc.ensure_app_token(self.cfg)
         self.cookie_name = self.cfg.get("app", {}).get("session_cookie_name", "morningai_session")
         self.sessions: set[str] = set()

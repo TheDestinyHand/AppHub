@@ -2218,6 +2218,94 @@ input[type="checkbox"] {
   100% { transform: scale(1); }
 }
 
+/* [1.14.0-beta.45] Hub Bento Hero + categorie + scroll fade + Miccia Menu */
+.hub-quick-wrap {
+  position: relative;
+}
+.hub-quick-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 4px;
+  width: 36px;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--bg, #0D0E12));
+}
+.hub-quick-scroll {
+  scroll-snap-type: x proximity;
+  padding-right: 28px;
+}
+.hub-quick-scroll .btn {
+  scroll-snap-align: start;
+}
+.hub-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.hub-hero-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
+  padding: 15px 14px !important;
+  border-radius: 20px !important;
+  background: var(--surface, #171921) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  cursor: pointer;
+}
+.hub-cat-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin: 14px 2px 8px;
+}
+.hub-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.hub-bento-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px !important;
+  border-radius: 20px !important;
+  background: var(--surface, #171921) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  cursor: pointer;
+}
+.hub-studio-pill {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+:root:not([data-theme-pack="swiss"]) .hub-hero-card .plugin-icon-svg,
+:root:not([data-theme-pack="swiss"]) .hub-bento-card .plugin-icon-svg {
+  width: 36px;
+  height: 36px;
+  border-radius: 14px !important;
+  background: var(--surface-high, #212430) !important;
+  color: var(--accent-text) !important;
+  border: none !important;
+}
+.menu-spark-highlight {
+  box-shadow: 0 0 0 2px var(--accent) !important;
+  transition: box-shadow 0.25s ease;
+}
+
 /* Modalità chiara: bordi delicati scuri invece che bianchi */
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,

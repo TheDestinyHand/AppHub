@@ -7,13 +7,13 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>AppHub</title>
-  <script src="/platform.js?v=1.14.0-beta.44"></script>
-  <script src="/mascot.js?v=1.14.0-beta.44"></script>
-  <script src="/appearance.js?v=1.14.0-beta.44"></script>
+  <script src="/platform.js?v=1.14.0-beta.45"></script>
+  <script src="/mascot.js?v=1.14.0-beta.45"></script>
+  <script src="/appearance.js?v=1.14.0-beta.45"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
   <script src="/onboarding.js"></script>
-  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.44">
+  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.45">
 </head>
 <body>
   <div id="toast" class="toast"></div>
@@ -93,7 +93,8 @@
 
       <!-- Vista 0: Notizie (pool settimanale 30-40) -->
       <section id="view-news" class="view">
-        <div class="panel news-ctrl-panel">
+        <div class="panel news-ctrl-panel mascot-card-wrap">
+          <span id="newsMascotSlot" class="mascot-perched-abs" data-mascot-size="112" title="Tieni premuto per azioni rapide Notizie"></span>
           <div class="news-ctrl-row1">
             <div class="chip-tabs" id="newsTabs" style="margin:0;padding:0;">
               <button class="chip-tab active" data-news-filter="unread">Non lette</button>
@@ -190,12 +191,14 @@
 
       <!-- Vista 3b: HUB (solo griglia app attive + Gestisci moduli) -->
       <section id="view-hub" class="view">
-        <div class="hub-quick-scroll" aria-label="Azioni rapide Hub">
-          <button id="openFeaturesBtn" class="btn sm ghost">Esplora funzioni</button>
-          <button id="openPanoramicaBtn" class="btn sm ghost">◫ Panoramica 90gg</button>
-          <button id="managePluginsBtn" class="btn sm ghost">⚙ Gestisci moduli</button>
+        <div class="hub-quick-wrap">
+          <div class="hub-quick-scroll" aria-label="Azioni rapide Hub">
+            <button id="openFeaturesBtn" class="btn sm ghost">Esplora funzioni</button>
+            <button id="openPanoramicaBtn" class="btn sm ghost">◫ Panoramica 90gg</button>
+            <button id="managePluginsBtn" class="btn sm ghost">⚙ Gestisci moduli</button>
+          </div>
         </div>
-        <div id="hubGrid" class="hub-grid" style="margin-top:12px;"></div>
+        <div id="hubGrid" class="hub-bento-wrap" style="margin-top:12px;"></div>
       </section>
 
       <!-- Vista 3c: IMPOSTAZIONI (tab principale con bottom-nav sempre visibile) -->

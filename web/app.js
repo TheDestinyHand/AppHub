@@ -1286,11 +1286,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.44</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.45</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.44 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.45 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -3566,23 +3566,80 @@
     }
   }
 
+  const _HUB_STUDIO_IDS = new Set(["cucina_dispensa", "palestra", "spese_budget", "umore_mente", "calendario_agenda", "orto", "film_serie", "libri", "backlog_giochi", "armadio", "meteo_outfit"]);
+  const _HUB_CAT_MAP = {
+    cucina_dispensa: "Quotidianità",
+    meteo_outfit: "Quotidianità",
+    armadio: "Quotidianità",
+    spese_budget: "Quotidianità",
+    manutenzione_casa_auto: "Quotidianità",
+    orto: "Quotidianità",
+    palestra: "Mente & Studio",
+    umore_mente: "Mente & Studio",
+    calendario_agenda: "Mente & Studio",
+    benchmark_ai: "Mente & Studio",
+    data_lab: "Mente & Studio",
+    film_serie: "Svago & Progetti",
+    libri: "Svago & Progetti",
+    backlog_giochi: "Svago & Progetti",
+    github_portfolio: "Svago & Progetti",
+  };
   function _renderHubCards(grid, activePlugins, summaries) {
-    const cardsHtml = activePlugins.map((p) => {
+    if (!activePlugins || !activePlugins.length) {
+      grid.innerHTML = `<div class="muted">Nessun modulo attivo. Usa "Gestisci moduli" per attivarne uno.</div>`;
+      return;
+    }
+    const heroPref = ["cucina_dispensa", "palestra"];
+    const heroList = [];
+    heroPref.forEach((id) => {
+      const f = activePlugins.find((p) => p.id === id);
+      if (f) heroList.push(f);
+    });
+    activePlugins.forEach((p) => {
+      if (heroList.length < 2 && !heroList.some((h) => h.id === p.id)) heroList.push(p);
+    });
+    const heroIds = new Set(heroList.map((h) => h.id));
+    const rest = activePlugins.filter((p) => !heroIds.has(p.id));
+    const renderStudioPill = (id) => (_HUB_STUDIO_IDS.has(id) ? `<span class="hub-studio-pill">Studio</span>` : "");
+
+    const heroHtml = `<div class="hub-hero-grid">${heroList.map((p) => {
       const s = (summaries && summaries[p.id]) || {};
       const headline = s.headline || p.description || "";
-      const subline = s.subline || "";
       return `
-        <div class="plugin-card" data-open-plugin="${esc(p.id)}">
-          <div class="plugin-card-head">
-            <span class="plugin-icon-svg">${pluginSvgIcon(p.id)}</span>
-            <strong>${esc(p.name)}</strong>
-            <span class="muted" style="margin-left:auto;font-size:15px;">›</span>
+        <div class="hub-hero-card" data-open-plugin="${esc(p.id)}">
+          ${renderStudioPill(p.id)}
+          <span class="plugin-icon-svg">${pluginSvgIcon(p.id)}</span>
+          <div style="margin-top:10px;">
+            <strong style="font-size:14.5px;display:block;">${esc(p.name)}</strong>
+            <div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${esc(headline)}</div>
           </div>
-          <div style="font-size:13px;color:var(--text);">${esc(headline)}</div>
-          ${subline ? `<div class="muted" style="margin-top:2px;">${esc(subline)}</div>` : ""}
         </div>`;
+    }).join("")}</div>`;
+
+    const catOrder = ["Quotidianità", "Mente & Studio", "Svago & Progetti"];
+    const groups = { "Quotidianità": [], "Mente & Studio": [], "Svago & Progetti": [] };
+    rest.forEach((p) => {
+      const cat = _HUB_CAT_MAP[p.id] || "Svago & Progetti";
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(p);
     });
-    grid.innerHTML = cardsHtml.join("") || `<div class="muted">Nessun modulo attivo. Usa "Gestisci moduli" per attivarne uno.</div>`;
+    const restHtml = catOrder.filter((c) => groups[c] && groups[c].length).map((cat) => `
+      <div class="hub-cat-label">${cat}</div>
+      <div class="hub-bento-grid">${groups[cat].map((p) => {
+        const s = (summaries && summaries[p.id]) || {};
+        const sub = s.subline || s.headline || p.description || "";
+        return `
+          <div class="hub-bento-card" data-open-plugin="${esc(p.id)}">
+            ${renderStudioPill(p.id)}
+            <span class="plugin-icon-svg">${pluginSvgIcon(p.id)}</span>
+            <div>
+              <strong style="font-size:13px;display:block;">${esc(p.name)}</strong>
+              ${sub ? `<div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${esc(sub)}</div>` : ""}
+            </div>
+          </div>`;
+      }).join("")}</div>`).join("");
+
+    grid.innerHTML = heroHtml + restHtml;
     grid.querySelectorAll("[data-open-plugin]").forEach((cardEl) => {
       cardEl.addEventListener("click", () => {
         const pid = cardEl.dataset.openPlugin;
@@ -4129,6 +4186,74 @@
     const doneCnt = keys.filter((k) => !!state.menuProgress[`slot_${state.selectedEnergy}_${k}`]).length;
     const badge = $("menuProgressBadge");
     if (badge) badge.textContent = `${doneCnt}/${keys.length} completate`;
+
+    const menuCat = container.querySelector(".mascot-perched-abs");
+    if (menuCat && window.FocusMascot) {
+      window.FocusMascot.bindInteractive(menuCat, {
+        size: 112,
+        onLongPress: () => {
+          const openSheet = () => window.AppHubSheet && window.AppHubSheet.open({
+            title: "Focus · Menu di oggi",
+            subtitle: "Azioni rapide per la giornata",
+            contentHtml: `
+              <div style="display:grid;gap:10px;">
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+                  <button type="button" class="btn sm ${state.selectedEnergy === "scarico" ? "primary" : ""}" data-mq-en="scarico">Scarico<br><span style="font-size:10px;opacity:.8;">1–2h</span></button>
+                  <button type="button" class="btn sm ${state.selectedEnergy === "normale" ? "primary" : ""}" data-mq-en="normale">Normale<br><span style="font-size:10px;opacity:.8;">2–3h</span></button>
+                  <button type="button" class="btn sm ${state.selectedEnergy === "carico" ? "primary" : ""}" data-mq-en="carico">Carico<br><span style="font-size:10px;opacity:.8;">3–4h+</span></button>
+                </div>
+                <button type="button" class="btn sm primary" id="mqMenuSpark">Scegli per me ("La Miccia")</button>
+                <button type="button" class="btn sm" id="mqMenuSilent">Pausa / Stanza Silenziosa (15m)</button>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="btn sm ghost" id="mqMenuReset" style="flex:1;">Reset pomeriggio</button>
+                  <button type="button" class="btn sm ghost" id="mqMenuRegen" style="flex:1;">Rigenera subito</button>
+                </div>
+              </div>`,
+            onMount: () => {
+              document.querySelectorAll("[data-mq-en]").forEach((b) => {
+                b.onclick = () => {
+                  state.resetMenuActive = false;
+                  state.selectedEnergy = b.dataset.mqEn;
+                  try { localStorage.setItem("mai_energy", state.selectedEnergy); } catch (_) {}
+                  window.AppHubSheet.close();
+                  renderStandaloneMenu();
+                };
+              });
+              const sp = $("mqMenuSpark");
+              if (sp) sp.onclick = () => {
+                window.AppHubSheet.close();
+                const firstOpen = container.querySelector(".menu-slot:not(.slot-done)");
+                if (firstOpen) {
+                  firstOpen.scrollIntoView({ behavior: "smooth", block: "center" });
+                  firstOpen.classList.add("menu-spark-highlight");
+                  setTimeout(() => firstOpen.classList.remove("menu-spark-highlight"), 2200);
+                  toast("Inizia da questo passo da 5 minuti!");
+                } else {
+                  toast("Tutto completato per oggi!");
+                }
+              };
+              const sl = $("mqMenuSilent");
+              if (sl) sl.onclick = () => {
+                try { localStorage.setItem("apphub_silent_room", "1"); } catch (_) {}
+                document.body.classList.add("silent-room");
+                if (window.FocusMascot) window.FocusMascot.setGlobalPose("sleep");
+                setTimeout(() => {
+                  try { localStorage.setItem("apphub_silent_room", "0"); } catch (_) {}
+                  document.body.classList.remove("silent-room");
+                }, 15 * 60 * 1000);
+                window.AppHubSheet.close();
+                toast("Pausa silenziosa attiva (15m)");
+              };
+              const rs = $("mqMenuReset");
+              if (rs) rs.onclick = () => { window.AppHubSheet.close(); const b = $("menuResetBtn"); if (b) b.click(); };
+              const rg = $("mqMenuRegen");
+              if (rg) rg.onclick = () => { window.AppHubSheet.close(); const b = $("menuRegenBtn"); if (b) b.click(); };
+            },
+          });
+          openSheet();
+        },
+      });
+    }
   }
 
   function bindMenuEvents(rootEl, menus) {
@@ -5164,6 +5289,36 @@
       const pendCnt = Number(res.pending_count || 0);
       const pendTxt = pendCnt ? ` · ${pendCnt} in attesa di sintesi` : "";
       $("newsCounter").textContent = `${res.seen_count}/${res.total_count} viste (${res.week_id})${pendTxt}`;
+      const _nCat = $("newsMascotSlot");
+      if (_nCat && window.FocusMascot) {
+        const unreadCnt = Math.max(0, (res.total_count || 0) - (res.seen_count || 0));
+        const hasJob = Array.isArray(_activeJobList) && _activeJobList.length > 0;
+        const nPose = hasJob ? "working" : (unreadCnt > 0 ? "curious" : "sleep");
+        _nCat.innerHTML = window.FocusMascot.render(nPose, { size: 112 });
+        window.FocusMascot.bindInteractive(_nCat, {
+          size: 112,
+          onLongPress: () => {
+            if (!window.AppHubSheet) return;
+            window.AppHubSheet.open({
+              title: "Focus · Notizie",
+              subtitle: unreadCnt > 0 ? `${unreadCnt} non lette in attesa` : "Coda pulita",
+              contentHtml: `
+                <div style="display:grid;gap:8px;">
+                  <button type="button" class="btn sm primary" id="nqFetchBtn">↓ Scarica feed</button>
+                  <button type="button" class="btn sm" id="nqSynth5Btn">Sintetizza 5 bozze</button>
+                  <button type="button" class="btn sm" id="nqArchiveBtn">Archivia resto della settimana</button>
+                  <button type="button" class="btn sm ghost" id="nqSourcesBtn">Fonti Notizie (+ Aggiungi feed)</button>
+                </div>`,
+              onMount: () => {
+                const f = $("nqFetchBtn"); if (f) f.onclick = () => { window.AppHubSheet.close(); const b = $("newsFetchAlgoBtn"); if (b) b.click(); };
+                const s = $("nqSynth5Btn"); if (s) s.onclick = async () => { window.AppHubSheet.close(); try { await api("/api/v1/news/upgrade-algo-to-llm", { method: "POST", body: JSON.stringify({ limit: 5, target_engine: "auto" }) }); toast("Sintesi 5 bozze avviata"); } catch (e) { toast(`Errore: ${e.message || e}`); } };
+                const a = $("nqArchiveBtn"); if (a) a.onclick = () => { window.AppHubSheet.close(); const b = $("newsClearMenuBtn"); if (b) b.click(); else toast("Apri ⋮ → Pulisci notizie"); };
+                const sr = $("nqSourcesBtn"); if (sr) sr.onclick = () => { window.AppHubSheet.close(); const b = $("newsSourcesBtn"); if (b) b.click(); };
+              },
+            });
+          },
+        });
+      }
       const pBar = $("newsPendingBar");
       const pBtn = $("summarizePendingBtn");
       if (pBar && pBtn) {
@@ -5698,7 +5853,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.44";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.45";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

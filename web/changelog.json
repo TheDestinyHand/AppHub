@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.44",
+  "version": "1.14.0-beta.45",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.45",
+      "title": "Menu quick-sheet su Focus, Focus in Notizie & Hub Bento",
+      "summary": "Long-press dedicato su Focus in Menu (energie, La Miccia, pausa 15m, reset/rigenera), Focus perched in Notizie (working/curious/sleep + quick-sheet) e redesign Hub Bento con 2 Hero card, categorie, squircle e pillola Studio.",
+      "highlights": [
+        {
+          "label": "Focus contestuale",
+          "detail": "Quick-sheet dedicati su pressione lunga in Menu e Notizie.",
+          "route": "#/news"
+        },
+        {
+          "label": "Hub Bento",
+          "detail": "2 Hero card in alto, categorie pulite, icone squircle e pillola Studio.",
+          "route": "#/hub"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.44",
       "title": "Rimozione barrette al tap sulla mascotte Focus",

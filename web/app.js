@@ -1286,11 +1286,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.45</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.46</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.45 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.46 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -4193,7 +4193,7 @@
         size: 112,
         onLongPress: () => {
           const openSheet = () => window.AppHubSheet && window.AppHubSheet.open({
-            title: "Focus · Menu di oggi",
+            title: "Menu di oggi",
             subtitle: "Azioni rapide per la giornata",
             contentHtml: `
               <div style="display:grid;gap:10px;">
@@ -4217,6 +4217,7 @@
                   try { localStorage.setItem("mai_energy", state.selectedEnergy); } catch (_) {}
                   window.AppHubSheet.close();
                   renderStandaloneMenu();
+                  toast(`Energia impostata: ${b.dataset.mqEn}`);
                 };
               });
               const sp = $("mqMenuSpark");
@@ -5552,8 +5553,9 @@
   }
   window.AppHubSheet = {
     close: _closeAppHubSheet,
-    open({ title = "", subtitle = "", contentHtml = "", actions = [], onClose = null, dismissible = true } = {}) {
+    open({ title = "", subtitle = "", contentHtml = "", html = "", actions = [], onClose = null, onMount = null, dismissible = true } = {}) {
       _closeAppHubSheet();
+      const bodyMarkup = contentHtml || html || "";
       const bd = document.createElement("div");
       bd.className = "ah-sheet-backdrop";
       const sheet = document.createElement("div");
@@ -5563,7 +5565,7 @@
         <div class="ah-sheet-handle"></div>
         ${title ? `<div style="font-size:15px;font-weight:700;">${esc(title)}</div>` : ""}
         ${subtitle ? `<div class="muted" style="font-size:12px;margin-top:2px;">${esc(subtitle)}</div>` : ""}
-        <div class="ah-sheet-body" style="margin-top:10px;">${contentHtml}</div>
+        <div class="ah-sheet-body" style="margin-top:10px;">${bodyMarkup}</div>
         <div class="ah-sheet-actions" style="display:grid;gap:6px;margin-top:12px;"></div>`;
       const actBox = sheet.querySelector(".ah-sheet-actions");
       actions.forEach((a) => {
@@ -5576,6 +5578,9 @@
       });
       bd.appendChild(sheet);
       document.body.appendChild(bd);
+      if (typeof onMount === "function") {
+        try { onMount(sheet); } catch (e) { console.error("[AppHubSheet] onMount error:", e); }
+      }
       requestAnimationFrame(() => bd.classList.add("open"));
 
       let unregEsc = () => {};
@@ -5853,7 +5858,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.45";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.46";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

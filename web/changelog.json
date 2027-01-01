@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.45",
+  "version": "1.14.0-beta.46",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.46",
+      "title": "Fix taglio filtri Notizie & click quick-sheet Menu/Notizie",
+      "summary": "Aggiunto supporto onMount (e alias html) in AppHubSheet.open() così tutti i pulsanti nei quick-sheet di Menu (rinominato Menu di oggi) e Notizie rispondono subito; filtri Notizie con flex-wrap e contatore su riga dedicata.",
+      "highlights": [
+        {
+          "label": "Quick-sheet funzionanti",
+          "detail": "Abilitato callback onMount in AppHubSheet.open() per Menu, Notizie e Focus.",
+          "route": "#/menu"
+        },
+        {
+          "label": "Filtri Notizie leggibili",
+          "detail": "Pillole intere su 360-390px e contatore settimanale su riga separata.",
+          "route": "#/news"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.45",
       "title": "Menu quick-sheet su Focus, Focus in Notizie & Hub Bento",

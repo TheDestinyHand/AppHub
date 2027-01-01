@@ -132,10 +132,18 @@ export function mount(container, host) {
       .ar-carousel { display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
       .ar-carousel::-webkit-scrollbar { display:none; }
       .ar-carousel .ar-garment { width:124px; flex-shrink:0; }
-      .ar-hero-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:4px; aspect-ratio: 3 / 4; max-height: 410px; width:100%; border-radius:16px; overflow:hidden; background: var(--surface-high, #212430); }
-      .ar-hero-cell { position:relative; background: var(--surface-high, #212430); overflow:hidden; display:flex; align-items:center; justify-content:center; }
-      .ar-hero-cell img { width:100%; height:100%; object-fit:cover; }
-      .ar-hero-cell-lbl { position:absolute; bottom:6px; left:6px; right:6px; font-size:10.5px; font-weight:600; color:#fff; background:rgba(10,12,16,0.62); padding:2px 7px; border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .ar-hero-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:10px; width:100%; }
+      .ar-hero-item { background: var(--surface-high, #212430); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; border:1px solid rgba(255,255,255,0.05); }
+      .ar-hero-photo { width:100%; aspect-ratio: 3 / 4; object-fit:cover; display:block; }
+      .ar-hero-ph { width:100%; aspect-ratio: 4 / 3; display:flex; align-items:center; justify-content:center; position:relative; }
+      .ar-hero-ph-swatch { position:absolute; top:8px; right:8px; width:12px; height:12px; border-radius:999px; border:1.5px solid rgba(255,255,255,0.35); box-shadow:0 1px 4px rgba(0,0,0,0.35); }
+      .ar-hero-meta { padding:7px 9px 8px; display:flex; align-items:center; gap:6px; min-width:0; }
+      .ar-hero-meta-txt { min-width:0; flex:1; }
+      .ar-hero-meta-name { font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .ar-hero-meta-cat { font-size:10.5px; color: var(--text-muted); }
+      .ar-layer-pills { display:flex; gap:5px; overflow-x:auto; flex-wrap:nowrap; padding-bottom:2px; scrollbar-width:none; }
+      .ar-layer-pills::-webkit-scrollbar { display:none; }
+      .ar-layer-pills .ar-pill { padding:6px 10px; font-size:11.5px; }
       .ar-alt-row { display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
       .ar-alt-row::-webkit-scrollbar { display:none; }
       .ar-alt-card { min-width:190px; flex:1; border-radius:16px; background: var(--surface, #171921); border:1px solid rgba(255,255,255,0.06); padding:10px 12px; cursor:pointer; }
@@ -181,10 +189,43 @@ export function mount(container, host) {
     }, { passive: true });
   }
 
+  function updateHeaderAction() {
+    if (!host.setHeaderAction) return;
+    if (st.tab === "studio") {
+      host.setHeaderAction("");
+      return;
+    }
+    host.setHeaderAction(`<button type="button" class="ar-btn ghost" id="arHdrStudio" style="padding:6px 12px;font-size:12px;">Studio ↗</button>`);
+    const hs = document.getElementById("arHdrStudio");
+    if (hs) hs.onclick = () => { st.studioSection = "overview"; setTab("studio", false); };
+  }
+
+  function catSvgIcon(cat, colorHex) {
+    const stroke = "rgba(255,255,255,0.78)";
+    const fill = colorHex || "rgba(255,255,255,0.16)";
+    if (cat === "bottom") {
+      return `<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><path d="M18 10h28l4 44h-12l-6-26-6 26H14z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+    }
+    if (cat === "outer") {
+      return `<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><path d="M22 10l10 8 10-8 10 8 6 14-8 4-3-9v27H17V27l-3 9-8-4 6-14z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/><line x1="32" y1="18" x2="32" y2="54" stroke="${stroke}" stroke-width="1.8"/></svg>`;
+    }
+    if (cat === "mid") {
+      return `<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><path d="M23 10h18l5 12 8 30H10l8-30z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+    }
+    if (cat === "shoes") {
+      return `<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><path d="M10 38l10-14 8 8 16 4c6 2 10 6 10 10H10z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+    }
+    if (cat === "accessory") {
+      return `<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><rect x="14" y="24" width="36" height="26" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="2"/><path d="M24 24v-6a8 8 0 0 1 16 0v6" fill="none" stroke="${stroke}" stroke-width="2"/></svg>`;
+    }
+    return `<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><path d="M22 12c2 5 18 5 20 0l10 6 6 12-10 5-3-8v27H19V27l-3 8-10-5 6-12z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  }
+
   function setTab(tabId, fromRouter = false) {
     st.tab = validTabs.includes(tabId) ? tabId : "oggi";
     if (!fromRouter && host.syncTabUrl) host.syncTabUrl(st.tab, false);
-    if (host.setNav) host.setNav(TABS, st.tab === "studio" ? "guardaroba" : st.tab, (id) => setTab(id, false));
+    if (host.setNav) host.setNav(TABS, st.tab === "studio" ? "" : st.tab, (id) => setTab(id, false));
+    updateHeaderAction();
     render();
     if (st.tab === "oggi" && !st.lookData) loadLookToday();
     if (st.tab === "studio" && !st.gapData) loadStudioData();
@@ -192,14 +233,10 @@ export function mount(container, host) {
     if (st.tab === "outfit" && !st.savedOutfits.length) loadOutfits();
   }
 
-  if (host.setHeaderAction) {
-    host.setHeaderAction(`<button type="button" class="ar-btn ghost" id="arHdrStudio" style="padding:6px 12px;font-size:12px;">Studio ↗</button>`);
-    const hs = document.getElementById("arHdrStudio");
-    if (hs) hs.onclick = () => { st.studioSection = "overview"; setTab("studio", false); };
-  }
+  updateHeaderAction();
   if (host.registerTabHandler) host.registerTabHandler(async (tabId) => setTab(tabId, true));
   if (host.syncTabUrl) host.syncTabUrl(st.tab, true);
-  if (host.setNav) host.setNav(TABS, st.tab === "studio" ? "guardaroba" : st.tab, (id) => setTab(id, false));
+  if (host.setNav) host.setNav(TABS, st.tab === "studio" ? "" : st.tab, (id) => setTab(id, false));
 
   function resizeImageToJpeg(file, maxSide = 900) {
     return new Promise((resolve, reject) => {
@@ -647,11 +684,25 @@ export function mount(container, host) {
             <button type="button" class="ar-pill active ar-num" id="arLookScoreBtn">${hero.score ? hero.score.total_score : "—"}/100</button>
           </div>
           <div class="ar-hero-grid">
-            ${(hero.items || []).slice(0, 4).map((g) => `
-              <div class="ar-hero-cell">
-                ${g.image_filename ? `<img src="${mediaUrl(g.image_filename)}" alt="${esc(g.name)}" />` : `<span style="font-size:28px;opacity:0.4;">👕</span>`}
-                <span class="ar-hero-cell-lbl">${esc(g.name)}</span>
-              </div>`).join("")}
+            ${(hero.items || []).slice(0, 4).map((g) => {
+              const dot = resolveColor(g.primary_color);
+              return `
+              <div class="ar-hero-item">
+                ${g.image_filename
+                  ? `<img class="ar-hero-photo" src="${mediaUrl(g.image_filename)}" alt="${esc(g.name)}" />`
+                  : `<div class="ar-hero-ph" style="background:linear-gradient(155deg, ${dot || "#334155"}33, rgba(33,36,48,0.92));">
+                      ${catSvgIcon(g.category, dot)}
+                      ${dot ? `<span class="ar-hero-ph-swatch" style="background:${dot};"></span>` : ""}
+                    </div>`}
+                <div class="ar-hero-meta">
+                  ${dot && g.image_filename ? `<span class="ar-g-dot" style="background:${dot};"></span>` : ""}
+                  <div class="ar-hero-meta-txt">
+                    <div class="ar-hero-meta-name">${esc(g.name)}</div>
+                    <div class="ar-hero-meta-cat">${esc(CAT_LABELS[g.category] || g.category)}</div>
+                  </div>
+                </div>
+              </div>`;
+            }).join("")}
           </div>
           ${st.lookBreakdownOpen ? renderScoreBreakdown(hero.score) : ""}
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -849,26 +900,43 @@ export function mount(container, host) {
   function renderAvatar() {
     const active = st.avatarProfiles[0] || null;
     const isPhoto = active && active.mode === "photo" && active.photo_path;
-    const topCol = st.avatarWorn.base ? resolveColor(st.avatarWorn.base.primary_color) : "#334155";
+    const topCol = st.avatarWorn.base ? resolveColor(st.avatarWorn.base.primary_color) : "#475569";
     const botCol = st.avatarWorn.bottom ? resolveColor(st.avatarWorn.bottom.primary_color) : "#1E293B";
-    const outCol = st.avatarWorn.outer ? resolveColor(st.avatarWorn.outer.primary_color) : "transparent";
-    const layers = [["outer", "Esterno"], ["base", "Top"], ["bottom", "Bottom"], ["shoes", "Scarpe"], ["accessory", "Accessori"], ["all", "Intero outfit"]];
+    const outCol = st.avatarWorn.outer ? resolveColor(st.avatarWorn.outer.primary_color) : "";
+    const shoeCol = st.avatarWorn.shoes ? resolveColor(st.avatarWorn.shoes.primary_color) : "#0F172A";
+    const accCol = st.avatarWorn.accessory ? resolveColor(st.avatarWorn.accessory.primary_color) : "";
+    const skin = st.avatarDraft.skin;
+    const hair = st.avatarDraft.hairColor;
+    const layers = [["outer", "Esterno"], ["base", "Top"], ["bottom", "Bottom"], ["shoes", "Scarpe"], ["accessory", "Accessori"], ["all", "Outfit"]];
     return `
       <div class="ar-avatar-stage">
         <span class="ar-g-badge" style="top:12px;left:12px;">${isPhoto ? "Try-On AI (opzionale)" : "Anteprima outfit"}</span>
         ${isPhoto
           ? `<img src="${mediaUrl(active.photo_path)}" class="ar-av-photo" alt="Avatar" />`
-          : `<svg viewBox="0 0 120 220" width="150" height="270" aria-label="Avatar SVG">
-              <circle cx="60" cy="30" r="18" fill="${st.avatarDraft.skin}"/>
-              <path d="M42 26 Q60 6 78 26" fill="${st.avatarDraft.hairColor}"/>
-              <rect x="30" y="52" width="60" height="68" rx="16" fill="${outCol}" stroke="${st.avatarWorn.outer ? "rgba(255,255,255,0.22)" : "none"}"/>
-              <rect x="35" y="55" width="50" height="62" rx="13" fill="${topCol}"/>
-              <rect x="38" y="122" width="20" height="72" rx="8" fill="${botCol}"/>
-              <rect x="62" y="122" width="20" height="72" rx="8" fill="${botCol}"/>
+          : `<svg viewBox="0 0 180 320" width="168" height="296" aria-label="Avatar stilizzato">
+              <ellipse cx="90" cy="304" rx="42" ry="7" fill="rgba(0,0,0,0.28)"/>
+              <!-- Testa & Collo -->
+              <rect x="81" y="54" width="18" height="18" rx="6" fill="${skin}"/>
+              <ellipse cx="90" cy="36" rx="20" ry="23" fill="${skin}"/>
+              <path d="M70 34 C70 12, 110 12, 110 34 C106 23, 98 20, 90 20 C82 20, 74 23, 70 34 Z" fill="${hair}"/>
+              <!-- Braccia -->
+              <path d="M56 76 C44 82, 38 112, 36 154 C35 162, 46 164, 48 155 L56 106 Z" fill="${outCol || topCol}"/>
+              <path d="M124 76 C136 82, 142 112, 144 154 C145 162, 134 164, 132 155 L124 106 Z" fill="${outCol || topCol}"/>
+              <ellipse cx="41" cy="160" rx="6" ry="9" fill="${skin}"/>
+              <ellipse cx="139" cy="160" rx="6" ry="9" fill="${skin}"/>
+              <!-- Busto / Top -->
+              <path d="M56 72 C66 64, 114 64, 124 72 L119 156 C108 162, 72 162, 61 156 Z" fill="${topCol}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+              ${outCol ? `<path d="M54 70 L78 70 L76 160 L54 156 Z M126 70 L102 70 L104 160 L126 156 Z" fill="${outCol}" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>` : ""}
+              ${accCol ? `<rect x="61" y="150" width="58" height="7" rx="3" fill="${accCol}" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>` : ""}
+              <!-- Pantaloni / Bottom -->
+              <path d="M62 156 L118 156 L114 278 C113 283, 98 283, 96 278 L90 198 L84 278 C82 283, 67 283, 66 278 Z" fill="${botCol}" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+              <!-- Scarpe -->
+              <path d="M64 278 L86 278 L86 293 C86 298, 56 299, 54 292 C53 286, 60 282, 64 278 Z" fill="${shoeCol}" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+              <path d="M94 278 L116 278 C120 282, 127 286, 126 292 C124 299, 94 298, 94 293 Z" fill="${shoeCol}" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
             </svg>`}
-        <div class="muted ar-num" style="font-size:11.5px;margin-top:6px;">${esc((active && active.name) || "Profilo SVG")} · ${(active && active.height_cm) || 175} cm</div>
+        <div class="muted ar-num" style="font-size:11.5px;margin-top:4px;">${esc((active && active.name) || "Profilo SVG")} · ${(active && active.height_cm) || 175} cm</div>
       </div>
-      <div class="ar-pills">
+      <div class="ar-layer-pills">
         ${layers.map(([k, l]) => `<button type="button" class="ar-pill ${st.avatarLayer === k ? "active" : ""}" data-alayer="${k}">${l}</button>`).join("")}
       </div>
       <div style="display:flex;gap:8px;">

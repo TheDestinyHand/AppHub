@@ -1,7 +1,25 @@
 {
-  "version": "2.1.0-beta.2",
+  "version": "2.1.0-beta.3",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.1.0-beta.3",
+      "channel": "beta",
+      "title": "Fix grafico Armadio (Oggi, Avatar, Studio)",
+      "summary": "Sostituito il box gigante in Look consigliato con un collage 2 colonne compatto dotato di SVG categoria e swatch colore reale, aggiornata la silhouette umana SVG dell'Avatar con pillole compatte e ripulito lo stato attivo della nav dentro Studio.",
+      "highlights": [
+        {
+          "label": "Oggi & Avatar",
+          "detail": "Hero Card più pulita senza vuoti e silhouette Avatar proporzionata con colori dei capi.",
+          "route": "#/app/armadio/oggi"
+        },
+        {
+          "label": "Studio coerente",
+          "detail": "Nessuna tab falsamente evidenziata e nascosto il bottone ridondante Studio ↗.",
+          "route": "#/app/armadio/studio"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.2",
       "channel": "beta",

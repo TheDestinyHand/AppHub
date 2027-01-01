@@ -113,6 +113,21 @@ _CURATED_GGUF_MODELS: list[dict[str, Any]] = [
         "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
     },
     {
+        "id": "opus_mt_en_it",
+        "name": "Traduttore offline EN→IT (OPUS-MT)",
+        "type": "translator",
+        "size_mb": 300,
+        "size_gb": 0.30,
+        "approx_bytes": 310000000,
+        "dest_dir": "models/opus_en_it",
+        "ram_hint": "~300 MB · solo traduzione",
+        "files": [
+            {"filename": "encoder_model_quantized.onnx", "url": "https://huggingface.co/Xenova/opus-mt-en-it/resolve/main/onnx/encoder_model_quantized.onnx"},
+            {"filename": "decoder_model_quantized.onnx", "url": "https://huggingface.co/Xenova/opus-mt-en-it/resolve/main/onnx/decoder_model_quantized.onnx"},
+            {"filename": "vocab.json", "url": "https://huggingface.co/Xenova/opus-mt-en-it/resolve/main/vocab.json"},
+        ],
+    },
+    {
         "id": "qwen2.5-3b-instruct-q4_k_m",
         "name": "Qwen2.5 3B Instruct (Q4_K_M)",
         "filename": "qwen2.5-3b-instruct-q4_k_m.gguf",
@@ -4643,6 +4658,35 @@ def make_handler(state: AppState):
                                             )
                                             conn_w.commit()
                                             done_cnt += 1
+                                        continue
+                                    # Se OPUS-MT EN->IT locale è pronto su 127.0.0.1:8082, usalo prima dell'LLM!
+                                    opus_used = False
+                                    try:
+                                        base_ph = str(worker_target.get("base_url") or "http://127.0.0.1:8082").rstrip("/")
+                                        with urllib.request.urlopen(f"{base_ph}/v1/translate/status", timeout=2.0) as r_st:
+                                            st_opus = json.loads(r_st.read().decode("utf-8", errors="replace"))
+                                        if st_opus.get("ready"):
+                                            tr_b = json.dumps({"text": extr_clean, "src": "en", "tgt": "it"}, ensure_ascii=False).encode("utf-8")
+                                            req_tr = urllib.request.Request(
+                                                f"{base_ph}/v1/translate",
+                                                data=tr_b,
+                                                headers={"Content-Type": "application/json", "Content-Length": str(len(tr_b)), "Connection": "close"},
+                                                method="POST",
+                                            )
+                                            with urllib.request.urlopen(req_tr, timeout=25.0) as r_tr:
+                                                tr_j = json.loads(r_tr.read().decode("utf-8", errors="replace"))
+                                            tr_txt = _sanitize_translated_out(str(tr_j.get("translated_text") or ""), extr_clean, str(it.get("title") or ""))
+                                            if tr_txt:
+                                                conn_w.execute(
+                                                    "UPDATE news_items SET summary_it=?, summary_algo=?, summary_mode='algo', summary_status='ready' WHERE id=?",
+                                                    (tr_txt, extr_clean, it["id"]),
+                                                )
+                                                conn_w.commit()
+                                                done_cnt += 1
+                                                opus_used = True
+                                    except Exception:
+                                        opus_used = False
+                                    if opus_used:
                                         continue
                                     ep = f"{str(worker_target.get('base_url') or 'http://127.0.0.1:8082').rstrip('/')}/v1/chat/completions"
                                     p_bytes = json.dumps({

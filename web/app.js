@@ -1297,6 +1297,14 @@
               <div id="aiNativeGgufList" class="muted" style="font-size:11px;margin-top:4px;"></div>
             </div>
             <div id="aiModelDlWrap" style="border-top:1px solid var(--line);margin:8px 0;padding-top:8px;">
+              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Traduttore offline EN→IT (OPUS-MT · ~300 MB)</div>
+              <div id="aiOpusRow" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;">
+                <div style="min-width:0;">
+                  <div style="font-size:12px;font-weight:600;">OPUS-MT EN→IT (ONNX)</div>
+                  <div id="aiOpusStatus" class="muted" style="font-size:11px;">Solo traduzione fedele · ~300 MB</div>
+                </div>
+                <button type="button" id="aiOpusDlBtn" class="btn sm primary">Scarica</button>
+              </div>
               <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Scarica modello nell'app</div>
               <div id="aiModelCatalogList" style="display:grid;gap:6px;"></div>
               <div id="aiModelDlProgress" class="hidden" style="margin-top:6px;">
@@ -2561,6 +2569,32 @@
         $("aiTmCardTitle").textContent = hasNativeLlama ? "AI del Telefono (APK nativo)" : "AI del Telefono";
       }
       if ($("aiTmSelftestBtn")) {
+        const opusBtn = $("aiOpusDlBtn");
+        const opusSt = $("aiOpusStatus");
+        if (opusBtn && opusSt) {
+          fetch("http://127.0.0.1:8082/v1/translate/status", { cache: "no-store" })
+            .then((r) => r.json())
+            .then((d) => {
+              if (d && d.ready) {
+                opusSt.textContent = "Pronto offline";
+                opusBtn.textContent = "Elimina";
+                opusBtn.classList.remove("primary");
+                opusBtn.classList.add("ghost");
+              }
+            })
+            .catch(() => {});
+          opusBtn.onclick = async () => {
+            try {
+              opusBtn.disabled = true;
+              const r = await api("/api/v1/ai/models/download", { method: "POST", body: JSON.stringify({ model_id: "opus_mt_en_it" }) });
+              toast(r && r.ok ? "Download OPUS-MT avviato (~300 MB)" : ((r && r.error) || "Download non avviato"));
+            } catch (err) {
+              toast(`OPUS-MT: ${err.message || err}`);
+            } finally {
+              opusBtn.disabled = false;
+            }
+          };
+        }
         $("aiTmSelftestBtn").onclick = async () => {
           const btn = $("aiTmSelftestBtn");
           const out = $("aiTmSelftestOut");

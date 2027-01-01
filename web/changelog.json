@@ -1,7 +1,25 @@
 {
-  "version": "2.1.0-beta.13",
-  "updated_at": "2027-01-01",
+  "version": "2.1.0-beta.14",
+  "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.1.0-beta.14",
+      "channel": "beta",
+      "title": "Traduttore offline OPUS-MT EN→IT (ONNX) & APK 1.1.12",
+      "summary": "Aggiunto runtime leggero ONNX Runtime Android (OpusTranslator.kt) con endpoint locali GET /v1/translate/status e POST /v1/translate su 127.0.0.1:8082, voce opus_mt_en_it (~300 MB) nel catalogo in-app e uso prioritario del traduttore offline in Sintetizza bozze.",
+      "highlights": [
+        {
+          "label": "OPUS-MT EN→IT offline",
+          "detail": "Download opzionale in-app (~300 MB), zero pesi inclusi nell'APK.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "APK 1.1.12",
+          "detail": "Endpoint /v1/translate e /v1/translate/status integrati su 127.0.0.1:8082.",
+          "route": "#/notizie"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.13",
       "channel": "beta",

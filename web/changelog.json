@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.52",
+  "version": "1.14.0-beta.53",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.53",
+      "title": "Aggiornamento live Hub & Gestisci moduli persistente",
+      "summary": "Dopo PATCH /api/v1/plugins/{id}, il pannello Gestisci moduli resta aperto aggiornando in-place il toggle della riga (preservando lo scroll), invalida _hubCache, ricarica /api/v1/plugins senza cache e aggiorna subito la griglia Hub in background.",
+      "highlights": [
+        {
+          "label": "Gestisci moduli persistente",
+          "detail": "Puoi attivare o mettere dormienti più moduli di fila senza riaprire il pannello.",
+          "route": "#/hub"
+        },
+        {
+          "label": "Hub aggiornato subito",
+          "detail": "La griglia a 3 colonne riflette i nuovi plugin attivi senza riavviare l'app.",
+          "route": "#/hub"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.52",
       "title": "Fix navigazione Tutorial (Avanti / Indietro / Salta / Inizia)",

@@ -1398,11 +1398,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.52</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.53</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.52 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.53 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -4047,13 +4047,41 @@
           };
           $("modalSheet").querySelectorAll("[data-toggle-pl]").forEach((tb) => {
             tb.addEventListener("click", async () => {
-              await api(`/api/v1/plugins/${encodeURIComponent(tb.dataset.togglePl)}`, {
-                method: "PATCH",
-                body: JSON.stringify({ season_status: tb.dataset.nextSt }),
-              });
-              toast(`Modulo aggiornato: ${tb.dataset.nextSt}`);
-              closeModal();
-              loadHub();
+              const pid = tb.dataset.togglePl;
+              const nextSt = tb.dataset.nextSt;
+              tb.disabled = true;
+              try {
+                await api(`/api/v1/plugins/${encodeURIComponent(pid)}`, {
+                  method: "PATCH",
+                  body: JSON.stringify({ season_status: nextSt }),
+                });
+                const nowAct = nextSt === "active";
+                tb.dataset.nextSt = nowAct ? "dormant" : "active";
+                tb.classList.toggle("warn", nowAct);
+                tb.classList.toggle("ok", !nowAct);
+                tb.textContent = nowAct ? "Metti dormiente" : "Attiva";
+                if (Array.isArray(_hubCache.plugins)) {
+                  const hit = _hubCache.plugins.find((x) => x.id === pid);
+                  if (hit) {
+                    hit.season_status = nextSt;
+                    hit.enabled = nowAct;
+                  }
+                }
+                // Ricarica lista reale senza cache e aggiorna subito la griglia Hub in background
+                _hubCache.ts = 0;
+                const fresh = await api(`/api/v1/plugins?_t=${Date.now()}`, { cache: "no-store" }).catch(() => null);
+                const freshList = (fresh && Array.isArray(fresh.plugins)) ? fresh.plugins : (_hubCache.plugins || []);
+                _hubCache = { ts: 0, plugins: freshList, summaries: _hubCache.summaries || {} };
+                state.pluginsCache = freshList;
+                try { localStorage.setItem("mai_cached_hub_summaries", JSON.stringify({ plugins: freshList, summaries: _hubCache.summaries || {} })); } catch (_) {}
+                const activeNow = freshList.filter((p) => p.season_status === "active" && p.enabled);
+                _renderHubCards(grid, activeNow, _hubCache.summaries || {});
+                toast(`Modulo ${nowAct ? "attivato" : "messo dormiente"}`);
+              } catch (err) {
+                toast(`Errore aggiornamento modulo: ${err.message || err}`);
+              } finally {
+                tb.disabled = false;
+              }
             });
           });
           $("mCancel").addEventListener("click", closeModal);
@@ -5983,7 +6011,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.52";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.53";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

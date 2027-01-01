@@ -253,8 +253,20 @@ def _start_gguf_download(model_entry: dict[str, Any]) -> dict[str, Any]:
     with _model_dl_lock:
         if _model_dl_state.get("status") == "downloading":
             return {"ok": True, "already_running": True, "state": dict(_model_dl_state)}
-        dst_dir = _local_models_dir()
-        dst_path = dst_dir / model_entry["filename"]
+        base_models_dir = _local_models_dir()
+        files_spec = model_entry.get("files") if isinstance(model_entry.get("files"), list) else None
+        if files_spec:
+            sub_dir = str(model_entry.get("dest_dir") or f"models/{model_entry['id']}").strip().lstrip("/")
+            if sub_dir.startswith("models/"):
+                sub_dir = sub_dir[len("models/"):]
+            dst_dir = base_models_dir / sub_dir
+            dst_dir.mkdir(parents=True, exist_ok=True)
+            dst_label = f"{sub_dir} ({len(files_spec)} file)"
+            dst_path = dst_dir
+        else:
+            dst_dir = base_models_dir
+            dst_label = str(model_entry["filename"])
+            dst_path = dst_dir / dst_label
         approx = int(model_entry.get("approx_bytes") or 0)
         try:
             free_b = shutil.disk_usage(str(dst_dir)).free
@@ -266,7 +278,7 @@ def _start_gguf_download(model_entry: dict[str, Any]) -> dict[str, Any]:
         _model_dl_state.update({
             "status": "downloading",
             "model_id": model_entry["id"],
-            "filename": model_entry["filename"],
+            "filename": dst_label,
             "downloaded_bytes": 0,
             "total_bytes": approx,
             "progress_pct": 0.0,
@@ -275,6 +287,70 @@ def _start_gguf_download(model_entry: dict[str, Any]) -> dict[str, Any]:
             "dest_path": str(dst_path),
             "error": "",
         })
+
+    def _worker_multi() -> None:
+        t0 = time.monotonic()
+        done_total = 0
+        est_total = max(1, approx)
+        part_files: list[Path] = []
+        try:
+            for idx_f, fspec in enumerate(files_spec or [], 1):
+                fname = str(fspec["filename"]).strip()
+                furl = str(fspec["url"]).strip()
+                f_dst = dst_dir / fname
+                f_part = f_dst.with_suffix(f_dst.suffix + ".part")
+                part_files.append(f_part)
+                with _model_dl_lock:
+                    _model_dl_state["filename"] = f"{fname} ({idx_f}/{len(files_spec or [])})"
+                req = urllib.request.Request(furl, headers={"User-Agent": "AppHub-ModelDownloader/1.0"})
+                with urllib.request.urlopen(req, timeout=45.0) as resp:
+                    with f_part.open("wb") as pf:
+                        while True:
+                            if _model_dl_cancel.is_set():
+                                raise InterruptedError("cancelled")
+                            chunk = resp.read(262144)
+                            if not chunk:
+                                break
+                            pf.write(chunk)
+                            done_total += len(chunk)
+                            dt = max(0.1, time.monotonic() - t0)
+                            pct_capped = min(99.9, round((done_total / max(est_total, done_total)) * 100.0, 1))
+                            with _model_dl_lock:
+                                _model_dl_state["downloaded_bytes"] = done_total
+                                _model_dl_state["progress_pct"] = pct_capped
+                                _model_dl_state["percent"] = pct_capped
+                                _model_dl_state["speed_mb_s"] = round((done_total / (1024 * 1024)) / dt, 2)
+                f_part.replace(f_dst)
+            with _model_dl_lock:
+                _model_dl_state.update({
+                    "status": "done",
+                    "progress_pct": 100.0,
+                    "percent": 100.0,
+                    "downloaded_bytes": done_total,
+                    "total_bytes": done_total,
+                    "filename": dst_label,
+                    "error": "",
+                })
+        except InterruptedError:
+            for pf in part_files:
+                try:
+                    pf.unlink(missing_ok=True)
+                except Exception:
+                    pass
+            with _model_dl_lock:
+                _model_dl_state.update({"status": "cancelled", "error": "Download annullato."})
+        except Exception as exc:
+            for pf in part_files:
+                try:
+                    pf.unlink(missing_ok=True)
+                except Exception:
+                    pass
+            with _model_dl_lock:
+                _model_dl_state.update({"status": "error", "error": f"{type(exc).__name__}: {exc}"})
+
+    if files_spec:
+        threading.Thread(target=_worker_multi, name="apphub-opus-dl", daemon=True).start()
+        return {"ok": True, "state": dict(_model_dl_state)}
 
     def _worker() -> None:
         dst = dst_path
@@ -5107,13 +5183,16 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/ai/models/download":
-                mid = str((body if isinstance(body, dict) else {}).get("model_id") or "").strip()
-                entry = next((m for m in _CURATED_GGUF_MODELS if m["id"] == mid), None)
-                if not entry:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Modello non valido."})
-                    return
-                res = _start_gguf_download(entry)
-                self._send_json(HTTPStatus.ACCEPTED if res.get("ok") else HTTPStatus.CONFLICT, res)
+                try:
+                    mid = str((body if isinstance(body, dict) else {}).get("model_id") or "").strip()
+                    entry = next((m for m in _CURATED_GGUF_MODELS if m["id"] == mid), None)
+                    if not entry:
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Modello non valido: {mid}"})
+                        return
+                    res = _start_gguf_download(entry)
+                    self._send_json(HTTPStatus.ACCEPTED if res.get("ok") else HTTPStatus.CONFLICT, res)
+                except Exception as exc:
+                    self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"{type(exc).__name__}: {exc}"})
                 return
 
             if path == "/api/v1/ai/models/download/cancel":

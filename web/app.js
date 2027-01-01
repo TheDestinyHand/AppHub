@@ -2586,10 +2586,25 @@
           opusBtn.onclick = async () => {
             try {
               opusBtn.disabled = true;
-              const r = await api("/api/v1/ai/models/download", { method: "POST", body: JSON.stringify({ model_id: "opus_mt_en_it" }) });
-              toast(r && r.ok ? "Download OPUS-MT avviato (~300 MB)" : ((r && r.error) || "Download non avviato"));
+              const resp = await fetch("/api/v1/ai/models/download", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-MorningAI-CSRF": "1" },
+                body: JSON.stringify({ model_id: "opus_mt_en_it" }),
+                cache: "no-store",
+              });
+              const r = await resp.json().catch(() => ({}));
+              if (resp.ok && r && r.ok) {
+                opusSt.textContent = "Download avviato (~300 MB)…";
+                toast("Download OPUS-MT avviato (~300 MB)");
+              } else {
+                const em = (r && r.error) || `HTTP ${resp.status}`;
+                opusSt.textContent = `Errore: ${em}`;
+                toast(`OPUS-MT (/api/v1/ai/models/download): ${em}`);
+              }
             } catch (err) {
-              toast(`OPUS-MT: ${err.message || err}`);
+              const em = (err && err.message) || String(err);
+              opusSt.textContent = `Errore rete: ${em}`;
+              toast(`OPUS-MT (/api/v1/ai/models/download): ${em}`);
             } finally {
               opusBtn.disabled = false;
             }

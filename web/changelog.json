@@ -1,7 +1,20 @@
 {
-  "version": "2.1.0-beta.14",
+  "version": "2.1.0-beta.15",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.1.0-beta.15",
+      "channel": "beta",
+      "title": "Fix download multi-file OPUS-MT EN→IT",
+      "summary": "Aggiunto supporto multi-file in _start_gguf_download() (eliminato KeyError 'filename' che chiudeva il socket causando Failed to fetch), protezione try/except su POST /api/v1/ai/models/download e visualizzazione reale di status HTTP/errore in UI.",
+      "highlights": [
+        {
+          "label": "Download OPUS-MT stabile",
+          "detail": "Scarica encoder, decoder e vocab in models/opus_en_it/ con avanzamento live.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.14",
       "channel": "beta",

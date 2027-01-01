@@ -1,7 +1,30 @@
 {
-  "version": "1.14.0-beta.53",
+  "version": "2.0.0",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.0.0",
+      "channel": "stable",
+      "title": "AppHub 2.0.0 Stabile",
+      "summary": "Restyling completo Material 3 Expressive, 5 tab principali con bottom-nav a sole icone e auto-hide immediato insieme al FAB +Secchio, mascotte Focus 2.5D con quick-sheet contestuali per scheda, Stanza Silenziosa con timer live, Hub a 3 colonne con aggiornamento istantaneo e tutorial interattivo di 5 step.",
+      "highlights": [
+        {
+          "label": "Design Material 3 Expressive",
+          "detail": "Superfici tonali, card 20px, input 14px e pulsanti a pillola 999px.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Mascotte Focus 2.5D",
+          "detail": "Quick-sheet dedicati su pressione lunga in Focus, Menu, Notizie e Hub, più Stanza Silenziosa con countdown live.",
+          "route": "#/menu"
+        },
+        {
+          "label": "Hub & Impostazioni puliti",
+          "detail": "Hub a 3 colonne live, rimossa la sezione obsoleta Home & Griglia e organizzate le fisarmoniche a livello 0.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.53",
       "title": "Aggiornamento live Hub & Gestisci moduli persistente",

@@ -1398,11 +1398,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.53</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">2.0.0</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.53 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">2.0.0 · Stabile</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1445,17 +1445,6 @@
           </div>
           <div id="gsApkLinkWrap" style="margin-top:6px;"></div>
         </div>
-        </div>
-      </details>
-      <details class="settings-acc" data-acc="griglia" ${_accOpen("griglia")}>
-        <summary class="settings-acc-sum"><span>Home &amp; Griglia</span><span class="settings-acc-meta">7 slot + Tutti</span></summary>
-        <div class="settings-acc-body">
-          <div class="muted" style="font-size:12px;margin-bottom:8px;">Scegli i 7 plugin rapidi mostrati nella schermata Home. L'8° slot resta sempre <strong>Tutti</strong>.</div>
-          <div id="gsHomeGridEditor" style="display:grid;gap:6px;"></div>
-          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-            <button type="button" id="gsHomeGridSave" class="btn sm primary">Salva griglia</button>
-            <button type="button" id="gsHomeGridReset" class="btn sm ghost">Ripristina predefiniti</button>
-          </div>
         </div>
       </details>
       <details class="settings-acc" data-acc="dati" ${_accOpen("dati")}>
@@ -1934,33 +1923,6 @@
         };
       };
     }
-    // Editor griglia 7 plugin Home
-    const hgBox = $("gsHomeGridEditor");
-    if (hgBox) {
-      const curAp = window.MorningAppearance ? window.MorningAppearance.get() : {};
-      const curIds = Array.isArray(curAp.home_grid_plugins) && curAp.home_grid_plugins.length
-        ? curAp.home_grid_plugins.slice(0, 7)
-        : [...DEFAULT_HOME_GRID_PLUGINS];
-      const allActive = (state.plugins || []).filter((p) => p.enabled !== false && p.season_status !== "dormant");
-      const optsPool = allActive.length ? allActive : DEFAULT_HOME_GRID_PLUGINS.map((id) => ({ id, name: SHORT_PLUGIN_LABELS[id] || id }));
-      hgBox.innerHTML = Array.from({ length: 7 }).map((_, i) => `
-        <div style="display:flex;gap:8px;align-items:center;">
-          <span class="muted" style="width:20px;font-family:var(--font-mono);font-size:11px;">${i + 1}.</span>
-          <select data-hg-slot="${i}" style="flex:1;">
-            ${optsPool.map((p) => `<option value="${esc(p.id)}" ${curIds[i] === p.id ? "selected" : ""}>${esc(SHORT_PLUGIN_LABELS[p.id] || p.name || p.id)}</option>`).join("")}
-          </select>
-        </div>`).join("");
-      if ($("gsHomeGridSave")) $("gsHomeGridSave").onclick = () => {
-        const nextIds = Array.from(hgBox.querySelectorAll("[data-hg-slot]")).map((s) => s.value);
-        if (window.MorningAppearance) window.MorningAppearance.set({ home_grid_plugins: nextIds });
-        toast("Griglia Home salvata!");
-      };
-      if ($("gsHomeGridReset")) $("gsHomeGridReset").onclick = () => {
-        if (window.MorningAppearance) window.MorningAppearance.set({ home_grid_plugins: [...DEFAULT_HOME_GRID_PLUGINS] });
-        openGlobalSettings();
-      };
-    }
-
     // Modalità motori (compute_mode) + Wizard AI "Ok, ho fatto"
     box.querySelectorAll("[data-gs-cmode]").forEach((btn) => {
       btn.onclick = () => {
@@ -6011,7 +5973,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.53";
+    const shortVer = (state.health && state.health.version) || "2.0.0";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

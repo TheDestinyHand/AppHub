@@ -1,15 +1,15 @@
 {
-  "version": "1.14.0-beta.53",
-  "channel": "beta",
+  "version": "2.0.0",
+  "channel": "stable",
   "schema_version": 2.8,
   "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Gestisci moduli resta aperto dopo ogni toggle aggiornando solo il pulsante cliccato, invalida _hubCache, ricarica /api/v1/plugins no-store e aggiorna subito la griglia Hub a 3 colonne in background.",
+  "notes_summary": "AppHub 2.0.0 Stabile: restyling M3 Expressive, 5 tab (Focus, Notizie, Menu, Hub 3 colonne, Impostazioni), mascotte Focus 2.5D con quick-sheet contestuali, Stanza Silenziosa con timer, auto-hide immediato nav+FAB e tutorial al primo avvio.",
   "stable": {
-    "version": "1.0.0",
+    "version": "2.0.0",
     "branch": "main",
-    "notes": "Versione stabile corrente"
+    "notes": "AppHub 2.0.0 Stabile: restyling M3 Expressive, 5 tab (Focus, Notizie, Menu, Hub 3 colonne, Impostazioni), mascotte Focus 2.5D con quick-sheet contestuali, Stanza Silenziosa con timer, auto-hide immediato nav+FAB e tutorial al primo avvio."
   },
   "beta": {
     "version": "1.14.0-beta.53",

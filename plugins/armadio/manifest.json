@@ -3,7 +3,7 @@
   "name": "Armadio",
   "description": "Guardaroba fotografico con Vision locale, outfit intelligenti e statistiche costo/utilizzo.",
   "icon": "shirt",
-  "version": "1.0.0",
+  "version": "2.1.0-beta.1",
   "enabled": true,
   "season_status": "active",
   "home_summary_endpoint": "/api/p/armadio/summary",

@@ -1,7 +1,25 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0-beta.1",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.1.0-beta.1",
+      "channel": "beta",
+      "title": "Personal Wardrobe Intelligence (Armadio 2.1.0-beta.1)",
+      "summary": "Evoluzione retrocompatibile di plugins/armadio/: nuove tabelle DB idempotenti, scoring deterministico configurabile (25/25/20/15/15), 4 tab principali (Guardaroba 3:4, Outfit con Genera/Editor/Ispirazioni/Salvati, Look di oggi, Avatar) più Studio avanzato con Gap Analysis, CPW, Viaggi e Calendario.",
+      "highlights": [
+        {
+          "label": "Armadio 2.1.0-beta.1",
+          "detail": "4 tab + Studio, FAB + Aggiungi (Foto Vision / Video / Manuale) e matching ispirazioni.",
+          "route": "#/app/armadio"
+        },
+        {
+          "label": "Scoring 25/25/20/15/15",
+          "detail": "Breakdown trasparente per Colore, Stile, Occasione, Stagione e Preferenza.",
+          "route": "#/app/armadio/look"
+        }
+      ]
+    },
     {
       "version": "2.0.0",
       "channel": "stable",

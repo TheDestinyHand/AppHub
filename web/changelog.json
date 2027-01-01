@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.49",
+  "version": "1.14.0-beta.50",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.50",
+      "title": "Auto-hide immediato & sblocco Focus da sleep",
+      "summary": "Rimossa la soglia minima di scrollTop così bottom-nav e FAB +Secchio spariscono subito allo swipe verso l'alto (±10px touchmove, ±4px scroll); sbloccato Focus dallo stato sleep persistente pulendo il vecchio flag apphub_silent_room e usando una scadenza reale apphub_silent_until.",
+      "highlights": [
+        {
+          "label": "Auto-hide da inizio pagina",
+          "detail": "Risposta immediata fin da scrollTop === 0 su nav e FAB +Secchio.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Focus sveglio di default",
+          "detail": "Posa idle di default; sleep solo su Stanza Silenziosa temporizzata, Notizie vuote o Menu completo.",
+          "route": "#/menu"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.49",
       "title": "Fix visibilità Focus in Hub & auto-hide nav/FAB su Android",

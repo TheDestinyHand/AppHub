@@ -4,6 +4,7 @@
 
   const MASCOTS = new Map();
   const SILENT_KEY = "apphub_silent_room";
+  const SILENT_UNTIL_KEY = "apphub_silent_until";
 
   MASCOTS.set("focus_cat", {
     id: "focus_cat",
@@ -13,9 +14,9 @@
     builtin: true,
     useRaster: true,
     sprites: {
-      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.49",
-      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.49",
-      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.49",
+      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.50",
+      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.50",
+      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.50",
     },
   });
 
@@ -29,7 +30,18 @@
 
   function _isSilentRoom() {
     try {
-      return localStorage.getItem(SILENT_KEY) === "1";
+      const until = Number(localStorage.getItem(SILENT_UNTIL_KEY) || 0);
+      if (until > 0) {
+        if (Date.now() < until) return true;
+        localStorage.removeItem(SILENT_KEY);
+        localStorage.removeItem(SILENT_UNTIL_KEY);
+        return false;
+      }
+      // Pulizia automatica del vecchio flag "1" rimasto bloccato senza scadenza
+      if (localStorage.getItem(SILENT_KEY) === "1") {
+        localStorage.removeItem(SILENT_KEY);
+      }
+      return false;
     } catch (_) {
       return false;
     }
@@ -299,6 +311,10 @@
       el.addEventListener("pointerup", () => {
         cancelPress();
         if (!longPressed) {
+          const curStage = el.querySelector(".fm-stage");
+          if (curStage && curStage.dataset.fmState === "sleep" && !_isSilentRoom()) {
+            el.innerHTML = _renderMascotMarkup("idle", { size });
+          }
           this.react(el);
           resetIdle();
         }

@@ -482,7 +482,7 @@
       fab.classList.toggle("is-hidden", $("homeNewsScroll").scrollTop > 8);
     }, { passive: true });
   }
-  // Auto-hide reale bottom-nav + FAB +Secchio (scroll capture + touch fallback per Android WebView)
+  // Auto-hide immediato fin da inizio pagina (scrollTop === 0) per bottom-nav + FAB +Secchio
   (function _initNavAutoHide() {
     let lastSt = 0;
     let touchStartY = null;
@@ -497,10 +497,10 @@
         ? (window.scrollY || document.documentElement.scrollTop || 0)
         : (tgt && typeof tgt.scrollTop === "number" ? tgt.scrollTop : 0)) || 0;
       const dy = st - lastSt;
-      if (st < 24 || dy < -8) {
-        setHidden(false);
-      } else if (st > 36 && dy > 10) {
+      if (dy > 4) {
         setHidden(true);
+      } else if (dy < -4 || (st <= 0 && dy < 0)) {
+        setHidden(false);
       }
       lastSt = st;
     }, { capture: true, passive: true });
@@ -511,10 +511,10 @@
       if (touchStartY === null || !e.touches || !e.touches.length) return;
       const curY = e.touches[0].clientY;
       const deltaFingerY = curY - touchStartY;
-      if (deltaFingerY < -18) {
+      if (deltaFingerY < -10) {
         setHidden(true);
         touchStartY = curY;
-      } else if (deltaFingerY > 14) {
+      } else if (deltaFingerY > 10) {
         setHidden(false);
         touchStartY = curY;
       }
@@ -1330,11 +1330,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.49</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.50</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.49 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.50 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -4295,12 +4295,19 @@
               };
               const sl = $("mqMenuSilent");
               if (sl) sl.onclick = () => {
-                try { localStorage.setItem("apphub_silent_room", "1"); } catch (_) {}
+                try {
+                  localStorage.setItem("apphub_silent_room", "1");
+                  localStorage.setItem("apphub_silent_until", String(Date.now() + 15 * 60 * 1000));
+                } catch (_) {}
                 document.body.classList.add("silent-room");
                 if (window.FocusMascot) window.FocusMascot.setGlobalPose("sleep");
                 setTimeout(() => {
-                  try { localStorage.setItem("apphub_silent_room", "0"); } catch (_) {}
+                  try {
+                    localStorage.removeItem("apphub_silent_room");
+                    localStorage.removeItem("apphub_silent_until");
+                  } catch (_) {}
                   document.body.classList.remove("silent-room");
+                  if (window.FocusMascot) window.FocusMascot.setGlobalPose("idle");
                 }, 15 * 60 * 1000);
                 window.AppHubSheet.close();
                 toast("Pausa silenziosa attiva (15m)");
@@ -5918,7 +5925,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.49";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.50";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

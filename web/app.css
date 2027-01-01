@@ -2162,6 +2162,33 @@ input[type="checkbox"] {
   margin: 0 !important;
 }
 
+/* [1.14.0-beta.43] Appoggio esatto perched (senza toccare tail.png) + Impostazioni con bottom-nav */
+.mascot-perched-abs {
+  display: block !important;
+  line-height: 0 !important;
+  position: absolute !important;
+  top: -32px !important;
+  right: 16px !important;
+  width: 112px !important;
+  margin: 0 !important;
+  pointer-events: auto;
+  z-index: 5;
+  cursor: pointer;
+}
+.mascot-perched-abs .fm-stage {
+  display: block !important;
+  line-height: 0 !important;
+}
+.mascot-card-wrap {
+  position: relative;
+  overflow: visible !important;
+  margin-top: 32px !important;
+  padding-right: 128px !important;
+}
+#view-impostazioni {
+  padding-bottom: calc(var(--nav-h, 60px) + 32px) !important;
+}
+
 /* Modalità chiara: bordi delicati scuri invece che bianchi */
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,

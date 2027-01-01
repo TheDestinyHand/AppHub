@@ -1035,14 +1035,16 @@
       lastNonSettingsRoute = `#/${state.currentView || "oggi"}`;
     }
     if (state.activeSubApp) closeSubApp();
-    $("appShell").classList.add("hidden");
-    $("subAppShell").classList.remove("hidden");
-    if ($("subAppBackBtn")) $("subAppBackBtn").textContent = "←";
-    $("subAppTitle").textContent = "Impostazioni";
-    $("subAppIcon").innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`;
-    $("subAppHeaderAction").innerHTML = "";
-    $("subAppNav").classList.add("hidden");
-    const box = $("subAppContent");
+    $("subAppShell").classList.add("hidden");
+    $("appShell").classList.remove("hidden");
+    document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
+    const impView = $("view-impostazioni");
+    if (impView) impView.classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.view === "impostazioni");
+    });
+    state.currentView = "impostazioni";
+    const box = $("gsMainMount") || $("subAppContent");
     const ap = window.MorningAppearance ? window.MorningAppearance.get() : { style: "swiss", theme: "dark", accent: "swiss_red", custom_hex: "#D52B1E" };
     const apStyles = window.MorningAppearance ? window.MorningAppearance.STYLES : [];
     const apAccents = window.MorningAppearance ? window.MorningAppearance.ACCENTS : [];
@@ -1284,11 +1286,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.42</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.43</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.42 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.43 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -5696,7 +5698,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.42";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.43";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

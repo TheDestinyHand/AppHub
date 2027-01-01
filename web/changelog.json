@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.42",
+  "version": "1.14.0-beta.43",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.43",
+      "title": "Riaggancio gatto sul bordo card & bottom-nav visibile in Impostazioni",
+      "summary": "Impostazioni montata come vista principale (#view-impostazioni) con bottom-nav sempre visibile e 5ª icona evidenziata; .mascot-perched-abs forzato a display:block con top:-32px (tail.png lasciata invariata).",
+      "highlights": [
+        {
+          "label": "Bottom-nav in Impostazioni",
+          "detail": "La barra a 5 icone resta visibile e evidenzia la 5ª tab.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Focus perched",
+          "detail": "Contenitore block senza line-height extra, coda lasciata invariata.",
+          "route": "#/menu"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.42",
       "title": "Centratura pillola bottom-nav & fix lato coda tail.png",

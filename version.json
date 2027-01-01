@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.42",
+  "version": "1.14.0-beta.43",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Fix inset:auto che spostava la coda tail.png a sinistra, sleep.png senza doppia coda, centratura geometrica della pillola attiva nella bottom-nav (56x32) e appoggio perched abbassato (top -18px).",
+  "notes_summary": "Impostazioni ora è una tab principale con bottom-nav sempre visibile e 5ª icona attiva; gatto Focus riagganciato esattamente sul bordo card (display:block, top:-32px) senza toccare tail.png.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.42",
+    "version": "1.14.0-beta.43",
     "branch": "beta",
-    "notes": "Fix inset:auto che spostava la coda tail.png a sinistra, sleep.png senza doppia coda, centratura geometrica della pillola attiva nella bottom-nav (56x32) e appoggio perched abbassato (top -18px)."
+    "notes": "Impostazioni ora è una tab principale con bottom-nav sempre visibile e 5ª icona attiva; gatto Focus riagganciato esattamente sul bordo card (display:block, top:-32px) senza toccare tail.png."
   }
 }

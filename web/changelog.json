@@ -1,7 +1,25 @@
 {
-  "version": "2.1.0-beta.11",
+  "version": "2.1.0-beta.12",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.1.0-beta.12",
+      "channel": "beta",
+      "title": "Sintesi bozze testuale per modelli locali piccoli (1.5B)",
+      "summary": "Per android_phone usa ora un prompt diretto in italiano senza schema JSON complesso (temperature 0.2, max_tokens 160), accetta risposte in testo libero pulite fino a ~350 caratteri mantenendo i metadati algoritmici esistenti e registra prompt_tokens/gen_tokens/t/s live.",
+      "highlights": [
+        {
+          "label": "Zero errori 'Nessun JSON valido'",
+          "detail": "Fallback automatico al testo pulito di choices[0].message.content.",
+          "route": "#/notizie"
+        },
+        {
+          "label": "Prompt compatto per 1.5B",
+          "detail": "2 frasi chiare in italiano con temperature 0.2 e max_tokens 160.",
+          "route": "#/notizie"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.11",
       "channel": "beta",

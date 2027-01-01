@@ -4570,10 +4570,30 @@ def make_handler(state: AppState):
                         )
                         if fb_block:
                             sys_p = f"{sys_p}\n\n{fb_block}"
+                        def _clean_plain_summary(txt: str, max_chars: int = 350) -> str:
+                            t = (txt or "").strip()
+                            if t.startswith("```"):
+                                ls = t.splitlines()
+                                if ls and ls[0].strip().startswith("```"):
+                                    ls = ls[1:]
+                                if ls and ls[-1].strip().startswith("```"):
+                                    ls = ls[:-1]
+                                t = "\n".join(ls).strip()
+                            t = re.sub(r"\s+", " ", t).strip().strip('"\'`')
+                            if len(t) > max_chars:
+                                cut = t[:max_chars]
+                                for sep in (". ", "! ", "? "):
+                                    pos = cut.rfind(sep)
+                                    if pos >= 80:
+                                        return cut[: pos + 1].strip()
+                                return cut.rsplit(" ", 1)[0].strip() + "…"
+                            return t
+
                         is_phone_llm = worker_target["engine"] == "android_phone"
                         call_timeout = 60.0 if is_phone_llm else 75.0
                         src_limit = 600 if is_phone_llm else 2400
                         short_url = str(worker_target.get("base_url") or "127.0.0.1:8082").replace("http://", "").replace("https://", "")
+                        phone_sys_p = "Riassumi in massimo 2 frasi chiare in italiano. Rispondi solo con il riassunto."
                         for idx_it, it in enumerate(items_todo, 1):
                             title_short = str(it.get("title") or "")[:70]
                             src_txt = str(it.get("summary_algo") or it.get("summary_it") or it.get("title") or "")[:src_limit]
@@ -4585,26 +4605,109 @@ def make_handler(state: AppState):
                                 _algo_upgrade_state["elapsed_sec"] = el_now
                                 _algo_upgrade_state["last_message"] = f"Invio a {short_url} (prompt {len(u_p)} char)…"
                             try:
-                                parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=call_timeout)
-                                s_it = str(parsed_j.get("summary_it") or "").strip()
-                                if not s_it:
-                                    raise ValueError("Risposta LLM priva di summary_it")
-                                san = _radar_san.sanitize_news_analysis(parsed_j)
-                                pro = san["pro"][0] if san["pro"] else ""
-                                con = san["contro"][0] if san["contro"] else ""
-                                feas = san["feasible"] or ""
-                                fnote = san["feasible_reason"]
-                                conn_w.execute(
-                                    """
-                                    UPDATE news_items
-                                    SET summary_it=?, summary_pro=?, summary_con=?, feasibility_label=?, feasibility_note=?,
-                                        summary_mode='llm', summary_status='ready'
-                                    WHERE id=?
-                                    """,
-                                    (s_it, pro, con, feas, fnote, it["id"]),
-                                )
-                                conn_w.commit()
-                                done_cnt += 1
+                                s_it = ""
+                                pro = ""
+                                con = ""
+                                feas = ""
+                                fnote = ""
+                                if is_phone_llm:
+                                    ep = f"{str(worker_target.get('base_url') or 'http://127.0.0.1:8082').rstrip('/')}/v1/chat/completions"
+                                    p_bytes = json.dumps({
+                                        "model": str(worker_target.get("model") or ""),
+                                        "messages": [
+                                            {"role": "system", "content": phone_sys_p},
+                                            {"role": "user", "content": u_p},
+                                        ],
+                                        "temperature": 0.2,
+                                        "max_tokens": 160,
+                                        "stream": False,
+                                    }, ensure_ascii=False).encode("utf-8")
+                                    req_ph = urllib.request.Request(
+                                        ep,
+                                        data=p_bytes,
+                                        headers={
+                                            "Content-Type": "application/json",
+                                            "Content-Length": str(len(p_bytes)),
+                                            "Connection": "close",
+                                        },
+                                        method="POST",
+                                    )
+                                    with urllib.request.urlopen(req_ph, timeout=call_timeout) as r_ph:
+                                        raw_ph = json.loads(r_ph.read().decode("utf-8", errors="replace"))
+                                    ch_ph = raw_ph.get("choices") or []
+                                    raw_txt_ph = str((((ch_ph[0] if ch_ph else {}).get("message") or {}).get("content")) or "")
+                                    usage_ph = raw_ph.get("usage") or {}
+                                    timings_ph = raw_ph.get("timings") or {}
+                                    with _algo_upgrade_lock:
+                                        if usage_ph.get("prompt_tokens") is not None:
+                                            _algo_upgrade_state["last_prompt_tokens"] = int(usage_ph["prompt_tokens"])
+                                        if usage_ph.get("completion_tokens") is not None:
+                                            _algo_upgrade_state["last_gen_tokens"] = int(usage_ph["completion_tokens"])
+                                        if timings_ph.get("tokens_per_sec") is not None:
+                                            _algo_upgrade_state["last_tps"] = float(timings_ph["tokens_per_sec"])
+                                    # Se il modello ha comunque restituito un JSON, prova ad estrarre summary_it; altrimenti testo libero pulito
+                                    cleaned_ph = _clean_plain_summary(raw_txt_ph, 350)
+                                    if cleaned_ph.startswith("{") and "summary_it" in cleaned_ph:
+                                        try:
+                                            pj = json.loads(cleaned_ph)
+                                            s_it = _clean_plain_summary(str(pj.get("summary_it") or ""), 350)
+                                        except Exception:
+                                            s_it = cleaned_ph
+                                    else:
+                                        s_it = cleaned_ph
+                                    if not s_it:
+                                        raise ValueError("Risposta LLM vuota")
+                                    conn_w.execute(
+                                        """
+                                        UPDATE news_items
+                                        SET summary_it=?, summary_mode='llm', summary_status='ready'
+                                        WHERE id=?
+                                        """,
+                                        (s_it, it["id"]),
+                                    )
+                                    conn_w.commit()
+                                    done_cnt += 1
+                                else:
+                                    try:
+                                        parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=call_timeout)
+                                        s_it = str(parsed_j.get("summary_it") or "").strip()
+                                        if not s_it:
+                                            raise ValueError("Risposta LLM priva di summary_it")
+                                        san = _radar_san.sanitize_news_analysis(parsed_j)
+                                        pro = san["pro"][0] if san["pro"] else ""
+                                        con = san["contro"][0] if san["contro"] else ""
+                                        feas = san["feasible"] or ""
+                                        fnote = san["feasible_reason"]
+                                        conn_w.execute(
+                                            """
+                                            UPDATE news_items
+                                            SET summary_it=?, summary_pro=?, summary_con=?, feasibility_label=?, feasibility_note=?,
+                                                summary_mode='llm', summary_status='ready'
+                                            WHERE id=?
+                                            """,
+                                            (s_it, pro, con, feas, fnote, it["id"]),
+                                        )
+                                        conn_w.commit()
+                                        done_cnt += 1
+                                    except Exception as j_exc:
+                                        je = str(j_exc)
+                                        if "snippet:" in je and "Nessun JSON valido" in je:
+                                            snip = _clean_plain_summary(je.split("snippet:", 1)[1], 350)
+                                            if snip:
+                                                conn_w.execute(
+                                                    """
+                                                    UPDATE news_items
+                                                    SET summary_it=?, summary_mode='llm', summary_status='ready'
+                                                    WHERE id=?
+                                                    """,
+                                                    (snip, it["id"]),
+                                                )
+                                                conn_w.commit()
+                                                done_cnt += 1
+                                            else:
+                                                raise
+                                        else:
+                                            raise
                             except Exception as exc:
                                 err_str = str(exc)
                                 if "timed out" in err_str.lower() or "timeout" in err_str.lower():

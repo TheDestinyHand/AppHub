@@ -3878,7 +3878,7 @@ def make_handler(state: AppState):
                 try:
                     row = conn.execute("SELECT * FROM news_items WHERE id=?", (nid,)).fetchone()
                     if not row:
-                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "news_not_found"})
+                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Notizia non trovata"})
                         return
                     if row["full_translation_it"] and not body.get("force"):
                         self._send_json(HTTPStatus.OK, {
@@ -3888,19 +3888,42 @@ def make_handler(state: AppState):
                             "full_translation_it": row["full_translation_it"],
                         })
                         return
+                    r_dict = dict(row)
+                    ai_mode = str(cfg.get("ai_mode") or (cfg.get("ai") or {}).get("mode") or "").strip().lower()
+                    pr_tr = mc.load_preferences(cfg)
+                    is_zero_ai = ai_mode in ("zero_ai", "algo", "none") or str(pr_tr.get("gps_goal") or "").strip().lower() == "algo"
+                    fallback_txt = str(r_dict.get("summary_it") or r_dict.get("summary") or r_dict.get("snippet") or r_dict.get("title") or "").strip()
+                    if is_zero_ai:
+                        msg_algo = "Modalità algoritmo: traduzione estesa non disponibile senza LLM, mostrato testo originale/estratto."
+                        self._send_json(HTTPStatus.OK, {
+                            "ok": True,
+                            "cached": False,
+                            "fallback_algo": True,
+                            "deepen_status": "algo_fallback",
+                            "message": msg_algo,
+                            "full_translation_it": f"_{msg_algo}_\n\n{fallback_txt}",
+                        })
+                        return
                     now_iso = mc.utc_now_iso()
                     conn.execute(
                         "UPDATE news_items SET deepen_status='running', deepen_updated_at=? WHERE id=?",
                         (now_iso, nid),
                     )
                     conn.commit()
-                    article_text = radar_mod._fetch_page_text(row["url"], timeout=10.0)
-                    if len(article_text) < 120:
-                        article_text = row["summary_it"] or row["title"]
-                    llm = morning_llm.LLMRunner(cfg, conn, dry_run=False)
+                    article_text = fallback_txt
                     try:
-                        f_url = cfg["models"]["fast"].get("base_url", "http://127.0.0.1:8082").rstrip("/")
-                        prof = "fast" if morning_llm._is_url_alive(f"{f_url}/api/tags", timeout=1.5) else "deep"
+                        fetched = radar_mod._fetch_page_text(r_dict.get("url") or "", timeout=8.0)
+                        if fetched and len(fetched) >= 120:
+                            article_text = fetched
+                    except Exception:
+                        pass
+                    out = ""
+                    llm_err = ""
+                    llm = None
+                    try:
+                        llm = morning_llm.LLMRunner(cfg, conn, dry_run=False)
+                        f_url = str((cfg.get("models") or {}).get("fast", {}).get("base_url") or "http://127.0.0.1:8082").rstrip("/")
+                        prof = "fast" if morning_llm._is_url_alive(f"{f_url}/v1/models", timeout=1.5) or morning_llm._is_url_alive(f"{f_url}/api/tags", timeout=1.5) else "deep"
                         out = llm.chat(
                             profile=prof,
                             system=(
@@ -3908,45 +3931,65 @@ def make_handler(state: AppState):
                                 "(mantieni in inglese solo nomi propri e sigle tecniche). "
                                 "Usa paragrafi brevi e punti elenco essenziali. Zero HTML, zero frasi tipo 'In questo articolo'."
                             ),
-                            prompt=f"Titolo: {row['title']}\n\nTesto estratto:\n{article_text[:5500]}",
+                            prompt=f"Titolo: {r_dict.get('title') or ''}\n\nTesto estratto:\n{article_text[:5500]}",
                             task="news_full_translate",
                             max_tokens=2048,
                         )
                         if not out:
-                            conn.execute(
-                                "UPDATE news_items SET deepen_status='failed', deepen_updated_at=? WHERE id=?",
-                                (mc.utc_now_iso(), nid),
-                            )
-                            conn.commit()
-                            self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {
-                                "ok": False,
-                                "deepen_status": "failed",
-                                "error": llm.last_error or "Modello locale non disponibile",
-                            })
-                            return
-                        try:
-                            ua = json.loads(row["user_action_json"] or "{}")
-                        except Exception:
-                            ua = {}
-                        ua["translated"] = True
-                        ua["deepened"] = True
-                        ua["updated_at"] = mc.utc_now_iso()
+                            llm_err = str(llm.last_error or "Modello locale non disponibile")
+                    except Exception as exc:
+                        llm_err = f"{type(exc).__name__}: {exc}"
+                    finally:
+                        if llm is not None:
+                            try:
+                                llm.close()
+                            except Exception:
+                                pass
+                    if not out:
                         conn.execute(
-                            """
-                            UPDATE news_items
-                            SET full_translation_it=?,
-                                deepen_status='done',
-                                deepen_result_md=?,
-                                deepen_updated_at=?,
-                                user_action_json=?,
-                                status=CASE WHEN status='unread' THEN 'seen' ELSE status END
-                            WHERE id=?
-                            """,
-                            (out, out, mc.utc_now_iso(), json.dumps(ua, ensure_ascii=False), nid),
+                            "UPDATE news_items SET deepen_status='failed', deepen_updated_at=? WHERE id=?",
+                            (mc.utc_now_iso(), nid),
                         )
                         conn.commit()
-                    finally:
-                        llm.close()
+                        msg_fb = f"LLM non raggiungibile ({llm_err[:120]}): mostrato testo estratto locale."
+                        self._send_json(HTTPStatus.OK, {
+                            "ok": True,
+                            "cached": False,
+                            "fallback_algo": True,
+                            "deepen_status": "algo_fallback",
+                            "message": msg_fb,
+                            "error_detail": llm_err,
+                            "full_translation_it": f"_{msg_fb}_\n\n{article_text[:3000]}",
+                        })
+                        return
+                    try:
+                        ua = json.loads(r_dict.get("user_action_json") or "{}")
+                    except Exception:
+                        ua = {}
+                    ua["translated"] = True
+                    ua["deepened"] = True
+                    ua["updated_at"] = mc.utc_now_iso()
+                    conn.execute(
+                        """
+                        UPDATE news_items
+                        SET full_translation_it=?,
+                            deepen_status='done',
+                            deepen_result_md=?,
+                            deepen_updated_at=?,
+                            user_action_json=?,
+                            status=CASE WHEN status='unread' THEN 'seen' ELSE status END
+                        WHERE id=?
+                        """,
+                        (out, out, mc.utc_now_iso(), json.dumps(ua, ensure_ascii=False), nid),
+                    )
+                    conn.commit()
+                except Exception as exc:
+                    self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {
+                        "ok": False,
+                        "deepen_status": "failed",
+                        "error": f"Errore interno traduzione: {type(exc).__name__}: {exc}",
+                    })
+                    return
                 finally:
                     conn.close()
                 self._send_json(HTTPStatus.OK, {

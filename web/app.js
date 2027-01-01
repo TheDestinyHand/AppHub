@@ -1122,11 +1122,21 @@
         $("fullTransBox").innerHTML = `<div class="muted">Scarico l'articolo e preparo la traduzione completa in italiano…</div>`;
         try {
           const tr = await api(`/api/v1/news/${encodeURIComponent(nid)}/translate`, { method: "POST", body: JSON.stringify({ force: isDone }) });
-          $("fullTransBox").innerHTML = `<div class="example-box"><strong>Articolo tradotto e spiegato</strong>\n${renderSafeMd(tr.full_translation_it || "")}</div>`;
-          b.textContent = "Rigenera traduzione / approfondimento";
-          toast(tr.cached ? "Caricato dal DB" : "Traduzione completata e salvata");
+          if (tr && tr.fallback_algo) {
+            $("fullTransBox").innerHTML = `<div class="example-box"><strong>Testo originale / estratto (algoritmo)</strong>\n${renderSafeMd(tr.full_translation_it || "")}</div>`;
+            b.textContent = "Riprova traduzione / approfondimento";
+            toast(tr.message || "Modalità algoritmo: mostrato testo estratto");
+          } else {
+            $("fullTransBox").innerHTML = `<div class="example-box"><strong>Articolo tradotto e spiegato</strong>\n${renderSafeMd((tr && tr.full_translation_it) || "")}</div>`;
+            b.textContent = "Rigenera traduzione / approfondimento";
+            toast(tr && tr.cached ? "Caricato dal DB" : "Traduzione completata e salvata");
+          }
         } catch (err) {
-          $("fullTransBox").innerHTML = `<div class="muted" style="color:var(--danger);">${esc(err.message)}</div>`;
+          const msg = String((err && err.message) || err || "");
+          const friendly = /failed to fetch|networkerror/i.test(msg)
+            ? "Connessione interrotta durante la traduzione. Riprova tra qualche secondo o verifica il motore AI in Impostazioni."
+            : msg;
+          $("fullTransBox").innerHTML = `<div class="muted" style="color:var(--danger);">${esc(friendly)}</div>`;
           b.textContent = "Riprova traduzione / approfondimento";
         } finally {
           b.disabled = false;
@@ -6279,7 +6289,9 @@
       _upgSnap = null;
       _newsUpgradeBtn.disabled = true;
       _newsUpgradeBtn.textContent = "⏳ Sintesi…";
-      const tgt = (_newsLlmTargetSel && _newsLlmTargetSel.value) || (state.health && state.health.preferred_llm_target) || "auto";
+      const selVal = (_newsLlmTargetSel && _newsLlmTargetSel.value) || "";
+      const prefVal = (state.health && state.health.preferred_llm_target) || "";
+      const tgt = (selVal && selVal !== "auto") ? selVal : (prefVal || "auto");
       _setUpgBanner(`<strong>✨ Avvio sintesi LLM (${limitVal === "all" ? "tutte" : limitVal})…</strong>`, false);
       try {
         const res = await fetch("/api/v1/news/upgrade-algo-to-llm", {

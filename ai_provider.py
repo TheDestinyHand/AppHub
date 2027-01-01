@@ -183,6 +183,19 @@ def resolve_llm_route(
 
     if role == "pc_host":
         if eng == "android_phone":
+            ap_cfg = ((cfg.get("ai") or {}).get("android_phone") or {})
+            ap_u = _engine_url(ap_cfg)
+            if ap_u:
+                return {
+                    "runtime_role": role,
+                    "target_engine": "android_phone",
+                    "delegate": False,
+                    "reachable": True,
+                    "base_url": ap_u,
+                    "url": f"{ap_u}/v1/chat/completions",
+                    "route_label": f"Telefono ({ap_u.replace('http://', '')})",
+                    "reason": "",
+                }
             return {
                 "runtime_role": role,
                 "target_engine": eng,
@@ -190,8 +203,8 @@ def resolve_llm_route(
                 "reachable": False,
                 "base_url": "",
                 "url": "",
-                "route_label": "Telefono (non raggiungibile dal PC)",
-                "reason": "Sul PC il motore Termux locale (127.0.0.1:8082) non è direttamente raggiungibile: seleziona PC Locale oppure avvia l'azione dal telefono.",
+                "route_label": "Telefono (URL non configurato)",
+                "reason": "Configura l'URL del motore LLM del telefono in Impostazioni → Motore AI (es. http://127.0.0.1:8082 su Termux).",
             }
         # pc_local su PC: loopback diretto a llama.exe
         pc_cfg = ((cfg.get("ai") or {}).get("pc_local") or {})

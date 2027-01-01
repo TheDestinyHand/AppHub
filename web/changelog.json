@@ -1,7 +1,25 @@
 {
-  "version": "2.1.0-beta.5",
+  "version": "2.1.0-beta.6",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.1.0-beta.6",
+      "channel": "beta",
+      "title": "Fix Traduzione articoli & routing android_phone",
+      "summary": "POST /api/v1/news/<id>/translate ora gestisce zero_ai e LLM offline con fallback pulito 200 OK (zero failed to fetch). Sintetizza bozze risolve direttamente l'URL di ai.android_phone e rispetta preferred_llm_target quando si usa il motore del telefono.",
+      "highlights": [
+        {
+          "label": "Traduzione resiliente",
+          "detail": "In modalità algoritmo o LLM offline mostra il testo estratto locale con avviso chiaro.",
+          "route": "#/notizie"
+        },
+        {
+          "label": "Routing android_phone",
+          "detail": "Usa l'URL locale del telefono senza cercare il PC quando si sceglie android_phone.",
+          "route": "#/notizie"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.5",
       "channel": "beta",

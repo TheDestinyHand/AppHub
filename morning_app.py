@@ -4398,6 +4398,7 @@ def make_handler(state: AppState):
                         headers=d_hdrs,
                         method="POST",
                     )
+                    deleg_failed_err = ""
                     try:
                         with urllib.request.urlopen(d_req, timeout=10.0) as d_resp:
                             d_body = json.loads(d_resp.read().decode("utf-8", errors="replace"))
@@ -4414,6 +4415,7 @@ def make_handler(state: AppState):
                                         "last_message": "Delegato al PC…",
                                     })
                             self._send_json(d_resp.status, d_body)
+                            return
                     except urllib.error.HTTPError as exc:
                         raw_err = ""
                         try:
@@ -4427,13 +4429,25 @@ def make_handler(state: AppState):
                                 err_msg = str(ej["error"])
                         except Exception:
                             pass
-                        self._send_json(
-                            exc.code if 400 <= exc.code < 600 else HTTPStatus.BAD_GATEWAY,
-                            {"ok": False, "error": f"PC ({deleg_url}) HTTP {exc.code}: {err_msg}", "route": route},
-                        )
+                        deleg_failed_err = f"PC ({deleg_url}) HTTP {exc.code}: {err_msg}"
                     except Exception as exc:
-                        self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": f"Delega al PC fallita su {deleg_url} ({type(exc).__name__}: {exc})", "route": route})
-                    return
+                        deleg_failed_err = f"Delega al PC fallita su {deleg_url} ({type(exc).__name__}: {exc})"
+                    # Fallback automatico ad AI del Telefono se abilitata e raggiungibile
+                    ap_cfg = ((cfg.get("ai") or {}).get("android_phone") or {})
+                    if ap_cfg.get("enabled"):
+                        ap_route = ai_provider.resolve_llm_route("android_phone", cfg)
+                        ap_target = ai_provider.resolve_llm_target(cfg, mc.DATA_DIR, target_engine="android_phone", probe_live=True) if ap_route.get("reachable") else {"ok": False}
+                        if ap_route.get("reachable") and ap_target.get("ok"):
+                            req_target = "android_phone"
+                            route = ap_route
+                            with _algo_upgrade_lock:
+                                _algo_upgrade_state["last_message"] = "PC non raggiungibile: passaggio automatico ad AI del Telefono"
+                        else:
+                            self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": deleg_failed_err, "route": route})
+                            return
+                    else:
+                        self._send_json(HTTPStatus.BAD_GATEWAY, {"ok": False, "error": deleg_failed_err, "route": route})
+                        return
                 is_pc_local_ondemand = (route.get("runtime_role") == "pc_host" and route.get("target_engine") == "pc_local" and not route.get("delegate"))
                 target = ai_provider.resolve_llm_target(cfg, mc.DATA_DIR, target_engine=req_target, probe_live=not is_pc_local_ondemand)
                 if not target.get("ok"):

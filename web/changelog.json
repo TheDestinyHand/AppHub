@@ -1,7 +1,25 @@
 {
-  "version": "2.1.0-beta.6",
+  "version": "2.1.0-beta.7",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.1.0-beta.7",
+      "channel": "beta",
+      "title": "Fix deepen_status & fallback automatico AI del Telefono",
+      "summary": "Aggiunta la migrazione idempotente delle colonne deepen_status, deepen_result_md, deepen_updated_at e user_action_json in news_items (elimina OperationalError in traduzione/approfondimento). In Sintetizza bozze, se la delega al PC fallisce e AI del Telefono è attiva e raggiungibile, passa automaticamente al modello locale sul telefono.",
+      "highlights": [
+        {
+          "label": "Schema news_items completo",
+          "detail": "Migrazione idempotente automatica per deepen_status e colonne sorelle.",
+          "route": "#/notizie"
+        },
+        {
+          "label": "Fallback AI del Telefono",
+          "detail": "Se il PC non risponde, Sintetizza bozze passa automaticamente a android_phone.",
+          "route": "#/notizie"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.6",
       "channel": "beta",

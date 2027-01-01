@@ -136,10 +136,21 @@
     root.dataset.font = s.font_family;
     root.dataset.density = s.density;
 
-    const customKeys = ["--accent", "--accent-hover", "--accent-text", "--accent-soft", "--on-accent"];
-    if (s.accent === "custom") {
-      const vars = computeCustomVars(s.custom_hex, s.theme);
-      customKeys.forEach((k) => root.style.setProperty(k, vars[k]));
+    const ACCENT_HEX = {
+      swiss_red: "#D52B1E",
+      signal_blue: "#2563EB",
+      forest_green: "#15803D",
+      indigo: "#6366F1",
+      terracotta: "#C25E3A",
+      mono: effTheme === "light" ? "#18181B" : "#E4E4E7",
+    };
+    const customKeys = ["--accent", "--accent-hover", "--accent-text", "--accent-soft", "--on-accent", "--mascot-accent", "--mascot-eye"];
+    const targetHex = s.accent === "custom" ? s.custom_hex : ACCENT_HEX[s.accent];
+    if (targetHex) {
+      const vars = computeCustomVars(targetHex, effTheme);
+      Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+      root.style.setProperty("--mascot-accent", vars["--accent"]);
+      root.style.setProperty("--mascot-eye", vars["--accent-text"]);
     } else {
       customKeys.forEach((k) => root.style.removeProperty(k));
     }
@@ -243,15 +254,9 @@
           const ns = this._dayNight.night_start || "19:00";
           eff = (hm >= ds && hm < ns) ? (this._dayNight.day_theme || eff) : (this._dayNight.night_theme || eff);
         }
-        // Pulisce eventuali override inline legacy prima di applicare il pack attivo
-        ["--accent", "--accent-hover", "--accent-text", "--accent-soft", "--on-accent"].forEach((k) => {
-          document.documentElement.style.removeProperty(k);
-        });
+        // Non sovrascrivere MAI il data-theme scelto dall'utente (light/dark)!
         document.documentElement.dataset.themePack = eff;
-        const pack = this._themePacks.find((t) => t.id === eff);
-        if (pack && (pack.mode === "light" || pack.mode === "dark")) {
-          document.documentElement.dataset.theme = pack.mode;
-        }
+        applyDom(readLocal());
         return data;
       } catch (_) {
         return null;
@@ -265,22 +270,29 @@
         document.head.appendChild(styleEl);
       }
       const rules = [];
-      (themes || []).forEach((t) => {
-        if (!t || !t.id || !t.tokens) return;
-        const tokens = { ...t.tokens };
+      const _normToks = (raw, mode) => {
+        const tokens = { ...(raw || {}) };
         if (tokens["--accent"] && /^#[0-9a-fA-F]{6}$/.test(tokens["--accent"])) {
-          const d = computeCustomVars(tokens["--accent"], t.mode || "dark");
+          const d = computeCustomVars(tokens["--accent"], mode || "dark");
           if (!tokens["--accent-hover"]) tokens["--accent-hover"] = d["--accent-hover"];
           if (!tokens["--accent-text"]) tokens["--accent-text"] = d["--accent-text"];
           if (!tokens["--accent-soft"]) tokens["--accent-soft"] = d["--accent-soft"];
           if (!tokens["--on-accent"]) tokens["--on-accent"] = d["--on-accent"];
         }
         if (tokens["--muted"] && !tokens["--text-muted"]) tokens["--text-muted"] = tokens["--muted"];
-        const decls = Object.entries(tokens).map(([k, v]) => `${k}: ${v};`).join(" ");
-        rules.push(`html[data-theme-pack="${t.id}"], [data-theme-pack="${t.id}"] { ${decls} }`);
-        const bw = tokens["--border-width"];
-        const bs = tokens["--border-style"];
-        const r = tokens["--radius"] || tokens["--radius-md"];
+        return tokens;
+      };
+      (themes || []).forEach((t) => {
+        if (!t || !t.id || !t.tokens) return;
+        const baseToks = _normToks(t.tokens, t.mode || "dark");
+        const darkToks = _normToks(t.dark_tokens || (t.mode === "dark" ? t.tokens : { ...t.tokens, "--bg": "#0D0E12", "--surface": "#171921", "--surface-high": "#212430", "--text": "#F4F4F6", "--text-muted": "#9FA5B5", "--line": "rgba(255,255,255,0.10)", "--mascot-rim": "rgba(244,244,246,0.24)" }), "dark");
+        const lightToks = _normToks(t.light_tokens || (t.mode === "light" ? t.tokens : { "--bg": "#F4F5F8", "--surface-lowest": "#ECEEF3", "--surface-low": "#F8F9FC", "--surface": "#FFFFFF", "--surface-high": "#E8EBF1", "--surface-highest": "#DCE0E8", "--text": "#111318", "--muted": "#525866", "--text-muted": "#525866", "--line": "rgba(17,19,24,0.12)", "--mascot-rim": "rgba(17,19,24,0.26)" }), "light");
+        const toDecls = (o) => Object.entries(o).map(([k, v]) => `${k}: ${v};`).join(" ");
+        rules.push(`html[data-theme-pack="${t.id}"][data-theme="dark"], [data-theme-pack="${t.id}"][data-theme="dark"] { ${toDecls({ ...baseToks, ...darkToks })} }`);
+        rules.push(`html[data-theme-pack="${t.id}"][data-theme="light"], [data-theme-pack="${t.id}"][data-theme="light"] { ${toDecls({ ...baseToks, ...lightToks })} }`);
+        const bw = baseToks["--border-width"];
+        const bs = baseToks["--border-style"];
+        const r = baseToks["--radius"] || baseToks["--radius-md"];
         if (bw || bs || r) {
           const cardDecls = [];
           if (bw) cardDecls.push(`border-width: ${bw};`);
@@ -292,13 +304,15 @@
       styleEl.textContent = rules.join("\n");
     },
     async activateThemePack(id, modeOverride) {
+      const cur = readLocal();
       const patch = { global_theme_pack: id };
-      if (modeOverride === "dark" || modeOverride === "light") patch.theme = modeOverride;
+      if (modeOverride === "dark" || modeOverride === "light") {
+        patch.theme = modeOverride;
+        saveLocal({ ...cur, theme: modeOverride });
+      }
       await patchServer(patch);
       await this.loadThemePacks();
-      if (modeOverride === "dark" || modeOverride === "light") {
-        document.documentElement.dataset.theme = modeOverride;
-      }
+      applyDom(readLocal());
       window.dispatchEvent(new CustomEvent("morningai:appearance", { detail: this.get() }));
     },
     async setPluginTheme(pluginId, themeId) {

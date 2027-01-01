@@ -1734,7 +1734,7 @@
         </div>
       `);
       if ($("thActApply")) $("thActApply").onclick = async () => {
-        if (window.MorningAppearance) await window.MorningAppearance.activateThemePack(t.id, t.mode);
+        if (window.MorningAppearance) await window.MorningAppearance.activateThemePack(t.id);
         toast(`Tema attivo: ${t.name}`);
         closeModal();
         openGlobalSettings();

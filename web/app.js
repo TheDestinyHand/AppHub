@@ -482,27 +482,42 @@
       fab.classList.toggle("is-hidden", $("homeNewsScroll").scrollTop > 8);
     }, { passive: true });
   }
-  // Auto-hide bottom-nav allo scroll verso il basso
+  // Auto-hide bottom-nav + FAB +Secchio allo scroll (fase di cattura su qualsiasi contenitore verticale)
   (function _initNavAutoHide() {
-    let lastY = window.scrollY || 0;
-    window.addEventListener("scroll", () => {
+    const lastPos = new WeakMap();
+    let lastWinY = window.scrollY || 0;
+    const setHidden = (hide) => {
       const nav = document.querySelector(".bottom-nav.bottom-nav-5");
-      if (!nav) return;
-      const curY = window.scrollY || document.documentElement.scrollTop || 0;
-      const dy = curY - lastY;
-      if (curY < 32 || dy < -10) {
-        nav.classList.remove("nav-hidden");
-      } else if (curY > 40 && dy > 12) {
-        nav.classList.add("nav-hidden");
+      const fab = $("floatingBucketBtn");
+      if (nav) nav.classList.toggle("nav-hidden", hide);
+      if (fab) fab.classList.toggle("nav-hidden", hide);
+    };
+    document.addEventListener("scroll", (ev) => {
+      const tgt = ev.target;
+      let curY = 0;
+      let prevY = 0;
+      if (tgt === document || tgt === document.documentElement || tgt === document.body) {
+        curY = window.scrollY || document.documentElement.scrollTop || 0;
+        prevY = lastWinY;
+        lastWinY = curY;
+      } else if (tgt && tgt.nodeType === 1) {
+        if ((tgt.scrollHeight - tgt.clientHeight) < 80) return;
+        curY = tgt.scrollTop || 0;
+        prevY = lastPos.has(tgt) ? lastPos.get(tgt) : curY;
+        lastPos.set(tgt, curY);
+      } else {
+        return;
       }
-      lastY = curY;
-    }, { passive: true });
+      const dy = curY - prevY;
+      if (curY < 28 || dy < -8) {
+        setHidden(false);
+      } else if (curY > 36 && dy > 10) {
+        setHidden(true);
+      }
+    }, { capture: true, passive: true });
+    window.addEventListener("hashchange", () => { lastWinY = 0; setHidden(false); });
     document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const nav = document.querySelector(".bottom-nav.bottom-nav-5");
-        if (nav) nav.classList.remove("nav-hidden");
-        lastY = 0;
-      });
+      btn.addEventListener("click", () => { lastWinY = 0; setHidden(false); });
     });
   })();
 
@@ -1310,11 +1325,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.47</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.48</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.47 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.48 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -3644,6 +3659,31 @@
         </div>`).join("")}</div>`).join("");
 
     grid.innerHTML = heroHtml + restHtml;
+    const hubCat = $("hubMascotSlot");
+    if (hubCat && window.FocusMascot) {
+      hubCat.innerHTML = window.FocusMascot.render("idle", { size: 112 });
+      window.FocusMascot.bindInteractive(hubCat, {
+        size: 112,
+        onLongPress: () => {
+          if (!window.AppHubSheet) return;
+          window.AppHubSheet.open({
+            title: "Hub · Azioni rapide",
+            subtitle: "Strumenti e gestione moduli",
+            contentHtml: `
+              <div style="display:grid;gap:8px;">
+                <button type="button" class="btn sm primary" id="hqFeaturesBtn">Esplora funzioni</button>
+                <button type="button" class="btn sm" id="hqPanoramicaBtn">◫ Panoramica 90 giorni</button>
+                <button type="button" class="btn sm" id="hqManageBtn">⚙ Gestisci moduli</button>
+              </div>`,
+            onMount: () => {
+              const f = $("hqFeaturesBtn"); if (f) f.onclick = () => { window.AppHubSheet.close(); const b = $("openFeaturesBtn"); if (b) b.click(); };
+              const p = $("hqPanoramicaBtn"); if (p) p.onclick = () => { window.AppHubSheet.close(); const b = $("openPanoramicaBtn"); if (b) b.click(); };
+              const m = $("hqManageBtn"); if (m) m.onclick = () => { window.AppHubSheet.close(); const b = $("managePluginsBtn"); if (b) b.click(); };
+            },
+          });
+        },
+      });
+    }
     grid.querySelectorAll("[data-open-plugin]").forEach((cardEl) => {
       cardEl.addEventListener("click", () => {
         const pid = cardEl.dataset.openPlugin;
@@ -4219,7 +4259,9 @@
                   state.resetMenuActive = false;
                   state.selectedEnergy = b.dataset.mqEn;
                   try { localStorage.setItem("mai_energy", state.selectedEnergy); } catch (_) {}
-                  window.AppHubSheet.close();
+                  document.querySelectorAll("[data-mq-en]").forEach((other) => {
+                    other.classList.toggle("primary", other.dataset.mqEn === state.selectedEnergy);
+                  });
                   renderStandaloneMenu();
                   toast(`Energia impostata: ${b.dataset.mqEn}`);
                 };
@@ -4227,12 +4269,15 @@
               const sp = $("mqMenuSpark");
               if (sp) sp.onclick = () => {
                 window.AppHubSheet.close();
-                const firstOpen = container.querySelector(".menu-slot:not(.slot-done)");
-                if (firstOpen) {
-                  firstOpen.scrollIntoView({ behavior: "smooth", block: "center" });
-                  firstOpen.classList.add("menu-spark-highlight");
-                  setTimeout(() => firstOpen.classList.remove("menu-spark-highlight"), 2200);
-                  toast("Inizia da questo passo da 5 minuti!");
+                const target = container.querySelector(".menu-slot input[type='checkbox']:not(:checked)")?.closest("label, .menu-slot")
+                  || container.querySelector(".menu-slot:not(.slot-done)");
+                if (target) {
+                  target.scrollIntoView({ behavior: "smooth", block: "center" });
+                  target.classList.remove("miccia-highlight");
+                  void target.offsetWidth;
+                  target.classList.add("miccia-highlight");
+                  setTimeout(() => target.classList.remove("miccia-highlight"), 2500);
+                  toast("Ecco da dove partire!");
                 } else {
                   toast("Tutto completato per oggi!");
                 }
@@ -5862,7 +5907,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.47";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.48";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

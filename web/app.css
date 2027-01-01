@@ -2433,6 +2433,29 @@ input[type="checkbox"] {
   pointer-events: none !important;
 }
 
+/* [1.14.0-beta.48] Auto-hide nav+FAB reale, pulse La Miccia & Hub head card */
+.nav-hidden {
+  transform: translateY(120%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: transform 220ms ease, opacity 180ms ease !important;
+}
+.bottom-nav.bottom-nav-5.nav-hidden {
+  transform: translateX(-50%) translateY(120%) !important;
+}
+.home-fab-bucket {
+  transition: transform 220ms ease, opacity 180ms ease !important;
+}
+.miccia-highlight {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent-soft) !important;
+  animation: micciaPulse 0.9s ease-in-out 3;
+  border-radius: 16px;
+}
+@keyframes micciaPulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 10px var(--accent-soft); }
+  50% { box-shadow: 0 0 0 3px var(--accent), 0 0 24px var(--accent-soft); }
+}
+
 /* Modalità chiara: bordi delicati scuri invece che bianchi */
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,

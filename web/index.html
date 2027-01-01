@@ -7,13 +7,13 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>AppHub</title>
-  <script src="/platform.js?v=1.14.0-beta.47"></script>
-  <script src="/mascot.js?v=1.14.0-beta.47"></script>
-  <script src="/appearance.js?v=1.14.0-beta.47"></script>
+  <script src="/platform.js?v=1.14.0-beta.48"></script>
+  <script src="/mascot.js?v=1.14.0-beta.48"></script>
+  <script src="/appearance.js?v=1.14.0-beta.48"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
   <script src="/onboarding.js"></script>
-  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.47">
+  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.48">
 </head>
 <body>
   <div id="toast" class="toast"></div>
@@ -191,14 +191,17 @@
 
       <!-- Vista 3b: HUB (solo griglia app attive + Gestisci moduli) -->
       <section id="view-hub" class="view">
-        <div class="hub-quick-wrap">
-          <div class="hub-quick-scroll" aria-label="Azioni rapide Hub">
-            <button id="openFeaturesBtn" class="btn sm ghost">Esplora funzioni</button>
-            <button id="openPanoramicaBtn" class="btn sm ghost">◫ Panoramica 90gg</button>
-            <button id="managePluginsBtn" class="btn sm ghost">⚙ Gestisci moduli</button>
-          </div>
+        <div class="focus-card mascot-card-wrap hub-head-card" style="margin-bottom:10px;">
+          <h3 style="margin:0;">Hub</h3>
+          <div class="muted" style="font-size:12px;margin-top:2px;">Tieni premuto Focus per funzioni e moduli</div>
+          <span id="hubMascotSlot" class="mascot-perched-abs" data-mascot-size="112" title="Tieni premuto per azioni rapide Hub"></span>
         </div>
-        <div id="hubGrid" class="hub-bento-wrap" style="margin-top:12px;"></div>
+        <div class="hidden" aria-hidden="true">
+          <button id="openFeaturesBtn" type="button">Esplora funzioni</button>
+          <button id="openPanoramicaBtn" type="button">◫ Panoramica 90gg</button>
+          <button id="managePluginsBtn" type="button">⚙ Gestisci moduli</button>
+        </div>
+        <div id="hubGrid" class="hub-bento-wrap"></div>
       </section>
 
       <!-- Vista 3c: IMPOSTAZIONI (tab principale con bottom-nav sempre visibile) -->

@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.47",
+  "version": "1.14.0-beta.48",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.48",
+      "title": "Auto-hide reale (nav + FAB), sheet Menu persistente, La Miccia & Hub Focus",
+      "summary": "Listener scroll in capture-phase per nascondere sia la bottom-nav sia il FAB +Secchio; nel quick-sheet di Menu il cambio energia non chiude più lo sheet e La Miccia evidenzia con pulse la prima sotto-azione non spuntata; Hub pulito con Focus perched e quick-sheet per Esplora funzioni, Panoramica 90gg e Gestisci moduli.",
+      "highlights": [
+        {
+          "label": "Auto-hide reale",
+          "detail": "Bottom-nav e FAB +Secchio scorrono fuori insieme allo scroll verso il basso.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Hub pulito con Focus",
+          "detail": "Le 3 azioni di gestione si aprono dal quick-sheet del gatto nell'Hub.",
+          "route": "#/hub"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.47",
       "title": "Fix Notizie, via occhiali SVG, Hub 3 colonne & bottom-nav auto-hide",

@@ -13,9 +13,9 @@
     builtin: true,
     useRaster: true,
     sprites: {
-      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.47",
-      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.47",
-      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.47",
+      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.48",
+      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.48",
+      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.48",
     },
   });
 

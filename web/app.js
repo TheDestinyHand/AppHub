@@ -537,35 +537,46 @@
       if (!window.AppHubSheet) return;
       let idx = 0;
       const markDone = () => { try { localStorage.setItem(TUT_KEY, "1"); } catch (_) {} };
-      const showStep = () => {
+      const buildStepHtml = () => {
         const s = steps[idx];
         const dots = steps.map((_, i) => `<span class="tut-dot ${i === idx ? "active" : ""}"></span>`).join("");
-        window.AppHubSheet.open({
-          title: `${idx + 1}/${steps.length} · ${s.title}`,
-          contentHtml: `
-            <div style="font-size:13.5px;line-height:1.5;color:var(--text);">${esc(s.body)}</div>
-            <div class="tut-dots">${dots}</div>
-            <div class="tut-btn-row">
-              <button type="button" class="btn sm ghost" id="tutSkipBtn">Salta</button>
-              <div style="display:flex;gap:6px;">
-                ${idx > 0 ? `<button type="button" class="btn sm" id="tutPrevBtn">Indietro</button>` : ""}
-                <button type="button" class="btn sm primary" id="tutNextBtn">${idx === steps.length - 1 ? "Inizia" : "Avanti"}</button>
-              </div>
-            </div>`,
-          onMount: () => {
-            const sk = $("tutSkipBtn");
-            if (sk) sk.onclick = () => { markDone(); window.AppHubSheet.close(); };
-            const pr = $("tutPrevBtn");
-            if (pr) pr.onclick = () => { idx = Math.max(0, idx - 1); showStep(); };
-            const nx = $("tutNextBtn");
-            if (nx) nx.onclick = () => {
-              if (idx < steps.length - 1) { idx++; showStep(); }
-              else { markDone(); window.AppHubSheet.close(); }
-            };
-          },
-        });
+        const isLast = idx === steps.length - 1;
+        return `
+          <div style="font-size:15px;font-weight:700;margin-bottom:8px;">${idx + 1}/${steps.length} · ${esc(s.title)}</div>
+          <div style="font-size:13.5px;line-height:1.5;color:var(--text);">${esc(s.body)}</div>
+          <div class="tut-dots">${dots}</div>
+          <div class="tut-btn-row">
+            <button type="button" class="btn sm ghost" data-tut-action="skip">Salta</button>
+            <div style="display:flex;gap:6px;">
+              ${idx > 0 ? `<button type="button" class="btn sm" data-tut-action="prev">Indietro</button>` : ""}
+              <button type="button" class="btn sm primary" data-tut-action="${isLast ? "done" : "next"}">${isLast ? "Inizia" : "Avanti"}</button>
+            </div>
+          </div>`;
       };
-      showStep();
+      window.AppHubSheet.open({
+        title: "",
+        contentHtml: `<div id="tutRoot">${buildStepHtml()}</div>`,
+        onMount: (sheetEl) => {
+          const root = sheetEl ? sheetEl.querySelector("#tutRoot") : $("tutRoot");
+          if (!root) return;
+          const renderStep = () => { root.innerHTML = buildStepHtml(); };
+          root.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-tut-action]");
+            if (!btn) return;
+            const act = btn.dataset.tutAction;
+            if (act === "next") {
+              idx = Math.min(steps.length - 1, idx + 1);
+              renderStep();
+            } else if (act === "prev") {
+              idx = Math.max(0, idx - 1);
+              renderStep();
+            } else if (act === "skip" || act === "done") {
+              markDone();
+              window.AppHubSheet.close();
+            }
+          });
+        },
+      });
     };
     setTimeout(() => {
       try {
@@ -1387,11 +1398,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.51</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.52</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.51 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.52 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -5972,7 +5983,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.51";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.52";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

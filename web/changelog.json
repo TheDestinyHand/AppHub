@@ -1,7 +1,19 @@
 {
-  "version": "1.14.0-beta.51",
+  "version": "1.14.0-beta.52",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.52",
+      "title": "Fix navigazione Tutorial (Avanti / Indietro / Salta / Inizia)",
+      "summary": "Sostituita la riapertura di AppHubSheet a ogni step con un unico contenitore #tutRoot aggiornato in-place e una sola delega eventi su data-tut-action='next|prev|skip|done'.",
+      "highlights": [
+        {
+          "label": "Tutorial fluido",
+          "detail": "Tutti e 5 gli step rispondono sempre senza conflitti con lo sheet in chiusura.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.51",
       "title": "Timer live Stanza Silenziosa, Guida & Tutorial primo avvio",

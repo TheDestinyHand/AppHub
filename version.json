@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.51",
+  "version": "1.14.0-beta.52",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Timer countdown live Stanza Silenziosa con pillola Interrompi sotto l'header, documentazione docs/GUIDA_APPHUB.md e tutorial interattivo di 5 step al primo avvio (riapribile da Impostazioni).",
+  "notes_summary": "Fix navigazione Tutorial a 5 step (singolo AppHubSheet con contenitore #tutRoot e delega eventi data-tut-action='next|prev|skip|done').",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.51",
+    "version": "1.14.0-beta.52",
     "branch": "beta",
-    "notes": "Timer countdown live Stanza Silenziosa con pillola Interrompi sotto l'header, documentazione docs/GUIDA_APPHUB.md e tutorial interattivo di 5 step al primo avvio (riapribile da Impostazioni)."
+    "notes": "Fix navigazione Tutorial a 5 step (singolo AppHubSheet con contenitore #tutRoot e delega eventi data-tut-action='next|prev|skip|done')."
   }
 }

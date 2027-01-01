@@ -2456,6 +2456,32 @@ input[type="checkbox"] {
   50% { box-shadow: 0 0 0 3px var(--accent), 0 0 24px var(--accent-soft); }
 }
 
+/* [1.14.0-beta.49] Visibilità garantita Focus in Hub + auto-hide nav/FAB su Android WebView */
+#view-hub,
+.hub-head-card {
+  overflow: visible !important;
+}
+#hubMascotSlot {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.bottom-nav.nav-hidden,
+.bottom-nav.bottom-nav-5.nav-hidden,
+.home-fab-bucket.nav-hidden,
+.fab-bucket.nav-hidden,
+#floatingBucketBtn.nav-hidden,
+#focusBucketFab.nav-hidden {
+  transform: translateY(140%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: transform 220ms ease, opacity 180ms ease !important;
+}
+.bottom-nav.nav-hidden,
+.bottom-nav.bottom-nav-5.nav-hidden {
+  transform: translateX(-50%) translateY(140%) !important;
+}
+
 /* Modalità chiara: bordi delicati scuri invece che bianchi */
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,

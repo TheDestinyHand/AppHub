@@ -482,42 +482,47 @@
       fab.classList.toggle("is-hidden", $("homeNewsScroll").scrollTop > 8);
     }, { passive: true });
   }
-  // Auto-hide bottom-nav + FAB +Secchio allo scroll (fase di cattura su qualsiasi contenitore verticale)
+  // Auto-hide reale bottom-nav + FAB +Secchio (scroll capture + touch fallback per Android WebView)
   (function _initNavAutoHide() {
-    const lastPos = new WeakMap();
-    let lastWinY = window.scrollY || 0;
+    let lastSt = 0;
+    let touchStartY = null;
     const setHidden = (hide) => {
-      const nav = document.querySelector(".bottom-nav.bottom-nav-5");
-      const fab = $("floatingBucketBtn");
-      if (nav) nav.classList.toggle("nav-hidden", hide);
-      if (fab) fab.classList.toggle("nav-hidden", hide);
+      document.querySelectorAll(".bottom-nav.bottom-nav-5, .bottom-nav, #floatingBucketBtn, .home-fab-bucket, .fab-bucket, #focusBucketFab").forEach((el) => {
+        el.classList.toggle("nav-hidden", hide);
+      });
     };
-    document.addEventListener("scroll", (ev) => {
-      const tgt = ev.target;
-      let curY = 0;
-      let prevY = 0;
-      if (tgt === document || tgt === document.documentElement || tgt === document.body) {
-        curY = window.scrollY || document.documentElement.scrollTop || 0;
-        prevY = lastWinY;
-        lastWinY = curY;
-      } else if (tgt && tgt.nodeType === 1) {
-        if ((tgt.scrollHeight - tgt.clientHeight) < 80) return;
-        curY = tgt.scrollTop || 0;
-        prevY = lastPos.has(tgt) ? lastPos.get(tgt) : curY;
-        lastPos.set(tgt, curY);
-      } else {
-        return;
-      }
-      const dy = curY - prevY;
-      if (curY < 28 || dy < -8) {
+    document.addEventListener("scroll", (e) => {
+      const tgt = e.target;
+      const st = ((tgt === document || tgt === document.documentElement || tgt === document.body)
+        ? (window.scrollY || document.documentElement.scrollTop || 0)
+        : (tgt && typeof tgt.scrollTop === "number" ? tgt.scrollTop : 0)) || 0;
+      const dy = st - lastSt;
+      if (st < 24 || dy < -8) {
         setHidden(false);
-      } else if (curY > 36 && dy > 10) {
+      } else if (st > 36 && dy > 10) {
         setHidden(true);
       }
+      lastSt = st;
     }, { capture: true, passive: true });
-    window.addEventListener("hashchange", () => { lastWinY = 0; setHidden(false); });
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches.length === 1) touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (touchStartY === null || !e.touches || !e.touches.length) return;
+      const curY = e.touches[0].clientY;
+      const deltaFingerY = curY - touchStartY;
+      if (deltaFingerY < -18) {
+        setHidden(true);
+        touchStartY = curY;
+      } else if (deltaFingerY > 14) {
+        setHidden(false);
+        touchStartY = curY;
+      }
+    }, { passive: true });
+    document.addEventListener("touchend", () => { touchStartY = null; }, { passive: true });
+    window.addEventListener("hashchange", () => { lastSt = 0; setHidden(false); });
     document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => { lastWinY = 0; setHidden(false); });
+      btn.addEventListener("click", () => { lastSt = 0; setHidden(false); });
     });
   })();
 
@@ -1325,11 +1330,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.48</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.49</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.48 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.49 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -3623,6 +3628,35 @@
     backlog_giochi: "Svago & Progetti",
     github_portfolio: "Svago & Progetti",
   };
+  function _mountHubMascot() {
+    const hubCat = $("hubMascotSlot");
+    if (!hubCat || !window.FocusMascot) return;
+    if (!hubCat.querySelector(".fm-stage")) {
+      hubCat.innerHTML = window.FocusMascot.render("idle", { size: 112 });
+    }
+    window.FocusMascot.bindInteractive(hubCat, {
+      size: 112,
+      onLongPress: () => {
+        if (!window.AppHubSheet) return;
+        window.AppHubSheet.open({
+          title: "Hub · Azioni rapide",
+          subtitle: "Strumenti e gestione moduli",
+          contentHtml: `
+            <div style="display:grid;gap:8px;">
+              <button type="button" class="btn sm primary" id="hqFeaturesBtn">Esplora funzioni</button>
+              <button type="button" class="btn sm" id="hqPanoramicaBtn">◫ Panoramica 90 giorni</button>
+              <button type="button" class="btn sm" id="hqManageBtn">⚙ Gestisci moduli</button>
+            </div>`,
+          onMount: () => {
+            const f = $("hqFeaturesBtn"); if (f) f.onclick = () => { window.AppHubSheet.close(); const b = $("openFeaturesBtn"); if (b) b.click(); };
+            const p = $("hqPanoramicaBtn"); if (p) p.onclick = () => { window.AppHubSheet.close(); const b = $("openPanoramicaBtn"); if (b) b.click(); };
+            const m = $("hqManageBtn"); if (m) m.onclick = () => { window.AppHubSheet.close(); const b = $("managePluginsBtn"); if (b) b.click(); };
+          },
+        });
+      },
+    });
+  }
+
   function _renderHubCards(grid, activePlugins, summaries) {
     if (!activePlugins || !activePlugins.length) {
       grid.innerHTML = `<div class="muted">Nessun modulo attivo. Usa "Gestisci moduli" per attivarne uno.</div>`;
@@ -3659,31 +3693,7 @@
         </div>`).join("")}</div>`).join("");
 
     grid.innerHTML = heroHtml + restHtml;
-    const hubCat = $("hubMascotSlot");
-    if (hubCat && window.FocusMascot) {
-      hubCat.innerHTML = window.FocusMascot.render("idle", { size: 112 });
-      window.FocusMascot.bindInteractive(hubCat, {
-        size: 112,
-        onLongPress: () => {
-          if (!window.AppHubSheet) return;
-          window.AppHubSheet.open({
-            title: "Hub · Azioni rapide",
-            subtitle: "Strumenti e gestione moduli",
-            contentHtml: `
-              <div style="display:grid;gap:8px;">
-                <button type="button" class="btn sm primary" id="hqFeaturesBtn">Esplora funzioni</button>
-                <button type="button" class="btn sm" id="hqPanoramicaBtn">◫ Panoramica 90 giorni</button>
-                <button type="button" class="btn sm" id="hqManageBtn">⚙ Gestisci moduli</button>
-              </div>`,
-            onMount: () => {
-              const f = $("hqFeaturesBtn"); if (f) f.onclick = () => { window.AppHubSheet.close(); const b = $("openFeaturesBtn"); if (b) b.click(); };
-              const p = $("hqPanoramicaBtn"); if (p) p.onclick = () => { window.AppHubSheet.close(); const b = $("openPanoramicaBtn"); if (b) b.click(); };
-              const m = $("hqManageBtn"); if (m) m.onclick = () => { window.AppHubSheet.close(); const b = $("managePluginsBtn"); if (b) b.click(); };
-            },
-          });
-        },
-      });
-    }
+    _mountHubMascot();
     grid.querySelectorAll("[data-open-plugin]").forEach((cardEl) => {
       cardEl.addEventListener("click", () => {
         const pid = cardEl.dataset.openPlugin;
@@ -3694,6 +3704,7 @@
   }
 
   async function loadHub() {
+    _mountHubMascot();
     const grid = $("hubGrid");
     if (!grid) return;
 
@@ -5907,7 +5918,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.48";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.49";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

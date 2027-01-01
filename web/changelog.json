@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.48",
+  "version": "1.14.0-beta.49",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.49",
+      "title": "Fix visibilità Focus in Hub & auto-hide nav/FAB su Android",
+      "summary": "Mascotte Focus montata subito all'apertura di Hub (_mountHubMascot) con overflow:visible e visibilità garantita; doppia detection auto-hide (scroll capture + touchstart/touchmove passivo) su bottom-nav e FAB +Secchio per WebView Android.",
+      "highlights": [
+        {
+          "label": "Focus sempre visibile in Hub",
+          "detail": "Mount immediato in loadHub() con quick-sheet per funzioni e moduli.",
+          "route": "#/hub"
+        },
+        {
+          "label": "Auto-hide su Android",
+          "detail": "Fallback touchmove passivo per nascondere nav e FAB allo swipe verso l'alto.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.48",
       "title": "Auto-hide reale (nav + FAB), sheet Menu persistente, La Miccia & Hub Focus",

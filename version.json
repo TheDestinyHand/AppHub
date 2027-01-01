@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.48",
+  "version": "1.14.0-beta.49",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Auto-hide reale in fase di cattura su nav e FAB +Secchio, sheet Menu che resta aperto al cambio energia, pulse reale su La Miccia e Hub pulito con Focus perched e quick-sheet per Esplora funzioni / Panoramica 90gg / Gestisci moduli.",
+  "notes_summary": "Mount garantito di Focus in Hub (sempre visibile con quick-sheet per Esplora funzioni / Panoramica 90gg / Gestisci moduli) e doppia detection auto-hide (scroll capture + touchmove passivo) per bottom-nav e FAB +Secchio su WebView Android.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.48",
+    "version": "1.14.0-beta.49",
     "branch": "beta",
-    "notes": "Auto-hide reale in fase di cattura su nav e FAB +Secchio, sheet Menu che resta aperto al cambio energia, pulse reale su La Miccia e Hub pulito con Focus perched e quick-sheet per Esplora funzioni / Panoramica 90gg / Gestisci moduli."
+    "notes": "Mount garantito di Focus in Hub (sempre visibile con quick-sheet per Esplora funzioni / Panoramica 90gg / Gestisci moduli) e doppia detection auto-hide (scroll capture + touchmove passivo) per bottom-nav e FAB +Secchio su WebView Android."
   }
 }

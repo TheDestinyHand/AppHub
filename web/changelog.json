@@ -1,7 +1,43 @@
 {
-  "version": "2.1.0-beta.9",
+  "version": "2.1.0-beta.11",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.1.0-beta.11",
+      "channel": "beta",
+      "title": "Self-test LLM locale & chiarezza Bilanciato vs Qualità",
+      "summary": "Aggiunto endpoint POST /api/v1/ai/local-selftest (timeout 25s su 127.0.0.1:8082) con pulsante Test generazione (1 token) dentro Impostazioni → Motore AI → AI del Telefono e descrizioni in 1 riga per Bilanciato e Qualità.",
+      "highlights": [
+        {
+          "label": "Test rapido LLM telefono",
+          "detail": "Verifica diretta con ms reali, t/s e risposta o errore esatto.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Bilanciato vs Qualità",
+          "detail": "Spiegazione immediata della catena PC → Telefono → Algoritmo.",
+          "route": "#/focus"
+        }
+      ]
+    },
+    {
+      "version": "2.1.0-beta.10",
+      "channel": "beta",
+      "title": "Telemetria live & timeout 60s su android_phone",
+      "summary": "Timeout rigido 60s per singolo articolo su android_phone (passa subito al successivo in caso di scadenza), campi live elapsed_sec, item_elapsed_sec, last_prompt_tokens, last_gen_tokens e last_tps nello status e riga telemetria compatta sotto la barra di progresso in Notizie.",
+      "highlights": [
+        {
+          "label": "Timeout 60s anti-blocco",
+          "detail": "Registra timeout 60s su 127.0.0.1:8082 e prosegue sul batch.",
+          "route": "#/notizie"
+        },
+        {
+          "label": "Telemetria live in UI",
+          "detail": "Mostra 0/5 · MM:SS · stato live, token ed eventuale errore esatto.",
+          "route": "#/notizie"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.9",
       "channel": "beta",

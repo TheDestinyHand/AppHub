@@ -1386,7 +1386,7 @@ _algo_upgrade_state: dict[str, Any] = {
 
 
 def _get_algo_upgrade_snapshot_unlocked() -> dict[str, Any]:
-    snap = {k: v for k, v in _algo_upgrade_state.items() if k != "started_mono"}
+    snap = {k: v for k, v in _algo_upgrade_state.items() if k not in ("started_mono", "item_started_mono")}
     if snap.get("status") == "running":
         sm = _algo_upgrade_state.get("started_mono")
         if sm is not None:
@@ -1399,6 +1399,8 @@ def _get_algo_upgrade_snapshot_unlocked() -> dict[str, Any]:
                 snap["elapsed_sec"] = max(0, int((datetime.now(timezone.utc) - dt).total_seconds()))
             except Exception:
                 pass
+        ism = _algo_upgrade_state.get("item_started_mono")
+        snap["item_elapsed_sec"] = max(0, int(time.monotonic() - ism)) if ism is not None else 0
         done_i = int(snap.get("done") or 0)
         tot_i = int(snap.get("total") or 0)
         el_i = int(snap.get("elapsed_sec") or 0)
@@ -1406,6 +1408,11 @@ def _get_algo_upgrade_snapshot_unlocked() -> dict[str, Any]:
             snap["eta_sec"] = max(1, int(round((el_i / done_i) * (tot_i - done_i))))
         else:
             snap["eta_sec"] = None
+    else:
+        snap.setdefault("item_elapsed_sec", 0)
+    snap.setdefault("last_prompt_tokens", None)
+    snap.setdefault("last_gen_tokens", None)
+    snap.setdefault("last_tps", None)
     snap["ok"] = snap.get("status") != "error"
     return snap
 
@@ -4564,18 +4571,20 @@ def make_handler(state: AppState):
                         if fb_block:
                             sys_p = f"{sys_p}\n\n{fb_block}"
                         is_phone_llm = worker_target["engine"] == "android_phone"
-                        call_timeout = 90.0 if is_phone_llm else 75.0
+                        call_timeout = 60.0 if is_phone_llm else 75.0
                         src_limit = 600 if is_phone_llm else 2400
+                        short_url = str(worker_target.get("base_url") or "127.0.0.1:8082").replace("http://", "").replace("https://", "")
                         for idx_it, it in enumerate(items_todo, 1):
                             title_short = str(it.get("title") or "")[:70]
+                            src_txt = str(it.get("summary_algo") or it.get("summary_it") or it.get("title") or "")[:src_limit]
+                            u_p = f"Titolo: {it.get('title')}\nFonte: {it.get('source')}\nTesto base:\n{src_txt}"
                             with _algo_upgrade_lock:
                                 el_now = max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic())))
+                                _algo_upgrade_state["item_started_mono"] = time.monotonic()
                                 _algo_upgrade_state["current_title"] = title_short
                                 _algo_upgrade_state["elapsed_sec"] = el_now
-                                _algo_upgrade_state["last_message"] = f"{done_cnt}/{len(items_todo)} · elaborazione {idx_it}/{len(items_todo)} ({el_now}s)…"
+                                _algo_upgrade_state["last_message"] = f"Invio a {short_url} (prompt {len(u_p)} char)…"
                             try:
-                                src_txt = str(it.get("summary_algo") or it.get("summary_it") or it.get("title") or "")[:src_limit]
-                                u_p = f"Titolo: {it.get('title')}\nFonte: {it.get('source')}\nTesto base:\n{src_txt}"
                                 parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=call_timeout)
                                 s_it = str(parsed_j.get("summary_it") or "").strip()
                                 if not s_it:
@@ -4597,15 +4606,21 @@ def make_handler(state: AppState):
                                 conn_w.commit()
                                 done_cnt += 1
                             except Exception as exc:
-                                detail = f"{title_short[:35]}: {exc}"
+                                err_str = str(exc)
+                                if "timed out" in err_str.lower() or "timeout" in err_str.lower():
+                                    err_str = f"timeout {int(call_timeout)}s su {short_url}"
+                                detail = f"{title_short[:35]}: {err_str}"
                                 errs.append(detail[:240])
-                                _log_uw(f"FAIL engine={worker_target['engine']} url={worker_target.get('base_url')} id={it.get('id')} err={exc}")
+                                _log_uw(f"FAIL engine={worker_target['engine']} url={worker_target.get('base_url')} id={it.get('id')} err={err_str}")
                             with _algo_upgrade_lock:
                                 _algo_upgrade_state.update({
                                     "done": done_cnt,
                                     "errors": errs[:12],
                                     "elapsed_sec": max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic()))),
-                                    "last_message": f"{done_cnt}/{len(items_todo)} convertite ({worker_target['engine_label']})",
+                                    "last_message": (
+                                        f"{done_cnt}/{len(items_todo)} convertite ({worker_target['engine_label']})"
+                                        + (f" · ultimo err: {errs[-1][:70]}" if errs else "")
+                                    ),
                                 })
                         with _algo_upgrade_lock:
                             elapsed = max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic())))
@@ -4817,6 +4832,94 @@ def make_handler(state: AppState):
                 override_u = str((body if isinstance(body, dict) else {}).get("base_url") or "").strip()
                 res = ai_provider.test_ai_connection(cfg, mc.DATA_DIR, override_url=override_u)
                 self._send_json(HTTPStatus.OK, res)
+                return
+
+            if path == "/api/v1/ai/local-selftest":
+                ap_cfg = ((cfg.get("ai") or {}).get("android_phone") or {})
+                base_u = str((body or {}).get("base_url") or ap_cfg.get("base_url") or "http://127.0.0.1:8082").strip().rstrip("/")
+                if not base_u:
+                    base_u = "http://127.0.0.1:8082"
+                target_url = f"{base_u}/v1/chat/completions"
+                payload_obj = {
+                    "model": str(ap_cfg.get("model") or ""),
+                    "messages": [{"role": "user", "content": "Rispondi solo con: OK"}],
+                    "max_tokens": 16,
+                    "stream": False,
+                }
+                payload_bytes = json.dumps(payload_obj, ensure_ascii=False).encode("utf-8")
+                req = urllib.request.Request(
+                    target_url,
+                    data=payload_bytes,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Content-Length": str(len(payload_bytes)),
+                        "Connection": "close",
+                    },
+                    method="POST",
+                )
+                t0 = time.monotonic()
+                http_status: int | None = None
+                resp_text = ""
+                prompt_tok: int | None = None
+                comp_tok: int | None = None
+                tps_val: float | None = None
+                err_msg: str | None = None
+                ok_flag = False
+                try:
+                    with urllib.request.urlopen(req, timeout=25.0) as r:
+                        http_status = int(getattr(r, "status", 200) or 200)
+                        raw_b = r.read().decode("utf-8", errors="replace")
+                    if not raw_b.strip():
+                        err_msg = "empty body"
+                    else:
+                        data = json.loads(raw_b)
+                        choices = data.get("choices") or []
+                        if choices and isinstance(choices[0], dict):
+                            resp_text = str(((choices[0].get("message") or {}).get("content")) or "")[:200]
+                        usage = data.get("usage") or {}
+                        timings = data.get("timings") or {}
+                        if usage.get("prompt_tokens") is not None:
+                            prompt_tok = int(usage["prompt_tokens"])
+                        if usage.get("completion_tokens") is not None:
+                            comp_tok = int(usage["completion_tokens"])
+                        if timings.get("tokens_per_sec") is not None:
+                            tps_val = float(timings["tokens_per_sec"])
+                        elif timings.get("predicted_per_second") is not None:
+                            tps_val = round(float(timings["predicted_per_second"]), 2)
+                        ok_flag = bool(resp_text.strip())
+                        if not ok_flag:
+                            err_msg = "empty assistant content"
+                except urllib.error.HTTPError as exc:
+                    http_status = int(exc.code)
+                    try:
+                        eb = exc.read().decode("utf-8", errors="replace")[:260]
+                    except Exception:
+                        eb = str(exc.reason)
+                    err_msg = f"HTTP {exc.code}: {eb}"
+                except TimeoutError:
+                    err_msg = "timeout 25s"
+                except Exception as exc:
+                    em = str(exc)
+                    if "timed out" in em.lower():
+                        err_msg = "timeout 25s"
+                    elif "refused" in em.lower():
+                        err_msg = "connection refused"
+                    else:
+                        err_msg = f"{type(exc).__name__}: {em[:200]}"
+                elapsed_ms = max(0, int((time.monotonic() - t0) * 1000))
+                if ok_flag and tps_val is None and comp_tok and elapsed_ms > 0:
+                    tps_val = round((comp_tok * 1000.0) / elapsed_ms, 2)
+                self._send_json(HTTPStatus.OK, {
+                    "ok": ok_flag,
+                    "url": target_url,
+                    "http_status": http_status,
+                    "elapsed_ms": elapsed_ms,
+                    "response_text": resp_text,
+                    "prompt_tokens": prompt_tok,
+                    "completion_tokens": comp_tok,
+                    "tps": tps_val,
+                    "error": err_msg,
+                })
                 return
 
             if path == "/api/v1/ai/recommend-mobile":

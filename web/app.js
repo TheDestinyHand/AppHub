@@ -1322,6 +1322,8 @@
             <div id="aiTmModelWrap" style="margin-bottom:6px;"><input id="aiTmModel" type="text" placeholder="Modello (auto-rilevato)" style="width:100%;" data-no-voice="true" /></div>
             <button type="button" id="aiTmDetectBtn" class="btn sm primary" style="width:100%;">Rileva automaticamente</button>
             <div id="aiTmDetectMsg" class="muted" style="font-size:11px;margin-top:4px;"></div>
+            <button type="button" id="aiTmSelftestBtn" class="btn sm" style="width:100%;margin-top:6px;">Test generazione (1 token)</button>
+            <div id="aiTmSelftestOut" class="muted" style="font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums;word-break:break-word;"></div>
             </div>
           </details>
         </div>
@@ -2557,6 +2559,31 @@
       $("gsAiEnv").textContent = `Ambiente: ${roleTxt} · Modalità: ${aic.mode} · API key: ${aic.has_api_key ? "presente" : "assente"}`;
       if ($("aiTmCardTitle")) {
         $("aiTmCardTitle").textContent = hasNativeLlama ? "AI del Telefono (APK nativo)" : "AI del Telefono";
+      }
+      if ($("aiTmSelftestBtn")) {
+        $("aiTmSelftestBtn").onclick = async () => {
+          const btn = $("aiTmSelftestBtn");
+          const out = $("aiTmSelftestOut");
+          btn.disabled = true;
+          btn.textContent = "Test in corso…";
+          if (out) out.textContent = "Chiamata diretta a 127.0.0.1:8082…";
+          try {
+            const res = await api("/api/v1/ai/local-selftest", { method: "POST", body: JSON.stringify({}) });
+            if (res && res.ok) {
+              const tpsTxt = res.tps != null ? ` · ${res.tps} t/s` : "";
+              if (out) out.innerHTML = `<span style="color:var(--ok);">OK · ${res.elapsed_ms} ms${tpsTxt} · "${esc(res.response_text || "")}"</span>`;
+            } else {
+              const errTxt = (res && res.error) || "errore sconosciuto";
+              const stTxt = res && res.http_status ? `HTTP ${res.http_status} · ` : "";
+              if (out) out.innerHTML = `<span style="color:var(--danger);">${esc(stTxt + errTxt)} (${res ? res.elapsed_ms : 0} ms)</span>`;
+            }
+          } catch (err) {
+            if (out) out.innerHTML = `<span style="color:var(--danger);">${esc(err.message || err)}</span>`;
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Test generazione (1 token)";
+          }
+        };
       }
       if ($("aiCardTermuxWrap") && $("aiCardTermuxSummary")) {
         if (isAndroidTm) {
@@ -5857,6 +5884,10 @@
         ${goalBtn("balanced", "🎯", "Bilanciato")}
         ${goalBtn("quality", "✨", "Qualità")}
       </div>
+      <div class="muted" style="font-size:11px;line-height:1.4;margin-top:8px;">
+        <div><strong>Bilanciato:</strong> Veloce: usa il PC se acceso, altrimenti subito Algoritmo (zero attese sul telefono).</div>
+        <div style="margin-top:2px;"><strong>Qualità:</strong> Massima resa: usa PC → altrimenti LLM del telefono → Algoritmo solo se entrambi falliscono.</div>
+      </div>
       <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin:12px 0 6px;">Plan</div>
       <div style="padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface,var(--bg-elevated));font-size:12px;line-height:1.45;">
         <div>${esc(plan.explanation_it || "")}</div>
@@ -6234,6 +6265,13 @@
       const eng = (snap && (snap.route_label || snap.engine_label)) || "LLM";
       const etaTxt = (snap && snap.eta_sec) ? ` · ETA ~${_fmtMMSS(snap.eta_sec)}` : "";
       const isColdBoot = String((snap && snap.current_title) || "").toLowerCase().includes("avvio modello");
+      const liveMsg = (snap && snap.last_message) || "";
+      const tokParts = [];
+      if (snap && snap.last_prompt_tokens != null) tokParts.push(`in ${snap.last_prompt_tokens} tok`);
+      if (snap && snap.last_gen_tokens != null) tokParts.push(`out ${snap.last_gen_tokens} tok`);
+      if (snap && snap.last_tps != null) tokParts.push(`${snap.last_tps} t/s`);
+      const lastErr = (snap && Array.isArray(snap.errors) && snap.errors.length) ? String(snap.errors[snap.errors.length - 1]) : "";
+      const teleLine = `<div class="muted" style="font-size:11px;margin-top:5px;font-variant-numeric:tabular-nums;word-break:break-word;">${done}/${tot} · ${_fmtMMSS(elapsed)}${liveMsg ? ` · ${esc(liveMsg)}` : ""}${tokParts.length ? ` · ${esc(tokParts.join(" · "))}` : ""}${lastErr ? `<div style="color:var(--danger);margin-top:2px;">${esc(lastErr)}</div>` : ""}</div>`;
       if (window.FocusProgress) {
         _setUpgBanner(
           window.FocusProgress.render({
@@ -6243,7 +6281,7 @@
             label: isColdBoot ? `Avvio modello (${eng})…` : `Sintesi LLM (${eng})${etaTxt}`,
             engineState: isColdBoot ? "working" : (String(eng).toLowerCase().includes("termux") ? "termux" : "pc"),
             indeterminate: isColdBoot || tot <= 0,
-          }),
+          }) + teleLine,
           false
         );
       } else {

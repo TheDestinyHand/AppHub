@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.50",
+  "version": "1.14.0-beta.51",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.51",
+      "title": "Timer live Stanza Silenziosa, Guida & Tutorial primo avvio",
+      "summary": "Aggiunta pillola con countdown MM:SS live e tasto Interrompi sotto l'header per la Stanza Silenziosa (con sincronizzazione nel quick-sheet di Focus e toast alla chiusura), creata docs/GUIDA_APPHUB.md e introdotto il tutorial interattivo di 5 step al primo avvio (riapribile da Impostazioni → Esperienza & Diagnostica).",
+      "highlights": [
+        {
+          "label": "Timer Stanza Silenziosa",
+          "detail": "Countdown MM:SS aggiornato ogni secondo con tasto Interrompi/Disattiva.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Tutorial & Guida",
+          "detail": "Onboarding di 5 step via AppHubSheet e docs/GUIDA_APPHUB.md.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.50",
       "title": "Auto-hide immediato & sblocco Focus da sleep",

@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.50",
+  "version": "1.14.0-beta.51",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Auto-hide immediato fin da scrollTop === 0 (touchmove ±10px + scroll dy ±4px) per bottom-nav e FAB +Secchio, e sblocco di Focus dallo stato sleep persistente tramite scadenza apphub_silent_until.",
+  "notes_summary": "Timer countdown live Stanza Silenziosa con pillola Interrompi sotto l'header, documentazione docs/GUIDA_APPHUB.md e tutorial interattivo di 5 step al primo avvio (riapribile da Impostazioni).",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.50",
+    "version": "1.14.0-beta.51",
     "branch": "beta",
-    "notes": "Auto-hide immediato fin da scrollTop === 0 (touchmove ±10px + scroll dy ±4px) per bottom-nav e FAB +Secchio, e sblocco di Focus dallo stato sleep persistente tramite scadenza apphub_silent_until."
+    "notes": "Timer countdown live Stanza Silenziosa con pillola Interrompi sotto l'header, documentazione docs/GUIDA_APPHUB.md e tutorial interattivo di 5 step al primo avvio (riapribile da Impostazioni)."
   }
 }

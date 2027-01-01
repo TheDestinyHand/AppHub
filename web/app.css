@@ -2482,6 +2482,57 @@ input[type="checkbox"] {
   transform: translateX(-50%) translateY(140%) !important;
 }
 
+/* [1.14.0-beta.51] Pillola timer Stanza Silenziosa + Tutorial 5 step */
+.quiet-timer-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 16px 6px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 999px;
+  background: var(--surface, #171921);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.quiet-timer-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-text);
+}
+.quiet-stop-btn {
+  padding: 5px 12px !important;
+  font-size: 11.5px !important;
+  min-height: 0 !important;
+}
+.tut-dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 10px 0 4px;
+}
+.tut-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-highest, #282C3A);
+}
+.tut-dot.active {
+  width: 20px;
+  background: var(--accent);
+}
+.tut-btn-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
 /* Modalità chiara: bordi delicati scuri invece che bianchi */
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,

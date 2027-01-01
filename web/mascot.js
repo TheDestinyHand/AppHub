@@ -4,7 +4,9 @@
 
   const MASCOTS = new Map();
   const SILENT_KEY = "apphub_silent_room";
-  const SILENT_UNTIL_KEY = "apphub_silent_until";
+  const SILENT_UNTIL_KEY = "quiet_until_ts";
+  const LEGACY_SILENT_UNTIL_KEY = "apphub_silent_until";
+  let _silentTickTimer = null;
 
   MASCOTS.set("focus_cat", {
     id: "focus_cat",
@@ -14,9 +16,9 @@
     builtin: true,
     useRaster: true,
     sprites: {
-      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.50",
-      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.50",
-      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.50",
+      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.51",
+      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.51",
+      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.51",
     },
   });
 
@@ -28,16 +30,97 @@
     return "focus_cat";
   }
 
+  function _getSilentUntil() {
+    try {
+      return Number(localStorage.getItem(SILENT_UNTIL_KEY) || localStorage.getItem(LEGACY_SILENT_UNTIL_KEY) || 0);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function _getSilentRemainingSec() {
+    const until = _getSilentUntil();
+    if (until <= 0) return 0;
+    const diff = Math.ceil((until - Date.now()) / 1000);
+    return diff > 0 ? diff : 0;
+  }
+
+  function _updateSilentBanner() {
+    const banner = document.getElementById("quietTimerBanner");
+    const txt = document.getElementById("quietTimerText");
+    const rem = _getSilentRemainingSec();
+    const sheetTimer = document.getElementById("fmSilentTimerVal");
+    if (rem > 0) {
+      const mmss = _fmtMMSS(rem);
+      if (banner && txt) {
+        txt.textContent = `Stanza Silenziosa · ${mmss}`;
+        banner.classList.remove("hidden");
+      }
+      if (sheetTimer) sheetTimer.textContent = mmss;
+      document.body.classList.add("silent-room");
+    } else {
+      if (banner) banner.classList.add("hidden");
+      if (_getSilentUntil() > 0 || localStorage.getItem(SILENT_KEY) === "1") {
+        _stopSilentRoom(true);
+      }
+    }
+  }
+
+  function _ensureSilentTicker() {
+    if (_silentTickTimer) return;
+    _silentTickTimer = setInterval(() => {
+      if (_getSilentRemainingSec() > 0) {
+        _updateSilentBanner();
+      } else {
+        clearInterval(_silentTickTimer);
+        _silentTickTimer = null;
+        if (_getSilentUntil() > 0 || localStorage.getItem(SILENT_KEY) === "1") {
+          _stopSilentRoom(true);
+        }
+      }
+    }, 1000);
+  }
+
+  function _startSilentRoom(minutes = 15) {
+    const until = Date.now() + Math.max(1, Number(minutes) || 15) * 60 * 1000;
+    try {
+      localStorage.setItem(SILENT_KEY, "1");
+      localStorage.setItem(SILENT_UNTIL_KEY, String(until));
+      localStorage.removeItem(LEGACY_SILENT_UNTIL_KEY);
+    } catch (_) {}
+    document.body.classList.add("silent-room");
+    if (window.FocusMascot) window.FocusMascot.setGlobalPose("sleep");
+    _updateSilentBanner();
+    _ensureSilentTicker();
+  }
+
+  function _stopSilentRoom(showToast = true) {
+    if (_silentTickTimer) {
+      clearInterval(_silentTickTimer);
+      _silentTickTimer = null;
+    }
+    try {
+      localStorage.removeItem(SILENT_KEY);
+      localStorage.removeItem(SILENT_UNTIL_KEY);
+      localStorage.removeItem(LEGACY_SILENT_UNTIL_KEY);
+    } catch (_) {}
+    document.body.classList.remove("silent-room");
+    const banner = document.getElementById("quietTimerBanner");
+    if (banner) banner.classList.add("hidden");
+    if (window.FocusMascot) window.FocusMascot.setGlobalPose("idle");
+    if (showToast && typeof window.toast === "function") window.toast("Stanza Silenziosa terminata");
+  }
+
   function _isSilentRoom() {
     try {
-      const until = Number(localStorage.getItem(SILENT_UNTIL_KEY) || 0);
+      const until = _getSilentUntil();
       if (until > 0) {
         if (Date.now() < until) return true;
         localStorage.removeItem(SILENT_KEY);
         localStorage.removeItem(SILENT_UNTIL_KEY);
+        localStorage.removeItem(LEGACY_SILENT_UNTIL_KEY);
         return false;
       }
-      // Pulizia automatica del vecchio flag "1" rimasto bloccato senza scadenza
       if (localStorage.getItem(SILENT_KEY) === "1") {
         localStorage.removeItem(SILENT_KEY);
       }
@@ -194,8 +277,8 @@
             <div class="muted" style="font-size:11.5px;">${uiMode === "expert" ? "Esperto" : "Basica"} · GPS: ${gpsPill} · ${verTxt}</div>
           </div>
         </div>
-        <button type="button" id="fmSilentBtn" class="btn sm ${silent ? "primary" : ""}" style="width:100%;">
-          Stanza Silenziosa: ${silent ? "Attiva" : "Disattiva"}
+        <button type="button" id="fmSilentBtn" class="btn sm ${silent ? "danger" : "primary"}" style="width:100%;">
+          ${silent ? `Disattiva (<span id="fmSilentTimerVal" style="font-variant-numeric:tabular-nums;">${_fmtMMSS(_getSilentRemainingSec())}</span>)` : "Stanza Silenziosa (15m)"}
         </button>
         <button type="button" id="fmLaserBtn" class="btn sm" style="width:100%;">Gioca col puntino</button>
       </div>`;
@@ -204,10 +287,12 @@
       const sb = document.getElementById("fmSilentBtn");
       if (sb) {
         sb.onclick = () => {
-          const next = !_isSilentRoom();
-          try { localStorage.setItem(SILENT_KEY, next ? "1" : "0"); } catch (_) {}
-          document.body.classList.toggle("silent-room", next);
-          if (anchorEl) anchorEl.innerHTML = _renderMascotMarkup(next ? "sleep" : "idle", { size: Number(anchorEl.dataset.mascotSize || 48) });
+          if (_isSilentRoom()) {
+            _stopSilentRoom(true);
+          } else {
+            _startSilentRoom(15);
+            if (typeof window.toast === "function") window.toast("Stanza Silenziosa attiva (15m)");
+          }
           if (closeFn) closeFn();
         };
       }
@@ -251,6 +336,10 @@
     },
     getActiveId: _getActiveId,
     isSilentRoom: _isSilentRoom,
+    startSilentRoom: _startSilentRoom,
+    stopSilentRoom: _stopSilentRoom,
+    getSilentRemainingSec: _getSilentRemainingSec,
+    updateSilentBanner: _updateSilentBanner,
     render(state = "idle", opts = {}) {
       return _renderMascotMarkup(state, opts);
     },
@@ -355,7 +444,13 @@
     },
   };
 
-  if (_isSilentRoom()) {
-    document.addEventListener("DOMContentLoaded", () => document.body.classList.add("silent-room"), { once: true });
-  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const stopBtn = document.getElementById("quietTimerStopBtn");
+    if (stopBtn) stopBtn.addEventListener("click", () => _stopSilentRoom(true));
+    if (_isSilentRoom()) {
+      document.body.classList.add("silent-room");
+      _updateSilentBanner();
+      _ensureSilentTicker();
+    }
+  }, { once: true });
 })();

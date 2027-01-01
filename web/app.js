@@ -520,7 +520,61 @@
       }
     }, { passive: true });
     document.addEventListener("touchend", () => { touchStartY = null; }, { passive: true });
-    window.addEventListener("hashchange", () => { lastSt = 0; setHidden(false); });
+    // Tutorial interattivo leggero al primo avvio (5 step via AppHubSheet)
+  (function _initTutorial() {
+    const TUT_KEY = "apphub_tutorial_seen_v1";
+    const steps = [
+      { title: "Benvenuto in AppHub", body: "Il tuo hub personale local-first: funziona subito anche offline e senza modelli AI attivi (Algorithm-First / LLM-Optional)." },
+      { title: "Focus & Mascotte", body: "Tocca il gatto Focus per un feedback leggero. Tieni premuto (~0.5s) su Focus per aprire le azioni rapide dedicate a ogni tab e la Stanza Silenziosa con timer." },
+      { title: "Notizie", body: "Usa i filtri Non lette / Tutte / ★ Per oggi. Premi ↓ Scarica per aggiornare via algoritmo e Sintetizza per passare alle sintesi LLM con la barra animata." },
+      { title: "Menu & Hub", body: "Scegli la tua energia (Scarico / Normale / Carico) con sotto-azioni multi-checkbox in Menu. Nell'Hub trovi tutti i moduli a 3 colonne e le app Studio." },
+      { title: "Motore GPS & Impostazioni", body: "Dalla pillola in alto scegli Auto → PC, Termux o Solo Algoritmo. In Impostazioni trovi temi, backup, cataloghi e la modalità Esperto/Debug." },
+    ];
+    window.openAppHubTutorial = function (force = false) {
+      if (!force) {
+        try { if (localStorage.getItem(TUT_KEY) === "1") return; } catch (_) {}
+      }
+      if (!window.AppHubSheet) return;
+      let idx = 0;
+      const markDone = () => { try { localStorage.setItem(TUT_KEY, "1"); } catch (_) {} };
+      const showStep = () => {
+        const s = steps[idx];
+        const dots = steps.map((_, i) => `<span class="tut-dot ${i === idx ? "active" : ""}"></span>`).join("");
+        window.AppHubSheet.open({
+          title: `${idx + 1}/${steps.length} · ${s.title}`,
+          contentHtml: `
+            <div style="font-size:13.5px;line-height:1.5;color:var(--text);">${esc(s.body)}</div>
+            <div class="tut-dots">${dots}</div>
+            <div class="tut-btn-row">
+              <button type="button" class="btn sm ghost" id="tutSkipBtn">Salta</button>
+              <div style="display:flex;gap:6px;">
+                ${idx > 0 ? `<button type="button" class="btn sm" id="tutPrevBtn">Indietro</button>` : ""}
+                <button type="button" class="btn sm primary" id="tutNextBtn">${idx === steps.length - 1 ? "Inizia" : "Avanti"}</button>
+              </div>
+            </div>`,
+          onMount: () => {
+            const sk = $("tutSkipBtn");
+            if (sk) sk.onclick = () => { markDone(); window.AppHubSheet.close(); };
+            const pr = $("tutPrevBtn");
+            if (pr) pr.onclick = () => { idx = Math.max(0, idx - 1); showStep(); };
+            const nx = $("tutNextBtn");
+            if (nx) nx.onclick = () => {
+              if (idx < steps.length - 1) { idx++; showStep(); }
+              else { markDone(); window.AppHubSheet.close(); }
+            };
+          },
+        });
+      };
+      showStep();
+    };
+    setTimeout(() => {
+      try {
+        if (!localStorage.getItem(TUT_KEY)) window.openAppHubTutorial(false);
+      } catch (_) {}
+    }, 900);
+  })();
+
+  window.addEventListener("hashchange", () => { lastSt = 0; setHidden(false); });
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => { lastSt = 0; setHidden(false); });
     });
@@ -1309,6 +1363,9 @@
             <input type="checkbox" id="gsHaptics" />
             Feedback tattile (mobile)
           </label>
+          <div style="border-top:1px solid rgba(255,255,255,0.06);margin-top:10px;padding-top:10px;">
+            <button type="button" id="gsOpenTutorialBtn" class="btn sm ghost" style="width:100%;">Rivedi tutorial &amp; Guida</button>
+          </div>
         </div>
       </details>
       <details class="settings-acc" data-acc="sync" ${_accOpen("sync")}>
@@ -1330,11 +1387,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.50</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.51</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.50 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.51 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1523,6 +1580,7 @@
         }
       });
     });
+    if ($("gsOpenTutorialBtn")) $("gsOpenTutorialBtn").onclick = () => { if (window.openAppHubTutorial) window.openAppHubTutorial(true); };
     $("gsThemeDark").onclick = () => { applyTheme("dark"); openGlobalSettings(); };
     $("gsThemeLight").onclick = () => { applyTheme("light"); openGlobalSettings(); };
     $("gsAppearanceReset").onclick = async () => {
@@ -4295,22 +4353,11 @@
               };
               const sl = $("mqMenuSilent");
               if (sl) sl.onclick = () => {
-                try {
-                  localStorage.setItem("apphub_silent_room", "1");
-                  localStorage.setItem("apphub_silent_until", String(Date.now() + 15 * 60 * 1000));
-                } catch (_) {}
-                document.body.classList.add("silent-room");
-                if (window.FocusMascot) window.FocusMascot.setGlobalPose("sleep");
-                setTimeout(() => {
-                  try {
-                    localStorage.removeItem("apphub_silent_room");
-                    localStorage.removeItem("apphub_silent_until");
-                  } catch (_) {}
-                  document.body.classList.remove("silent-room");
-                  if (window.FocusMascot) window.FocusMascot.setGlobalPose("idle");
-                }, 15 * 60 * 1000);
+                if (window.FocusMascot && window.FocusMascot.startSilentRoom) {
+                  window.FocusMascot.startSilentRoom(15);
+                }
                 window.AppHubSheet.close();
-                toast("Pausa silenziosa attiva (15m)");
+                toast("Stanza Silenziosa attiva (15m)");
               };
               const rs = $("mqMenuReset");
               if (rs) rs.onclick = () => { window.AppHubSheet.close(); const b = $("menuResetBtn"); if (b) b.click(); };
@@ -5925,7 +5972,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.50";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.51";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

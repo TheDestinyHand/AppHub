@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.40",
-  "updated_at": "2026-12-31",
+  "version": "1.14.0-beta.41",
+  "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.41",
+      "title": "Appoggio reale mascotte perched & respiro in Motore AI",
+      "summary": "Mascotte Focus abbassata (top -24px) per poggiare esattamente sul bordo superiore della card in Focus e Menu; divisore sottile e spazio sopra il blocco Motore AI in #/impostazioni.",
+      "highlights": [
+        {
+          "label": "Focus perched",
+          "detail": "Pancia e zampe poggiano direttamente sul bordo della card senza fluttuare.",
+          "route": "#/menu"
+        },
+        {
+          "label": "Respiro in Motore AI",
+          "detail": "Separatore e margine superiore sopra la configurazione del motore.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.40",
       "title": "Focus pulito, bottom-nav solo icone e gatto/coda agganciati",

@@ -1284,11 +1284,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.40</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.41</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.40 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.41 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -5696,7 +5696,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.40";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.41";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

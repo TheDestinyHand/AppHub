@@ -1,4 +1,4 @@
-const CACHE_NAME = "morningai-shell-v142";
+const CACHE_NAME = "morningai-shell-v143";
 const NAV_TIMEOUT_MS = 800;
 
 const SHELL_FILES = [
@@ -6,9 +6,9 @@ const SHELL_FILES = [
   "/index.html",
   "/platform.js",
   "/mascot.js",
-  "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.40",
-  "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.40",
-  "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.40",
+  "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.41",
+  "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.41",
+  "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.41",
   "/theme.css",
   "/appearance.js",
   "/catalog_ui.js",

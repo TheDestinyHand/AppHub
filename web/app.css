@@ -2066,6 +2066,28 @@ input[type="checkbox"] {
   bottom: calc(var(--nav-h, 60px) + env(safe-area-inset-bottom) + 16px) !important;
 }
 
+/* [1.14.0-beta.41] Appoggio reale mascotte perched + respiro in Motore AI */
+.mascot-perched-abs {
+  position: absolute;
+  top: -24px !important;
+  right: 16px !important;
+  width: 112px !important;
+  pointer-events: auto;
+  z-index: 5;
+  cursor: pointer;
+}
+.mascot-card-wrap {
+  position: relative;
+  overflow: visible !important;
+  margin-top: 28px !important;
+  padding-right: 128px !important;
+}
+#gsMotoreAiPanel {
+  margin-top: 16px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
 /* Modalità chiara: bordi delicati scuri invece che bianchi */
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,

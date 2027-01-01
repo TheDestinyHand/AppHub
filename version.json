@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.40",
+  "version": "1.14.0-beta.41",
   "channel": "beta",
   "schema_version": 2.8,
-  "build_date": "2026-12-31",
+  "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Ancoraggio preciso gatto Focus (top -39px), coda tail.png agganciata al corpo (left 61%, top 44%, width 28%), cuffie centrate sulla testa, bottom-nav solo icone centrata (~60px) e Home Focus pulita con 4 soli blocchi (via griglia 4x2).",
+  "notes_summary": "Appoggio reale della mascotte Focus sul bordo superiore della card (top -24px) e spaziatura con divisore sottile sopra il blocco Motore AI in #/impostazioni.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.40",
+    "version": "1.14.0-beta.41",
     "branch": "beta",
-    "notes": "Ancoraggio preciso gatto Focus (top -39px), coda tail.png agganciata al corpo (left 61%, top 44%, width 28%), cuffie centrate sulla testa, bottom-nav solo icone centrata (~60px) e Home Focus pulita con 4 soli blocchi (via griglia 4x2)."
+    "notes": "Appoggio reale della mascotte Focus sul bordo superiore della card (top -24px) e spaziatura con divisore sottile sopra il blocco Motore AI in #/impostazioni."
   }
 }

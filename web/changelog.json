@@ -1,7 +1,25 @@
 {
-  "version": "2.1.0-beta.12",
+  "version": "2.1.0-beta.13",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.1.0-beta.13",
+      "channel": "beta",
+      "title": "Riassunto estrattivo deterministico + LLM solo traduzione",
+      "summary": "algo_engine.extractive_summary() filtra boilerplate UI e frasi simili al titolo (Jaccard >= 0.75). Su android_phone l'LLM locale traduce solo fedelmente le 2–3 frasi già estratte se in inglese (temperature 0.1, repeat_penalty 1.25, sanitizer anti-loop con fallback sicuro a summary_algo).",
+      "highlights": [
+        {
+          "label": "Zero loop e boilerplate",
+          "detail": "Rimosse frasi di navigazione, prefissi e duplicazioni del titolo.",
+          "route": "#/notizie"
+        },
+        {
+          "label": "LLM traduttore fedele",
+          "detail": "Se già in italiano non chiama l'LLM; se l'output va in loop mantiene summary_algo.",
+          "route": "#/notizie"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.12",
       "channel": "beta",

@@ -41,9 +41,36 @@ _BOILERPLATE_RE = re.compile(
     r"(iscriviti\s+alla\s+newsletter|accetta\s+i?\s*cookie|privacy\s+policy|"
     r"subscribe\s+to\s+our\s+newsletter|all\s+rights\s+reserved|tutti\s+i\s+diritti\s+riservati|"
     r"seguici\s+su|condividi\s+questo\s+articolo|clicca\s+qui|read\s+more\s+at|"
-    r"terms\s+of\s+service|cookie\s+settings|manage\s+preferences)",
+    r"terms\s+of\s+service|cookie\s+settings|manage\s+preferences|"
+    r"back\s+to\s+articles|back\s+to\s+blog|skip\s+to\s+content|\bhidden\b|"
+    r"\bcookie\b|\bnewsletter\b|\bsubscribe\b|read\s+more|share\s+this)",
     re.IGNORECASE,
 )
+
+_LEAD_PREFIX_RE = re.compile(
+    r"^\s*(?:riassunto|prima\s+di\s+cominciare|summary|traduzione|ecco\s+la\s+traduzione)\s*:\s*",
+    re.IGNORECASE,
+)
+
+_IT_STOPWORDS = {"di", "del", "della", "delle", "degli", "che", "per", "con", "una", "uno", "gli", "nel", "nella", "sono", "alla", "anche", "come", "questo", "questa", "stato", "stata", "dalla", "dallo", "sulla", "sullo"}
+_EN_STOPWORDS = {"the", "and", "for", "with", "that", "this", "from", "are", "was", "have", "has", "will", "about", "into", "more", "which", "their", "they", "what", "when", "where"}
+
+
+def jaccard_similarity(a: str, b: str) -> float:
+    ta = set(re.findall(r"[a-z0-9àèéìòù]{2,}", str(a or "").lower()))
+    tb = set(re.findall(r"[a-z0-9àèéìòù]{2,}", str(b or "").lower()))
+    if not ta or not tb:
+        return 0.0
+    return len(ta & tb) / float(len(ta | tb))
+
+
+def looks_italian(text: str) -> bool:
+    toks = re.findall(r"[a-zàèéìòù]{2,}", str(text or "").lower())
+    if len(toks) < 6:
+        return False
+    it_hits = sum(1 for t in toks if t in _IT_STOPWORDS)
+    en_hits = sum(1 for t in toks if t in _EN_STOPWORDS)
+    return it_hits >= max(2, en_hits + 1)
 
 NB_SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS nb_model_stats (
@@ -213,15 +240,22 @@ def cluster_similar_items(items: list[dict[str, Any]], threshold: float = 0.42) 
 # Riassunto estrattivo (zero allucinazioni, ~1-5 ms)
 # ---------------------------------------------------------------------------
 
-def extractive_summary(text: str, max_sentences: int = 3) -> str:
+def extractive_summary(text: str, max_sentences: int = 3, title: str = "") -> str:
     raw = re.sub(r"<[^>]+>", " ", str(text or ""))
     raw = re.sub(r"\s+", " ", raw).strip()
+    raw = _LEAD_PREFIX_RE.sub("", raw).strip()
     if not raw:
         return ""
-    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw) if len(s.strip()) >= 22]
-    clean_sents = [s for s in sents if not _BOILERPLATE_RE.search(s)]
+    sents = [_LEAD_PREFIX_RE.sub("", s.strip()).strip() for s in re.split(r"(?<=[.!?])\s+", raw) if len(s.strip()) >= 22]
+    clean_sents = []
+    for s in sents:
+        if _BOILERPLATE_RE.search(s):
+            continue
+        if title and jaccard_similarity(s, title) >= 0.75:
+            continue
+        clean_sents.append(s)
     if not clean_sents:
-        clean_sents = sents or [raw]
+        clean_sents = [s for s in sents if not (title and jaccard_similarity(s, title) >= 0.85)] or sents or [raw]
     if len(clean_sents) <= max_sentences:
         return " ".join(clean_sents)
 

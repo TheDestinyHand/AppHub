@@ -4593,17 +4593,39 @@ def make_handler(state: AppState):
                         call_timeout = 60.0 if is_phone_llm else 75.0
                         src_limit = 600 if is_phone_llm else 2400
                         short_url = str(worker_target.get("base_url") or "127.0.0.1:8082").replace("http://", "").replace("https://", "")
-                        phone_sys_p = "Riassumi in massimo 2 frasi chiare in italiano. Rispondi solo con il riassunto."
+                        phone_sys_p = "Traduci fedelmente in italiano le frasi seguenti. Non aggiungere commenti, titoli o preamboli. Restituisci solo la traduzione."
+                        def _sanitize_translated_out(raw_out: str, orig_txt: str, title_txt: str) -> str:
+                            t = _clean_plain_summary(raw_out, 520)
+                            t = re.sub(r"^\s*(?:traduzione|ecco\s+la\s+traduzione|riassunto)\s*:\s*", "", t, flags=re.IGNORECASE).strip()
+                            if not t:
+                                return ""
+                            if orig_txt and len(t) < max(20, int(len(orig_txt) * 0.35)):
+                                return ""
+                            parts = [p.strip().lower() for p in re.split(r"(?<=[.!?])\s+", t) if len(p.strip()) >= 12]
+                            if parts:
+                                counts: dict[str, int] = {}
+                                for p in parts:
+                                    counts[p] = counts.get(p, 0) + 1
+                                    if counts[p] > 2:
+                                        return ""
+                            t_low = (title_txt or "").strip().lower()
+                            if t_low and len(t_low) >= 12 and t.lower().count(t_low) > 2:
+                                return ""
+                            return _clean_plain_summary(t, 420)
                         for idx_it, it in enumerate(items_todo, 1):
                             title_short = str(it.get("title") or "")[:70]
-                            src_txt = str(it.get("summary_algo") or it.get("summary_it") or it.get("title") or "")[:src_limit]
-                            u_p = f"Titolo: {it.get('title')}\nFonte: {it.get('source')}\nTesto base:\n{src_txt}"
+                            src_raw = str(it.get("summary_algo") or it.get("summary_it") or "")
+                            extr_clean = algo_engine.extractive_summary(src_raw, max_sentences=3, title=str(it.get("title") or ""))
+                            u_p = extr_clean if is_phone_llm else f"Titolo: {it.get('title')}\nFonte: {it.get('source')}\nTesto base:\n{src_raw[:src_limit]}"
                             with _algo_upgrade_lock:
                                 el_now = max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic())))
                                 _algo_upgrade_state["item_started_mono"] = time.monotonic()
                                 _algo_upgrade_state["current_title"] = title_short
                                 _algo_upgrade_state["elapsed_sec"] = el_now
-                                _algo_upgrade_state["last_message"] = f"Invio a {short_url} (prompt {len(u_p)} char)…"
+                                _algo_upgrade_state["last_message"] = (
+                                    f"Traduzione su {short_url} ({len(u_p)} char)…"
+                                    if is_phone_llm else f"Invio a {short_url} (prompt {len(u_p)} char)…"
+                                )
                             try:
                                 s_it = ""
                                 pro = ""
@@ -4611,15 +4633,27 @@ def make_handler(state: AppState):
                                 feas = ""
                                 fnote = ""
                                 if is_phone_llm:
+                                    # Se vuoto o già in italiano, mantiene direttamente il riassunto estrattivo deterministico
+                                    if not extr_clean or algo_engine.looks_italian(extr_clean):
+                                        final_txt = extr_clean or str(it.get("summary_algo") or it.get("summary_it") or "").strip()
+                                        if final_txt:
+                                            conn_w.execute(
+                                                "UPDATE news_items SET summary_it=?, summary_algo=?, summary_mode='algo', summary_status='ready' WHERE id=?",
+                                                (final_txt, final_txt, it["id"]),
+                                            )
+                                            conn_w.commit()
+                                            done_cnt += 1
+                                        continue
                                     ep = f"{str(worker_target.get('base_url') or 'http://127.0.0.1:8082').rstrip('/')}/v1/chat/completions"
                                     p_bytes = json.dumps({
                                         "model": str(worker_target.get("model") or ""),
                                         "messages": [
                                             {"role": "system", "content": phone_sys_p},
-                                            {"role": "user", "content": u_p},
+                                            {"role": "user", "content": extr_clean},
                                         ],
-                                        "temperature": 0.2,
-                                        "max_tokens": 160,
+                                        "temperature": 0.1,
+                                        "repeat_penalty": 1.25,
+                                        "max_tokens": 220,
                                         "stream": False,
                                     }, ensure_ascii=False).encode("utf-8")
                                     req_ph = urllib.request.Request(
@@ -4645,26 +4679,18 @@ def make_handler(state: AppState):
                                             _algo_upgrade_state["last_gen_tokens"] = int(usage_ph["completion_tokens"])
                                         if timings_ph.get("tokens_per_sec") is not None:
                                             _algo_upgrade_state["last_tps"] = float(timings_ph["tokens_per_sec"])
-                                    # Se il modello ha comunque restituito un JSON, prova ad estrarre summary_it; altrimenti testo libero pulito
-                                    cleaned_ph = _clean_plain_summary(raw_txt_ph, 350)
-                                    if cleaned_ph.startswith("{") and "summary_it" in cleaned_ph:
-                                        try:
-                                            pj = json.loads(cleaned_ph)
-                                            s_it = _clean_plain_summary(str(pj.get("summary_it") or ""), 350)
-                                        except Exception:
-                                            s_it = cleaned_ph
+                                    san_tr = _sanitize_translated_out(raw_txt_ph, extr_clean, str(it.get("title") or ""))
+                                    if san_tr:
+                                        conn_w.execute(
+                                            "UPDATE news_items SET summary_it=?, summary_algo=?, summary_mode='llm', summary_status='ready' WHERE id=?",
+                                            (san_tr, extr_clean, it["id"]),
+                                        )
                                     else:
-                                        s_it = cleaned_ph
-                                    if not s_it:
-                                        raise ValueError("Risposta LLM vuota")
-                                    conn_w.execute(
-                                        """
-                                        UPDATE news_items
-                                        SET summary_it=?, summary_mode='llm', summary_status='ready'
-                                        WHERE id=?
-                                        """,
-                                        (s_it, it["id"]),
-                                    )
+                                        # Scarta output LLM in loop / troppo corto e conserva summary_algo deterministico
+                                        conn_w.execute(
+                                            "UPDATE news_items SET summary_it=?, summary_algo=?, summary_mode='algo', summary_status='ready' WHERE id=?",
+                                            (extr_clean, extr_clean, it["id"]),
+                                        )
                                     conn_w.commit()
                                     done_cnt += 1
                                 else:

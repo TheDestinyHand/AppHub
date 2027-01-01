@@ -737,9 +737,22 @@ def _match_inspiration(conn: sqlite3.Connection, elements: list[dict[str, Any]])
                 best = g
         pct = min(100, max(0, best_sc)) if best else 0
         total_pct += pct
+        if pct >= 80:
+            match_status = "corrispondente"
+        elif pct >= 55:
+            match_status = "simile"
+        elif pct >= 35:
+            match_status = "alternativa"
+        else:
+            match_status = "non disponibile"
         if best and pct >= 35:
             used_ids.add(int(best["id"]))
-        matches.append({"element": el, "matched_garment": best if pct >= 35 else None, "match_pct": pct})
+        matches.append({
+            "element": el,
+            "matched_garment": best if pct >= 35 else None,
+            "match_pct": pct,
+            "status": match_status,
+        })
     avg_pct = round(total_pct / max(1, len(elements))) if elements else 0
     return {"matches": matches, "overall_match_pct": avg_pct}
 
@@ -1142,9 +1155,11 @@ def handle(method: str, subpath: str, query: dict, body: dict, ctx: dict):
             return 200, {
                 "ok": True,
                 "day": "tomorrow" if day == "tomorrow" else "today",
+                "occasion": occ,
                 "weather": weather,
                 "recommended": proposals[0] if proposals else None,
                 "alternatives": proposals[1:],
+                "missing_suggestions": (proposals[0].get("missing_suggestions") if proposals else []) or [],
                 "weights": weights,
             }
 
@@ -1301,22 +1316,76 @@ def handle(method: str, subpath: str, query: dict, body: dict, ctx: dict):
             row = conn.execute("SELECT * FROM avatar_profiles WHERE id=?", (aid,)).fetchone()
             if not row:
                 return 404, {"error": "not_found"}
+            photo_path = row["photo_path"]
+            if body.get("delete_photo") and photo_path:
+                fp = _media_dir() / str(photo_path)
+                if fp.is_file():
+                    try:
+                        fp.unlink()
+                    except Exception:
+                        pass
+                stem = Path(str(photo_path)).stem
+                for deriv in _media_dir().glob(f"{stem}*"):
+                    try:
+                        deriv.unlink()
+                    except Exception:
+                        pass
+                photo_path = None
+            b64 = str(body.get("photo_base64") or "").strip()
+            if b64:
+                raw_b64 = b64.split(",", 1)[1] if "," in b64 else b64
+                try:
+                    raw = base64.b64decode(raw_b64)
+                    if len(raw) <= 6 * 1024 * 1024:
+                        new_fn = f"avatar_{uuid.uuid4().hex}.jpg"
+                        (_media_dir() / new_fn).write_bytes(raw)
+                        if photo_path:
+                            old_fp = _media_dir() / str(photo_path)
+                            if old_fp.is_file():
+                                try:
+                                    old_fp.unlink()
+                                except Exception:
+                                    pass
+                        photo_path = new_fn
+                except Exception:
+                    pass
             if body.get("is_active"):
                 conn.execute("UPDATE avatar_profiles SET is_active=0")
+            new_mode = "photo" if (body.get("mode", row["mode"]) == "photo" and photo_path) else ("svg" if body.get("delete_photo") else ("photo" if body.get("mode", row["mode"]) == "photo" else "svg"))
             conn.execute(
-                "UPDATE avatar_profiles SET name=?, mode=?, height_cm=?, proportions_json=?, config_json=?, is_active=? WHERE id=?",
+                "UPDATE avatar_profiles SET name=?, mode=?, height_cm=?, proportions_json=?, photo_path=?, config_json=?, is_active=? WHERE id=?",
                 (
                     str(body.get("name") or row["name"]),
-                    "photo" if body.get("mode", row["mode"]) == "photo" else "svg",
+                    new_mode,
                     float(body.get("height_cm", row["height_cm"] or 175)),
                     json.dumps(body["proportions"], ensure_ascii=False) if isinstance(body.get("proportions"), dict) else row["proportions_json"],
+                    photo_path,
                     json.dumps(body["config"], ensure_ascii=False) if isinstance(body.get("config"), dict) else row["config_json"],
                     1 if body.get("is_active", row["is_active"]) else 0,
                     aid,
                 ),
             )
             conn.commit()
-            return 200, {"ok": True, "id": aid}
+            return 200, {"ok": True, "id": aid, "photo_path": photo_path, "mode": new_mode}
+
+        if m_av and method == "DELETE":
+            aid = int(m_av.group(1))
+            row = conn.execute("SELECT * FROM avatar_profiles WHERE id=?", (aid,)).fetchone()
+            if not row:
+                return 404, {"error": "not_found"}
+            deleted_files = 0
+            pp = row["photo_path"]
+            if pp:
+                stem = Path(str(pp)).stem
+                for f in list(_media_dir().glob(f"{stem}*")):
+                    try:
+                        f.unlink()
+                        deleted_files += 1
+                    except Exception:
+                        pass
+            conn.execute("DELETE FROM avatar_profiles WHERE id=?", (aid,))
+            conn.commit()
+            return 200, {"ok": True, "deleted_id": aid, "deleted_files": deleted_files}
 
         if method == "GET" and sub == "/trips":
             rows = conn.execute("SELECT * FROM trips ORDER BY id DESC LIMIT 30").fetchall()
@@ -1344,6 +1413,28 @@ def handle(method: str, subpath: str, query: dict, body: dict, ctx: dict):
             )
             conn.commit()
             return 201, {"ok": True, "id": cur.lastrowid}
+
+        m_trip = re.match(r"^/trips/(\d+)$", sub)
+        if m_trip and method in ("PATCH", "PUT"):
+            tid = int(m_trip.group(1))
+            row = conn.execute("SELECT * FROM trips WHERE id=?", (tid,)).fetchone()
+            if not row:
+                return 404, {"error": "not_found"}
+            conn.execute(
+                "UPDATE trips SET name=?, destination=?, start_date=?, end_date=?, occasions_json=?, packing_json=?, outfits_json=? WHERE id=?",
+                (
+                    str(body.get("name", row["name"])),
+                    str(body.get("destination", row["destination"] or "")),
+                    str(body.get("start_date", row["start_date"] or "")),
+                    str(body.get("end_date", row["end_date"] or "")),
+                    json.dumps(body["occasions"], ensure_ascii=False) if isinstance(body.get("occasions"), list) else row["occasions_json"],
+                    json.dumps(body["packing"], ensure_ascii=False) if isinstance(body.get("packing"), list) else row["packing_json"],
+                    json.dumps(body["outfits"], ensure_ascii=False) if isinstance(body.get("outfits"), list) else row["outfits_json"],
+                    tid,
+                ),
+            )
+            conn.commit()
+            return 200, {"ok": True, "id": tid}
 
         if method == "GET" and sub == "/gap-analysis":
             return 200, {"ok": True, **_compute_gap_analysis(conn)}

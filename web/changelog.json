@@ -1,7 +1,19 @@
 {
-  "version": "1.14.0-beta.43",
+  "version": "1.14.0-beta.44",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.44",
+      "title": "Rimozione barrette al tap sulla mascotte Focus",
+      "summary": "Disattivati tap-highlight, outline, user-select, scintille (.mascot-sparkle) e palpebre sovrapposte (.fm-eyelid) su Focus: al tap resta solo il rimbalzo elastico pulito.",
+      "highlights": [
+        {
+          "label": "Tap pulito su Focus",
+          "detail": "Rimbalzo elastico morbido senza barrette né scintille esterne.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.43",
       "title": "Riaggancio gatto sul bordo card & bottom-nav visibile in Impostazioni",

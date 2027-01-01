@@ -2189,6 +2189,35 @@ input[type="checkbox"] {
   padding-bottom: calc(var(--nav-h, 60px) + 32px) !important;
 }
 
+/* [1.14.0-beta.44] Stop barrette/scintille/outline al tap su Focus (solo rimbalzo elastico) */
+.focus-mascot,
+.focus-mascot *,
+.mascot-perched,
+.mascot-perched *,
+.mascot-perched-abs,
+.mascot-perched-abs *,
+.fm-stage,
+.fm-stage * {
+  -webkit-tap-highlight-color: transparent !important;
+  outline: none !important;
+  user-select: none !important;
+}
+.fm-eyelid,
+.fm-stage.is-poked .fm-eyelid,
+.mascot-sparkle {
+  display: none !important;
+  opacity: 0 !important;
+  animation: none !important;
+}
+.focus-mascot.is-poked {
+  animation: mascotCleanBounce 0.38s cubic-bezier(0.22, 1, 0.36, 1) 1 !important;
+}
+@keyframes mascotCleanBounce {
+  0% { transform: scaleX(1.06) scaleY(0.94); }
+  50% { transform: scaleX(0.98) scaleY(1.03); }
+  100% { transform: scale(1); }
+}
+
 /* Modalità chiara: bordi delicati scuri invece che bianchi */
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,

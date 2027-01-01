@@ -13,9 +13,9 @@
     builtin: true,
     useRaster: true,
     sprites: {
-      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.43",
-      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.43",
-      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.43",
+      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.44",
+      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.44",
+      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.44",
     },
   });
 
@@ -254,8 +254,7 @@
       void node.offsetWidth;
       node.classList.add("is-poked", "mascot-tap-react");
       try { if (navigator.vibrate) navigator.vibrate(8); } catch (_) {}
-      _sparkleBurst(node);
-      setTimeout(() => node.classList.remove("is-poked", "mascot-tap-react"), 480);
+      setTimeout(() => node.classList.remove("is-poked", "mascot-tap-react"), 420);
     },
     setGlobalPose(state = "idle", accessory = "") {
       document.querySelectorAll("[data-mascot-size]").forEach((slot) => {

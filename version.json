@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.43",
+  "version": "1.14.0-beta.44",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Impostazioni ora è una tab principale con bottom-nav sempre visibile e 5ª icona attiva; gatto Focus riagganciato esattamente sul bordo card (display:block, top:-32px) senza toccare tail.png.",
+  "notes_summary": "Rimozione barrette/palpebre sovrapposte, scintille e highlight al tap sulla mascotte Focus: resta solo un rimbalzo elastico pulito e micro-vibrazione.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.43",
+    "version": "1.14.0-beta.44",
     "branch": "beta",
-    "notes": "Impostazioni ora è una tab principale con bottom-nav sempre visibile e 5ª icona attiva; gatto Focus riagganciato esattamente sul bordo card (display:block, top:-32px) senza toccare tail.png."
+    "notes": "Rimozione barrette/palpebre sovrapposte, scintille e highlight al tap sulla mascotte Focus: resta solo un rimbalzo elastico pulito e micro-vibrazione."
   }
 }

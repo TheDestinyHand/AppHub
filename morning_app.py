@@ -4651,6 +4651,8 @@ def make_handler(state: AppState):
                 nid = path.split("/")[-2]
                 new_status = str(body.get("status") or "").strip().lower()
                 today_slot = str(body.get("today_slot") or "").strip().lower()
+                archived_id = None
+                lib_rel_path = ""
                 conn = mc.connect_db(cfg)
                 try:
                     row = conn.execute("SELECT * FROM news_items WHERE id=?", (nid,)).fetchone()
@@ -4667,11 +4669,86 @@ def make_handler(state: AppState):
                                 (row["week_id"], today_slot),
                             )
                         conn.execute("UPDATE news_items SET today_slot=?, status='saved' WHERE id=?", (today_slot, nid))
+                    if new_status == "saved":
+                        r_dict = dict(row)
+                        now_iso = mc.utc_now_iso()
+                        archived_id = f"news_arch_{nid}"
+                        title_txt = str(r_dict.get("title_it") or r_dict.get("title") or "Notizia archiviata").strip()
+                        hook_txt = str(r_dict.get("summary_it") or r_dict.get("summary") or r_dict.get("snippet") or "").strip()
+                        src_txt = str(r_dict.get("source") or r_dict.get("feed_name") or "Notizie").strip()
+                        url_txt = str(r_dict.get("url") or "").strip()
+                        topic_txt = str(r_dict.get("topic") or "notizie").strip()
+                        score_val = float(r_dict.get("score") or 0.0)
+                        body_md = (
+                            f"# {title_txt}\n\n"
+                            f"- Fonte: {src_txt}\n"
+                            + (f"- Link: {url_txt}\n" if url_txt else "")
+                            + f"- Salvata il: {now_iso}\n\n"
+                            + (f"{hook_txt}\n" if hook_txt else "")
+                        )
+                        try:
+                            safe_slug = re.sub(r"[^a-zA-Z0-9_-]", "_", archived_id)[:80]
+                            lib_dir = mc.DATA_DIR / "Library" / "Archivio"
+                            lib_dir.mkdir(parents=True, exist_ok=True)
+                            lib_fp = lib_dir / f"{safe_slug}.md"
+                            tmp_fp = lib_fp.with_suffix(".md.tmp")
+                            tmp_fp.write_text(body_md, encoding="utf-8")
+                            tmp_fp.replace(lib_fp)
+                            lib_rel_path = f"Library/Archivio/{safe_slug}.md"
+                        except Exception:
+                            lib_rel_path = ""
+                        conn.execute(
+                            """
+                            INSERT INTO seen_items (
+                                id, type, title, hook, source, url, topic, score, body_md,
+                                tags_json, meta_json, status, vote_dir, vote_mode, promoted_path,
+                                created_at, updated_at
+                            ) VALUES (?, 'news', ?, ?, ?, ?, ?, ?, ?, '["notizie","archivio"]', ?, 'kept_theory', 'right', 'teoria', ?, ?, ?)
+                            ON CONFLICT(id) DO UPDATE SET
+                                title=excluded.title,
+                                hook=excluded.hook,
+                                source=excluded.source,
+                                url=excluded.url,
+                                body_md=excluded.body_md,
+                                status='kept_theory',
+                                vote_mode='teoria',
+                                promoted_path=excluded.promoted_path,
+                                updated_at=excluded.updated_at
+                            """,
+                            (
+                                archived_id,
+                                title_txt,
+                                hook_txt,
+                                src_txt,
+                                url_txt,
+                                topic_txt,
+                                score_val,
+                                body_md,
+                                json.dumps({"news_id": nid, "archived_from": "news"}, ensure_ascii=False),
+                                lib_rel_path,
+                                now_iso,
+                                now_iso,
+                            ),
+                        )
+                        try:
+                            conn.execute("DELETE FROM notes_fts WHERE doc_id=?", (archived_id,))
+                            conn.execute(
+                                "INSERT INTO notes_fts(doc_id, kind, title, body, tags, path) VALUES (?, 'archivio', ?, ?, ?, ?)",
+                                (archived_id, title_txt, hook_txt or body_md, f"notizie archivio {topic_txt}", lib_rel_path),
+                            )
+                        except Exception:
+                            pass
                     conn.commit()
                     updated = dict(conn.execute("SELECT * FROM news_items WHERE id=?", (nid,)).fetchone())
                 finally:
                     conn.close()
-                self._send_json(HTTPStatus.OK, {"ok": True, "item": updated})
+                payload_out: dict[str, Any] = {"ok": True, "item": updated}
+                if new_status == "saved":
+                    payload_out["archived"] = True
+                    payload_out["id"] = archived_id
+                    if lib_rel_path:
+                        payload_out["library_path"] = lib_rel_path
+                self._send_json(HTTPStatus.OK, payload_out)
                 return
 
             if path == "/api/v1/ai/test":

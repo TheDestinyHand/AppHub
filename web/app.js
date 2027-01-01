@@ -384,6 +384,10 @@
       return;
     }
     if (window._apphubOpenSettingsAcc) window._apphubOpenSettingsAcc.clear();
+    if (state.activeTab) {
+      const sc = document.querySelector("#shellMain") || document.scrollingElement;
+      _viewScroll[state.activeTab] = sc ? sc.scrollTop : (window.scrollY || 0);
+    }
     if (state.activeSubApp) closeSubApp();
     state.activeTab = v;
     if (MAIN_TABS.has(v)) {
@@ -424,34 +428,31 @@
       if (routeHistory.length > 20) routeHistory.shift();
     }
   });
+  if ("scrollRestoration" in history) {
+    try { history.scrollRestoration = "manual"; } catch (_) {}
+  }
+  const _viewScroll = {};
   if ($("subAppBackBtn")) {
     $("subAppBackBtn").addEventListener("click", () => {
       if (state.activeSubApp && state.activeSubApp.id === "_impostazioni") {
         const target = lastNonSettingsRoute && !lastNonSettingsRoute.startsWith("#/impostazioni") ? lastNonSettingsRoute : "#/focus";
         closeSubApp();
         if (target === "#/focus" || target === "#/oggi" || target === "#/" || target === "") {
-          location.hash = "#/focus";
+          history.replaceState({}, "", "#/focus");
           switchTab("oggi", true);
         } else {
           location.hash = target;
         }
         return;
       }
-      if (routeHistory.length > 1) {
-        routeHistory.pop();
-        const prev = routeHistory[routeHistory.length - 1] || "#/focus";
-        closeSubApp();
-        if (prev === "#/focus" || prev === "#/oggi" || prev === "#/" || prev === "") {
-          location.hash = "#/focus";
-          switchTab("oggi", true);
-        } else {
-          location.hash = prev;
-        }
-        return;
-      }
+      // Regola gerarchica: da qualsiasi sotto-tab di un plugin si torna sempre a #/hub
       closeSubApp();
-      location.hash = "#/focus";
-      switchTab("oggi", true);
+      history.replaceState({}, "", "#/hub");
+      switchTab("hub", true);
+      const savedY = _viewScroll.hub || 0;
+      const scroller = document.querySelector("#shellMain") || document.scrollingElement;
+      if (scroller && savedY > 0) setTimeout(() => { scroller.scrollTop = savedY; }, 20);
+      else if (savedY > 0) setTimeout(() => window.scrollTo(0, savedY), 20);
     });
   }
 
@@ -3576,15 +3577,12 @@
           slot.firstElementChild.addEventListener("click", onClick);
         }
       },
-      syncTabUrl(tabId, replace = false) {
+      syncTabUrl(tabId) {
         subCtx.tab = tabId;
         const nextHash = `#/app/${encodeURIComponent(p.id)}/${encodeURIComponent(tabId)}`;
         if (location.hash === nextHash) return;
-        if (replace) {
-          history.replaceState({}, "", nextHash);
-        } else {
-          location.hash = nextHash;
-        }
+        // Mai impilare sotto-tab nella cronologia: il tasto <- esce sempre al livello superiore (#/hub)
+        history.replaceState({}, "", nextHash);
       },
       registerTabHandler(fn) {
         subCtx.onTabChange = fn;
@@ -5516,11 +5514,23 @@
 
       $("newsList").querySelectorAll("[data-n-act]").forEach((b) => {
         b.addEventListener("click", async () => {
-          await api(`/api/v1/news/${encodeURIComponent(b.dataset.nId)}/action`, {
-            method: "POST",
-            body: JSON.stringify({ status: b.dataset.nAct }),
-          });
-          loadNews(state.newsFilter, false, false);
+          const act = b.dataset.nAct;
+          try {
+            const res = await api(`/api/v1/news/${encodeURIComponent(b.dataset.nId)}/action`, {
+              method: "POST",
+              body: JSON.stringify({ status: act }),
+            });
+            if (!res || !res.ok) {
+              toast(`Errore salvataggio: ${(res && res.error) || "risposta non valida"}`);
+              return;
+            }
+            if (act === "saved") {
+              toast("Salvata in MorningAI → Libreria");
+            }
+            loadNews(state.newsFilter, false, false);
+          } catch (err) {
+            toast(`Errore archiviazione: ${err.message || err}`);
+          }
         });
       });
       $("newsList").querySelectorAll("[data-n-today]").forEach((b) => {
@@ -6742,7 +6752,7 @@
     state.libSection = section;
     document.querySelectorAll("#libTabs .chip-tab").forEach((t) => t.classList.toggle("active", t.dataset.lib === section));
     try {
-      const res = await api(`/api/v1/library?section=${encodeURIComponent(section)}`);
+      const res = await api(`/api/v1/library?section=${encodeURIComponent(section)}&_t=${Date.now()}`, { cache: "no-store" });
       const sp = res.spare_parts || [];
       $("sparePartsBox").innerHTML = sp.length
         ? `<div class="nudge-box" style="margin-bottom:8px;"><strong>Pezzi di ricambio</strong>${sp.map((p) => `<div>• <b>${esc(p.title)}:</b> ${esc(p.reusable)}</div>`).join("")}</div>`

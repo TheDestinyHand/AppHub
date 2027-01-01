@@ -1,7 +1,25 @@
 {
-  "version": "2.1.0-beta.4",
+  "version": "2.1.0-beta.5",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.1.0-beta.5",
+      "channel": "beta",
+      "title": "Fix tasto Indietro gerarchico & Archivio → Libreria",
+      "summary": "Le sotto-tab interne dei plugin usano sempre history.replaceState così ← torna direttamente a #/hub con scroll preservato. L'azione Archivio sulle Notizie ora salva in modo atomico in seen_items (kept_theory), notes_fts e Library/Archivio/*.md, rendendo subito visibile l'articolo in MorningAI → Libreria.",
+      "highlights": [
+        {
+          "label": "Navigazione gerarchica",
+          "detail": "Da qualsiasi sotto-tab di un plugin il tasto ← torna subito a #/hub.",
+          "route": "#/hub"
+        },
+        {
+          "label": "Archivio reale in Libreria",
+          "detail": "Salvataggio confermato in DB + markdown + FTS5 con toast parlante.",
+          "route": "#/notizie"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.4",
       "channel": "beta",

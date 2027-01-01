@@ -488,14 +488,22 @@ def call_llm_json(
         if model:
             payload["model"] = model
 
+    payload_bytes = json.dumps({**payload, "stream": False} if isinstance(payload, dict) else payload, ensure_ascii=False).encode("utf-8")
+    req_headers = {
+        **(headers or {}),
+        "Content-Length": str(len(payload_bytes)),
+        "Connection": "close",
+    }
     req = urllib.request.Request(
         endpoint,
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers=headers,
+        data=payload_bytes,
+        headers=req_headers,
         method="POST",
     )
+    http_status = 0
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
+            http_status = int(getattr(resp, "status", 200) or 200)
             raw_text = resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
         err_body = ""
@@ -507,10 +515,13 @@ def call_llm_json(
     except Exception as exc:
         raise RuntimeError(f"{type(exc).__name__} su {endpoint}: {exc}") from exc
 
+    if not raw_text.strip():
+        raise RuntimeError(f"Risposta vuota da {endpoint} (HTTP {http_status}, len=0)")
+
     try:
         raw = json.loads(raw_text)
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"Risposta non JSON da {endpoint}: {raw_text[:200]}") from exc
+        raise RuntimeError(f"Risposta non JSON da {endpoint} (HTTP {http_status}, len={len(raw_text)}): {raw_text[:200]}") from exc
 
     if prov == "ollama":
         content = str(((raw.get("message") or {}).get("content")) or "")
@@ -519,6 +530,8 @@ def call_llm_json(
         content = str((((choices[0] if choices else {}).get("message") or {}).get("content")) or "")
 
     content = content.strip()
+    if not content:
+        raise RuntimeError(f"Risposta LLM vuota da {endpoint} (HTTP {http_status}, len={len(raw_text)}) | raw: {raw_text[:180]}")
     if content.startswith("```"):
         lines_c = content.splitlines()
         if lines_c and lines_c[0].strip().startswith("```"):
@@ -533,11 +546,11 @@ def call_llm_json(
         try:
             return json.loads(chunk)
         except json.JSONDecodeError as exc:
-            raise RuntimeError(f"JSON LLM invalido da {endpoint}: {exc.msg} | snippet: {chunk[:180]}") from exc
+            raise RuntimeError(f"JSON LLM invalido da {endpoint} (HTTP {http_status}, len={len(raw_text)}): {exc.msg} | snippet: {chunk[:180]}") from exc
     try:
         return json.loads(content)
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"Nessun JSON valido da {endpoint} | snippet: {content[:180]}") from exc
+        raise RuntimeError(f"Nessun JSON valido da {endpoint} (HTTP {http_status}, len={len(raw_text)}) | snippet: {content[:180]}") from exc
 
 
 def _is_remote_base_url(url: str) -> bool:

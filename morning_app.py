@@ -4563,15 +4563,20 @@ def make_handler(state: AppState):
                         )
                         if fb_block:
                             sys_p = f"{sys_p}\n\n{fb_block}"
-                        for it in items_todo:
+                        is_phone_llm = worker_target["engine"] == "android_phone"
+                        call_timeout = 90.0 if is_phone_llm else 75.0
+                        src_limit = 600 if is_phone_llm else 2400
+                        for idx_it, it in enumerate(items_todo, 1):
                             title_short = str(it.get("title") or "")[:70]
                             with _algo_upgrade_lock:
+                                el_now = max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic())))
                                 _algo_upgrade_state["current_title"] = title_short
-                                _algo_upgrade_state["elapsed_sec"] = max(0, int(time.monotonic() - (_algo_upgrade_state.get("started_mono") or time.monotonic())))
+                                _algo_upgrade_state["elapsed_sec"] = el_now
+                                _algo_upgrade_state["last_message"] = f"{done_cnt}/{len(items_todo)} · elaborazione {idx_it}/{len(items_todo)} ({el_now}s)…"
                             try:
-                                src_txt = str(it.get("summary_algo") or it.get("summary_it") or it.get("title") or "")[:2400]
+                                src_txt = str(it.get("summary_algo") or it.get("summary_it") or it.get("title") or "")[:src_limit]
                                 u_p = f"Titolo: {it.get('title')}\nFonte: {it.get('source')}\nTesto base:\n{src_txt}"
-                                parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=75.0)
+                                parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=call_timeout)
                                 s_it = str(parsed_j.get("summary_it") or "").strip()
                                 if not s_it:
                                     raise ValueError("Risposta LLM priva di summary_it")

@@ -1,19 +1,19 @@
 {
-  "version": "2.1.0-beta.7",
+  "version": "2.1.0-beta.9",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Beta 2.1.0-beta.7 — Fix migrazione colonne deepen_status/deepen_result_md/deepen_updated_at/user_action_json su news_items e fallback automatico ad AI del Telefono se delega al PC fallisce.",
+  "notes_summary": "Beta 2.1.0-beta.9 — Ottimizzazione sintesi ARM64 Qwen2.5 1.5B (prompt snello 600 char, timeout 90s per articolo, progress live con elapsed_sec) + APK 1.1.9 (4-6 thread, n_ctx 2048, timeout C++ 75s, metriche prompt_tokens/gen_tokens/elapsed_ms).",
   "stable": {
     "version": "2.0.0",
     "branch": "main",
     "notes": "AppHub 2.0.0 Stabile: restyling Material 3 Expressive, 5 tab principali con bottom-nav icon-only e auto-hide immediato, mascotte Focus 2.5D con quick-sheet contestuali e Stanza Silenziosa live, Hub a 3 colonne live, tutorial interattivo a 5 step e Impostazioni pulite senza Home & Griglia."
   },
   "beta": {
-    "version": "2.1.0-beta.7",
+    "version": "2.1.0-beta.9",
     "branch": "beta",
-    "notes": "Fix migrazione colonne deepen_status/deepen_result_md/deepen_updated_at/user_action_json su news_items e fallback automatico ad AI del Telefono se delega al PC fallisce."
+    "notes": "Ottimizzazione sintesi ARM64 Qwen2.5 1.5B (prompt snello 600 char, timeout 90s per articolo, progress live con elapsed_sec) + APK 1.1.9 (4-6 thread, n_ctx 2048, timeout C++ 75s, metriche prompt_tokens/gen_tokens/elapsed_ms)."
   }
 }

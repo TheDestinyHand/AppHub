@@ -1,7 +1,43 @@
 {
-  "version": "2.1.0-beta.7",
+  "version": "2.1.0-beta.9",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "2.1.0-beta.9",
+      "channel": "beta",
+      "title": "Ottimizzazione sintesi ARM64 (Qwen2.5 1.5B) & APK 1.1.9",
+      "summary": "Impostati 4–6 thread CPU e n_ctx=2048 su Android con timeout nativo C++ di 75s e stop immediato su EOS, più metriche prompt_tokens/gen_tokens/elapsed_ms/t/s. Lato Python: prompt ridotto a 600 caratteri per android_phone, timeout 90s e avanzamento live con elapsed_sec.",
+      "highlights": [
+        {
+          "label": "Niente più blocco 0/5",
+          "detail": "Timeout esplicito 75s (C++) / 90s (Python) per singolo articolo.",
+          "route": "#/notizie"
+        },
+        {
+          "label": "Metriche t/s reali",
+          "detail": "LocalLlamaServer restituisce usage e timings (prompt_tokens, gen_tokens, elapsed_ms).",
+          "route": "#/notizie"
+        }
+      ]
+    },
+    {
+      "version": "2.1.0-beta.8",
+      "channel": "beta",
+      "title": "Fix risposta vuota 127.0.0.1:8082/v1/chat/completions",
+      "summary": "Aggiunti stream: false, Content-Length esatto e Connection: close nelle chiamate LLM di ai_provider.py con log dettagliato (HTTP status e len). In LocalLlamaServer.kt (APK 1.1.6) una generazione JNI vuota restituisce ora HTTP 500 JSON esplicito invece di 200 con content vuoto.",
+      "highlights": [
+        {
+          "label": "Diagnostica LLM chiara",
+          "detail": "Errori ora riportano HTTP status, lunghezza risposta e raw snippet.",
+          "route": "#/notizie"
+        },
+        {
+          "label": "APK 1.1.6",
+          "detail": "LocalLlamaServer restituisce sempre JSON valido anche se la generazione è vuota.",
+          "route": "#/impostazioni"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.7",
       "channel": "beta",

@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.39",
+  "version": "1.14.0-beta.40",
   "updated_at": "2026-12-31",
   "releases": [
+    {
+      "version": "1.14.0-beta.40",
+      "title": "Focus pulito, bottom-nav solo icone e gatto/coda agganciati",
+      "summary": "Ancoraggio preciso di Focus sul bordo card (top -39px), coda agganciata dietro il corpo (left 61%, top 44%, width 28%), cuffie centrate sulla testa, bottom-nav solo icone con pillola morbida (~60px) e Focus con 4 soli blocchi (via griglia plugin 4x2).",
+      "highlights": [
+        {
+          "label": "Focus 2.5D agganciato",
+          "detail": "Pancia e zampe poggiano sul bordo card, coda agganciata al corpo e cuffie sopra le orecchie.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Bottom-nav & Focus essenziali",
+          "detail": "Barra solo icone centrata (~60px) e Home Focus pulita con 4 blocchi.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.39",
       "title": "Ristrutturazione Cataloghi/Dati in sub-schede, Menu e Focus compatti",

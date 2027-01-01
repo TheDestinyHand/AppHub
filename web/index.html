@@ -7,13 +7,13 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>AppHub</title>
-  <script src="/platform.js?v=1.14.0-beta.39"></script>
-  <script src="/mascot.js?v=1.14.0-beta.39"></script>
-  <script src="/appearance.js?v=1.14.0-beta.39"></script>
+  <script src="/platform.js?v=1.14.0-beta.40"></script>
+  <script src="/mascot.js?v=1.14.0-beta.40"></script>
+  <script src="/appearance.js?v=1.14.0-beta.40"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
   <script src="/onboarding.js"></script>
-  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.39">
+  <link rel="stylesheet" href="/app.css?v=1.14.0-beta.40">
 </head>
 <body>
   <div id="toast" class="toast"></div>
@@ -70,14 +70,12 @@
           <span id="oggiMeteoIcon" style="color:var(--accent-text);flex-shrink:0;display:flex;"></span>
         </div>
 
-        <div id="homePluginGrid" class="home-grid-4x2" aria-label="App rapide"></div>
+        <div id="focusSecondarySlot" class="focus-wrap"></div>
 
-        <div id="focusSecondarySlot" class="focus-wrap" style="margin:10px 0;"></div>
-
-        <div class="home-news-panel" style="margin-bottom:14px;">
+        <div class="home-news-panel" style="margin-bottom:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--line);">
-            <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);">Ultime notizie</span>
-            <button id="oggiOpenNewsBtn" type="button" class="btn sm ghost" style="padding:2px 6px;font-size:11.5px;">Apri tutte le notizie →</button>
+            <span class="focus-card-kicker" style="margin:0;">Selezione di ultime notizie</span>
+            <button id="oggiOpenNewsBtn" type="button" class="btn sm ghost" style="padding:4px 10px;font-size:11.5px;">Apri tutte →</button>
           </div>
           <div id="homeNewsScroll" class="home-news-scroll muted">Caricamento…</div>
         </div>
@@ -360,25 +358,20 @@
     </main>
 
     <nav class="bottom-nav bottom-nav-5" aria-label="Navigazione principale">
-      <button class="nav-btn active" data-view="oggi">
-        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg></span>
-        <span>Focus</span>
+      <button class="nav-btn active" data-view="oggi" aria-label="Focus" title="Focus">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg></span>
       </button>
-      <button class="nav-btn" data-view="news">
-        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
-        <span>Notizie</span>
+      <button class="nav-btn" data-view="news" aria-label="Notizie" title="Notizie">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
       </button>
-      <button class="nav-btn" data-view="menu">
-        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2"/></svg></span>
-        <span>Menu</span>
+      <button class="nav-btn" data-view="menu" aria-label="Menu" title="Menu">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2"/></svg></span>
       </button>
-      <button class="nav-btn" data-view="hub">
-        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>
-        <span>Hub</span>
+      <button class="nav-btn" data-view="hub" aria-label="Hub" title="Hub">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>
       </button>
-      <button class="nav-btn" data-view="impostazioni">
-        <span class="nav-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
-        <span>Impost.</span>
+      <button class="nav-btn" data-view="impostazioni" aria-label="Impostazioni" title="Impostazioni">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
       </button>
     </nav>
   </div>

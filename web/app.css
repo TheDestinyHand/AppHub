@@ -1987,6 +1987,85 @@ input[type="checkbox"] {
   margin-top: 12px;
 }
 
+/* [1.14.0-beta.40] Ancoraggio preciso Gatto/Coda/Cuffie + Bottom-Nav solo icone + Focus pulito */
+.fm-layer-tail {
+  z-index: 1;
+  left: 61% !important;
+  right: auto !important;
+  inset: auto !important;
+  top: 44% !important;
+  width: 28% !important;
+  height: auto !important;
+  object-fit: contain;
+  transform-origin: 25% 15% !important;
+  animation: tailWag 3.2s ease-in-out infinite;
+}
+@keyframes tailWag {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(8deg); }
+}
+.fm-layer-acc {
+  z-index: 4;
+  left: 8% !important;
+  top: 3% !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 44% !important;
+  height: 70% !important;
+}
+.mascot-card-wrap {
+  position: relative;
+  overflow: visible !important;
+  margin-top: 40px !important;
+  padding-right: 128px !important;
+}
+.mascot-perched-abs {
+  position: absolute;
+  top: -39px !important;
+  right: 16px !important;
+  width: 112px !important;
+  pointer-events: auto;
+  z-index: 5;
+  cursor: pointer;
+}
+.mascot-perched {
+  position: relative;
+  width: 78px !important;
+  margin-top: -22px !important;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Bottom-Nav SOLO icone centrata (~60px) */
+:root {
+  --nav-h: 60px;
+}
+.bottom-nav.bottom-nav-5 {
+  min-height: 60px !important;
+  padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px) !important;
+  align-items: center !important;
+}
+.bottom-nav.bottom-nav-5 .nav-btn {
+  padding: 0 !important;
+  gap: 0 !important;
+  height: 46px !important;
+}
+.bottom-nav.bottom-nav-5 .nav-ico {
+  width: 56px !important;
+  height: 36px !important;
+  border-radius: 999px !important;
+}
+.bottom-nav.bottom-nav-5 .nav-btn svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+#view-oggi {
+  padding-bottom: calc(var(--nav-h, 60px) + 86px) !important;
+}
+.home-fab-bucket {
+  bottom: calc(var(--nav-h, 60px) + env(safe-area-inset-bottom) + 16px) !important;
+}
+
 /* Modalità chiara: bordi delicati scuri invece che bianchi */
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,

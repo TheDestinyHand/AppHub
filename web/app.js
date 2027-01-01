@@ -1305,7 +1305,7 @@
                 </div>
                 <button type="button" id="aiOpusDlBtn" class="btn sm primary">Scarica</button>
               </div>
-              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Scarica modello nell'app</div>
+              <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Modelli generalisti (.gguf)</div>
               <div id="aiModelCatalogList" style="display:grid;gap:6px;"></div>
               <div id="aiModelDlProgress" class="hidden" style="margin-top:6px;">
                 <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
@@ -1318,17 +1318,11 @@
                 <button type="button" id="aiModelDlCancelBtn" class="btn sm ghost" style="margin-top:4px;">Annulla</button>
               </div>
             </div>
-            <select id="aiTmProvider" style="width:100%;margin-bottom:6px;">
-              <option value="llama_cpp">llama.cpp</option>
-              <option value="ollama">Ollama</option>
-              <option value="openai_compat">OpenAI-compatibile</option>
-            </select>
-            <div style="display:flex;gap:6px;margin-bottom:6px;">
-              <input id="aiTmHost" type="text" placeholder="127.0.0.1" style="flex:1;min-width:120px;" data-no-voice="true" />
-              <input id="aiTmPort" type="number" min="1" max="65535" value="" placeholder="Porta" style="width:82px;font-variant-numeric:tabular-nums;" data-no-voice="true" />
-            </div>
-            <div id="aiTmModelWrap" style="margin-bottom:6px;"><input id="aiTmModel" type="text" placeholder="Modello (auto-rilevato)" style="width:100%;" data-no-voice="true" /></div>
-            <button type="button" id="aiTmDetectBtn" class="btn sm primary" style="width:100%;">Rileva automaticamente</button>
+            <!-- Valori interni fissi per retrocompatibilità salvataggio backend (127.0.0.1:8082) -->
+            <select id="aiTmProvider" class="hidden" aria-hidden="true"><option value="llama_cpp" selected>llama.cpp</option></select>
+            <input id="aiTmHost" type="hidden" value="127.0.0.1" />
+            <input id="aiTmPort" type="hidden" value="8082" />
+            <div id="aiTmModelWrap" class="hidden"><input id="aiTmModel" type="text" value="" data-no-voice="true" /></div>
             <div id="aiTmDetectMsg" class="muted" style="font-size:11px;margin-top:4px;"></div>
             <button type="button" id="aiTmSelftestBtn" class="btn sm" style="width:100%;margin-top:6px;">Test generazione (1 token)</button>
             <div id="aiTmSelftestOut" class="muted" style="font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums;word-break:break-word;"></div>
@@ -2745,7 +2739,32 @@
             const dirNote = cat.models_dir
               ? `<div class="muted" style="font-size:10px;margin-bottom:4px;word-break:break-all;">Cartella: ${esc(cat.models_dir)} · Si preserva aggiornando sopra l'APK (per sopravvivere alla disinstallazione usa una cartella SAF esterna).</div>`
               : "";
-            $("aiModelCatalogList").innerHTML = dirNote + (cat.catalog || []).map((m) => {
+            const opusEntry = (cat.catalog || []).find((m) => m.id === "opus_mt_en_it" || m.type === "translator");
+            const opusBtn = $("aiOpusDlBtn");
+            const opusSt = $("aiOpusStatus");
+            if (opusEntry && opusBtn && opusSt) {
+              if (opusEntry.installed) {
+                opusSt.innerHTML = `<span style="color:var(--ok);font-weight:600;">Pronto offline</span> · ~300 MB`;
+                opusBtn.textContent = "Elimina";
+                opusBtn.classList.remove("primary");
+                opusBtn.classList.add("ghost");
+                opusBtn.onclick = async () => {
+                  if (!confirm("Eliminare il traduttore offline OPUS-MT EN→IT?")) return;
+                  try {
+                    await api("/api/v1/ai/models/delete", { method: "POST", body: JSON.stringify({ model_id: "opus_mt_en_it" }) });
+                    toast("OPUS-MT eliminato");
+                    _loadCatalog();
+                  } catch (err) { toast(`Errore: ${err.message || err}`); }
+                };
+              } else {
+                opusSt.textContent = "Solo traduzione fedele · ~300 MB";
+                opusBtn.textContent = "Scarica";
+                opusBtn.classList.add("primary");
+                opusBtn.classList.remove("ghost");
+              }
+            }
+            const ggufList = (cat.catalog || []).filter((m) => m.type !== "translator" && m.id !== "opus_mt_en_it");
+            $("aiModelCatalogList").innerHTML = dirNote + ggufList.map((m) => {
               const installed = instSet.has(String(m.filename || "").toLowerCase());
               const isThisDl = dlActive && dl.model_id === m.id;
               let actionHtml = "";

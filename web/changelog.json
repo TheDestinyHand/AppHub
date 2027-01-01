@@ -1,7 +1,25 @@
 {
-  "version": "2.1.0-beta.15",
+  "version": "2.1.0-beta.16",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.1.0-beta.16",
+      "channel": "beta",
+      "title": "AI del Telefono semplificata & separazione netta ruoli",
+      "summary": "Rimossi campi IP/porta/provider/Rileva dalla card AI del Telefono, separate nettamente le sezioni Traduttore offline OPUS-MT (~300 MB) e Modelli generalisti (.gguf) senza duplicati, aggiunto rilevamento installed/elimina reale per opus_mt_en_it e disattivato ogni fallback silenzioso a Qwen2.5 1.5B per la traduzione.",
+      "highlights": [
+        {
+          "label": "UI pulita senza IP/porta",
+          "detail": "Solo download/gestione di OPUS-MT e modelli .gguf integrati.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Ruoli rigorosi",
+          "detail": "Traduzione solo via OPUS-MT (/v1/translate), altrimenti summary_algo.",
+          "route": "#/notizie"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.15",
       "channel": "beta",

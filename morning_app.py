@@ -1889,12 +1889,26 @@ def make_handler(state: AppState):
             if path == "/api/v1/ai/models/catalog":
                 with _model_dl_lock:
                     dl_snap = dict(_model_dl_state)
+                base_m_dir = _local_models_dir()
+                cat_out: list[dict[str, Any]] = []
+                for m_entry in _CURATED_GGUF_MODELS:
+                    mc_item = dict(m_entry)
+                    f_list = mc_item.get("files") if isinstance(mc_item.get("files"), list) else None
+                    if f_list:
+                        sub_d = str(mc_item.get("dest_dir") or f"models/{mc_item['id']}").strip().lstrip("/")
+                        if sub_d.startswith("models/"):
+                            sub_d = sub_d[len("models/"):]
+                        t_dir = base_m_dir / sub_d
+                        all_ok = all((t_dir / str(fx["filename"])).is_file() and (t_dir / str(fx["filename"])).stat().st_size > 0 for fx in f_list)
+                        mc_item["installed"] = all_ok
+                        mc_item["resolved_dir"] = str(t_dir)
+                    cat_out.append(mc_item)
                 self._send_json(
                     HTTPStatus.OK,
                     {
                         "ok": True,
-                        "models_dir": str(_local_models_dir()),
-                        "catalog": _CURATED_GGUF_MODELS,
+                        "models_dir": str(base_m_dir),
+                        "catalog": cat_out,
                         "installed": _list_installed_gguf_models(),
                         "download": dl_snap,
                     },
@@ -4735,10 +4749,11 @@ def make_handler(state: AppState):
                                             conn_w.commit()
                                             done_cnt += 1
                                         continue
-                                    # Se OPUS-MT EN->IT locale è pronto su 127.0.0.1:8082, usalo prima dell'LLM!
-                                    opus_used = False
+                                    # Separazione rigida dei ruoli: traduzione EN->IT solo via OPUS-MT (mai fallback silenzioso a Qwen2.5 1.5B)
+                                    base_ph = str(worker_target.get("base_url") or "http://127.0.0.1:8082").rstrip("/")
+                                    opus_err = "OPUS-MT non pronto"
+                                    tr_txt = ""
                                     try:
-                                        base_ph = str(worker_target.get("base_url") or "http://127.0.0.1:8082").rstrip("/")
                                         with urllib.request.urlopen(f"{base_ph}/v1/translate/status", timeout=2.0) as r_st:
                                             st_opus = json.loads(r_st.read().decode("utf-8", errors="replace"))
                                         if st_opus.get("ready"):
@@ -4752,67 +4767,29 @@ def make_handler(state: AppState):
                                             with urllib.request.urlopen(req_tr, timeout=25.0) as r_tr:
                                                 tr_j = json.loads(r_tr.read().decode("utf-8", errors="replace"))
                                             tr_txt = _sanitize_translated_out(str(tr_j.get("translated_text") or ""), extr_clean, str(it.get("title") or ""))
-                                            if tr_txt:
-                                                conn_w.execute(
-                                                    "UPDATE news_items SET summary_it=?, summary_algo=?, summary_mode='algo', summary_status='ready' WHERE id=?",
-                                                    (tr_txt, extr_clean, it["id"]),
-                                                )
-                                                conn_w.commit()
-                                                done_cnt += 1
-                                                opus_used = True
-                                    except Exception:
-                                        opus_used = False
-                                    if opus_used:
-                                        continue
-                                    ep = f"{str(worker_target.get('base_url') or 'http://127.0.0.1:8082').rstrip('/')}/v1/chat/completions"
-                                    p_bytes = json.dumps({
-                                        "model": str(worker_target.get("model") or ""),
-                                        "messages": [
-                                            {"role": "system", "content": phone_sys_p},
-                                            {"role": "user", "content": extr_clean},
-                                        ],
-                                        "temperature": 0.1,
-                                        "repeat_penalty": 1.25,
-                                        "max_tokens": 220,
-                                        "stream": False,
-                                    }, ensure_ascii=False).encode("utf-8")
-                                    req_ph = urllib.request.Request(
-                                        ep,
-                                        data=p_bytes,
-                                        headers={
-                                            "Content-Type": "application/json",
-                                            "Content-Length": str(len(p_bytes)),
-                                            "Connection": "close",
-                                        },
-                                        method="POST",
-                                    )
-                                    with urllib.request.urlopen(req_ph, timeout=call_timeout) as r_ph:
-                                        raw_ph = json.loads(r_ph.read().decode("utf-8", errors="replace"))
-                                    ch_ph = raw_ph.get("choices") or []
-                                    raw_txt_ph = str((((ch_ph[0] if ch_ph else {}).get("message") or {}).get("content")) or "")
-                                    usage_ph = raw_ph.get("usage") or {}
-                                    timings_ph = raw_ph.get("timings") or {}
-                                    with _algo_upgrade_lock:
-                                        if usage_ph.get("prompt_tokens") is not None:
-                                            _algo_upgrade_state["last_prompt_tokens"] = int(usage_ph["prompt_tokens"])
-                                        if usage_ph.get("completion_tokens") is not None:
-                                            _algo_upgrade_state["last_gen_tokens"] = int(usage_ph["completion_tokens"])
-                                        if timings_ph.get("tokens_per_sec") is not None:
-                                            _algo_upgrade_state["last_tps"] = float(timings_ph["tokens_per_sec"])
-                                    san_tr = _sanitize_translated_out(raw_txt_ph, extr_clean, str(it.get("title") or ""))
-                                    if san_tr:
+                                            if not tr_txt:
+                                                opus_err = "OPUS-MT output vuoto/scartato"
+                                        else:
+                                            opus_err = "OPUS-MT non pronto (scarica ~300 MB in AI del Telefono)"
+                                    except Exception as op_exc:
+                                        opus_err = f"OPUS-MT non pronto ({type(op_exc).__name__})"
+                                    if tr_txt:
                                         conn_w.execute(
-                                            "UPDATE news_items SET summary_it=?, summary_algo=?, summary_mode='llm', summary_status='ready' WHERE id=?",
-                                            (san_tr, extr_clean, it["id"]),
+                                            "UPDATE news_items SET summary_it=?, summary_algo=?, summary_mode='algo', summary_status='ready' WHERE id=?",
+                                            (tr_txt, extr_clean, it["id"]),
                                         )
+                                        conn_w.commit()
+                                        done_cnt += 1
                                     else:
-                                        # Scarta output LLM in loop / troppo corto e conserva summary_algo deterministico
                                         conn_w.execute(
                                             "UPDATE news_items SET summary_it=?, summary_algo=?, summary_mode='algo', summary_status='ready' WHERE id=?",
                                             (extr_clean, extr_clean, it["id"]),
                                         )
-                                    conn_w.commit()
-                                    done_cnt += 1
+                                        conn_w.commit()
+                                        done_cnt += 1
+                                        errs.append(f"{title_short[:30]}: {opus_err}")
+                                        _log_uw(f"OPUS_SKIP id={it.get('id')} reason={opus_err}")
+                                    continue
                                 else:
                                     try:
                                         parsed_j = ai_provider.call_llm_json(worker_target, sys_p, u_p, api_key=api_key, timeout=call_timeout)
@@ -5201,7 +5178,15 @@ def make_handler(state: AppState):
                 return
 
             if path == "/api/v1/ai/models/delete":
-                fname = str((body if isinstance(body, dict) else {}).get("filename") or "").strip()
+                b_obj = body if isinstance(body, dict) else {}
+                mid = str(b_obj.get("model_id") or "").strip()
+                fname = str(b_obj.get("filename") or "").strip()
+                if mid == "opus_mt_en_it" or fname in ("opus_en_it", "opus_mt_en_it"):
+                    t_dir = _local_models_dir() / "opus_en_it"
+                    if t_dir.is_dir():
+                        shutil.rmtree(t_dir, ignore_errors=True)
+                    self._send_json(HTTPStatus.OK, {"ok": True, "deleted": "opus_en_it"})
+                    return
                 safe = Path(fname).name
                 if not safe or not safe.lower().endswith(".gguf"):
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Nome file .gguf non valido."})

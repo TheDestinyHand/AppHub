@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.41",
+  "version": "1.14.0-beta.42",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.42",
+      "title": "Centratura pillola bottom-nav & fix lato coda tail.png",
+      "summary": "Corretta la regola CSS inset:auto che annullava left:61% sulla coda tail.png, nascosta la coda sovrapposta su sleep.png, centrata geometricamente la pillola attiva (56x32) nella bottom-nav e abbassato Focus a top -18px.",
+      "highlights": [
+        {
+          "label": "Coda sul lato giusto",
+          "detail": "inset:auto spostato prima di left:61% così la coda esce sempre dalla groppa destra.",
+          "route": "#/impostazioni"
+        },
+        {
+          "label": "Pillola nav centrata",
+          "detail": "Icone SVG 22px e pillola 56x32 centrate perfettamente su tutte le 5 tab.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.41",
       "title": "Appoggio reale mascotte perched & respiro in Motore AI",

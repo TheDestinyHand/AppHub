@@ -13,9 +13,9 @@
     builtin: true,
     useRaster: true,
     sprites: {
-      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.41",
-      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.41",
-      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.41",
+      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.42",
+      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.42",
+      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.42",
     },
   });
 
@@ -98,9 +98,10 @@
     const errFallback = `this.parentNode && this.parentNode.classList.add('fm-use-fallback');`;
     const isOffline = effState === "offline" || effState === "error";
 
+    const showTail = tailSrc && effState !== "sleep";
     return (
       `<span class="fm-stage focus-mascot focus-mascot-${effState} ${isOffline ? "is-tilted" : ""} ${cls}" style="width:${size}px;aspect-ratio:16/9;" data-fm-state="${effState}">` +
-        (tailSrc ? `<img src="${tailSrc}" class="fm-layer fm-layer-tail" alt="" aria-hidden="true" draggable="false" onerror="this.style.display='none'" />` : "") +
+        (showTail ? `<img src="${tailSrc}" class="fm-layer fm-layer-tail" alt="" aria-hidden="true" draggable="false" onerror="this.style.display='none'" />` : "") +
         `<img src="${bodySrc}" class="fm-layer fm-layer-body" alt="" aria-hidden="true" draggable="false" onerror="${errFallback}" />` +
         (effState !== "sleep" ? `<span class="fm-layer fm-layer-eyes" aria-hidden="true"><span class="fm-eyelid fm-eyelid-l"></span><span class="fm-eyelid fm-eyelid-r"></span></span>` : "") +
         (acc ? `<span class="fm-layer fm-layer-acc" aria-hidden="true">${_accessorySvg(acc)}</span>` : "") +

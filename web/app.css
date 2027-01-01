@@ -2335,6 +2335,104 @@ input[type="checkbox"] {
   white-space: nowrap !important;
 }
 
+/* [1.14.0-beta.47] Z z vicine alla testa, barra full-width col micetto runner, Hub 3 col + padding, auto-hide nav */
+.fm-fx-z1 {
+  top: 2px !important;
+  right: 56% !important;
+  font-size: 10px !important;
+}
+.fm-fx-z2 {
+  top: -5px !important;
+  right: 50% !important;
+  font-size: 8.5px !important;
+}
+@keyframes mascotZFloat {
+  0%, 100% { opacity: 0.4; transform: translateY(0); }
+  50% { opacity: 0.95; transform: translateY(-3px); }
+}
+
+.news-ctrl-panel.mascot-card-wrap {
+  padding-right: 18px !important;
+}
+.news-ctrl-row1 {
+  padding-right: 112px;
+}
+.news-ctrl-row2 {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+#newsFetchAlgoBtn {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  min-width: 96px !important;
+  text-align: center;
+}
+#newsUpgradeAlgoBtn {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  min-width: 92px !important;
+  text-align: center;
+}
+#newsAlgoBanner,
+#newsUpgradeBanner,
+.focus-prog,
+.focus-prog-track {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+.focus-prog-track {
+  height: 8px !important;
+  border-radius: 999px !important;
+}
+.focus-prog-cat {
+  top: -11px !important;
+  width: 22px;
+  height: 18px;
+}
+.fm-runner-cat {
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+/* Hub 3 colonne (solo squircle icona + nome) + padding inferiore */
+.hub-bento-3 {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+.hub-bento-card {
+  align-items: center !important;
+  text-align: center !important;
+  padding: 14px 8px !important;
+  gap: 8px !important;
+  min-height: 92px;
+  justify-content: center;
+}
+.hub-bento-card .hub-studio-pill {
+  top: 6px !important;
+  right: 6px !important;
+  font-size: 9px !important;
+  padding: 1px 6px !important;
+}
+#view-hub,
+#view-news,
+#view-menu,
+#view-impostazioni {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Bottom-Nav auto-hide allo scroll verso il basso */
+.bottom-nav.bottom-nav-5 {
+  transition: transform 220ms ease, opacity 180ms ease !important;
+}
+.bottom-nav.bottom-nav-5.nav-hidden {
+  transform: translateX(-50%) translateY(110%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* Modalità chiara: bordi delicati scuri invece che bianchi */
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .panel,
 :root[data-theme="light"]:not([data-theme-pack="swiss"]) .home-meteo-card,

@@ -1,7 +1,24 @@
 {
-  "version": "1.14.0-beta.46",
+  "version": "1.14.0-beta.47",
   "updated_at": "2027-01-01",
   "releases": [
+    {
+      "version": "1.14.0-beta.47",
+      "title": "Fix Notizie, via occhiali SVG, Hub 3 colonne & bottom-nav auto-hide",
+      "summary": "Rimossi gli occhiali SVG su Focus e avvicinate le Z z in sleep; bottoni Notizie compatti su 1 riga (↓ Scarica / Sintetizza / ⋮) e barra progresso full-width col mini-micetto runner; Hub a 3 colonne (icona+nome) con padding inferiore; bottom-nav a scomparsa allo scroll verso il basso.",
+      "highlights": [
+        {
+          "label": "Notizie & progresso full-width",
+          "detail": "Bottoni su una sola riga e barra 100% con silhouette gatto runner.",
+          "route": "#/news"
+        },
+        {
+          "label": "Hub 3 colonne & auto-hide nav",
+          "detail": "Solo squircle + nome senza tagli in basso; barra che scompare scorrendo giù.",
+          "route": "#/hub"
+        }
+      ]
+    },
     {
       "version": "1.14.0-beta.46",
       "title": "Fix taglio filtri Notizie & click quick-sheet Menu/Notizie",

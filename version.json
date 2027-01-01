@@ -1,19 +1,19 @@
 {
-  "version": "1.14.0-beta.46",
+  "version": "1.14.0-beta.47",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-01",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Fix taglio filtri Notizie (flex-wrap + contatore su riga dedicata) e fix reale click nei quick-sheet di Menu e Notizie (supporto onMount + html in AppHubSheet.open, titolo Menu di oggi).",
+  "notes_summary": "Rimossi occhiali SVG su Focus, Z z avvicinate alla testa in sleep, bottoni Notizie su 1 riga (↓ Scarica / Sintetizza / ⋮), barra progresso full-width col micetto runner, Hub a 3 colonne (icona+nome) con padding inferiore e bottom-nav auto-hide allo scroll.",
   "stable": {
     "version": "1.0.0",
     "branch": "main",
     "notes": "Versione stabile corrente"
   },
   "beta": {
-    "version": "1.14.0-beta.46",
+    "version": "1.14.0-beta.47",
     "branch": "beta",
-    "notes": "Fix taglio filtri Notizie (flex-wrap + contatore su riga dedicata) e fix reale click nei quick-sheet di Menu e Notizie (supporto onMount + html in AppHubSheet.open, titolo Menu di oggi)."
+    "notes": "Rimossi occhiali SVG su Focus, Z z avvicinate alla testa in sleep, bottoni Notizie su 1 riga (↓ Scarica / Sintetizza / ⋮), barra progresso full-width col micetto runner, Hub a 3 colonne (icona+nome) con padding inferiore e bottom-nav auto-hide allo scroll."
   }
 }

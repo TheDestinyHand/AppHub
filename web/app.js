@@ -482,6 +482,29 @@
       fab.classList.toggle("is-hidden", $("homeNewsScroll").scrollTop > 8);
     }, { passive: true });
   }
+  // Auto-hide bottom-nav allo scroll verso il basso
+  (function _initNavAutoHide() {
+    let lastY = window.scrollY || 0;
+    window.addEventListener("scroll", () => {
+      const nav = document.querySelector(".bottom-nav.bottom-nav-5");
+      if (!nav) return;
+      const curY = window.scrollY || document.documentElement.scrollTop || 0;
+      const dy = curY - lastY;
+      if (curY < 32 || dy < -10) {
+        nav.classList.remove("nav-hidden");
+      } else if (curY > 40 && dy > 12) {
+        nav.classList.add("nav-hidden");
+      }
+      lastY = curY;
+    }, { passive: true });
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nav = document.querySelector(".bottom-nav.bottom-nav-5");
+        if (nav) nav.classList.remove("nav-hidden");
+        lastY = 0;
+      });
+    });
+  })();
 
   // ------------------------------------------------------------------
   // Ricerca globale cross-app (`scopritutto` / Ctrl+K)
@@ -1040,6 +1063,7 @@
     document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
     const impView = $("view-impostazioni");
     if (impView) impView.classList.add("active");
+    document.querySelectorAll(".bottom-nav.bottom-nav-5").forEach((n) => n.classList.remove("nav-hidden"));
     document.querySelectorAll(".nav-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.view === "impostazioni");
     });
@@ -1286,11 +1310,11 @@
         </div>
       </details>
       <details class="settings-acc" data-acc="versioni" ${_accOpen("versioni")}>
-        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.46</span></summary>
+        <summary class="settings-acc-sum"><span>Versioni &amp; Aggiornamenti</span><span class="settings-acc-meta">1.14.0-beta.47</span></summary>
         <div class="settings-acc-body">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.46 · Beta</div>
+            <div style="font-size:14px;font-weight:700;" id="gsVerLabel">1.14.0-beta.47 · Beta</div>
             <div class="muted" style="font-size:11.5px;" id="gsVerMeta">Codice AppHub · Schema DB —</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -3602,42 +3626,22 @@
     const rest = activePlugins.filter((p) => !heroIds.has(p.id));
     const renderStudioPill = (id) => (_HUB_STUDIO_IDS.has(id) ? `<span class="hub-studio-pill">Studio</span>` : "");
 
-    const heroHtml = `<div class="hub-hero-grid">${heroList.map((p) => {
-      const s = (summaries && summaries[p.id]) || {};
-      const headline = s.headline || p.description || "";
-      return `
-        <div class="hub-hero-card" data-open-plugin="${esc(p.id)}">
-          ${renderStudioPill(p.id)}
-          <span class="plugin-icon-svg">${pluginSvgIcon(p.id)}</span>
-          <div style="margin-top:10px;">
-            <strong style="font-size:14.5px;display:block;">${esc(p.name)}</strong>
-            <div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${esc(headline)}</div>
-          </div>
-        </div>`;
-    }).join("")}</div>`;
-
+    const heroHtml = "";
     const catOrder = ["Quotidianità", "Mente & Studio", "Svago & Progetti"];
     const groups = { "Quotidianità": [], "Mente & Studio": [], "Svago & Progetti": [] };
-    rest.forEach((p) => {
+    activePlugins.forEach((p) => {
       const cat = _HUB_CAT_MAP[p.id] || "Svago & Progetti";
       if (!groups[cat]) groups[cat] = [];
       groups[cat].push(p);
     });
     const restHtml = catOrder.filter((c) => groups[c] && groups[c].length).map((cat) => `
       <div class="hub-cat-label">${cat}</div>
-      <div class="hub-bento-grid">${groups[cat].map((p) => {
-        const s = (summaries && summaries[p.id]) || {};
-        const sub = s.subline || s.headline || p.description || "";
-        return `
-          <div class="hub-bento-card" data-open-plugin="${esc(p.id)}">
-            ${renderStudioPill(p.id)}
-            <span class="plugin-icon-svg">${pluginSvgIcon(p.id)}</span>
-            <div>
-              <strong style="font-size:13px;display:block;">${esc(p.name)}</strong>
-              ${sub ? `<div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${esc(sub)}</div>` : ""}
-            </div>
-          </div>`;
-      }).join("")}</div>`).join("");
+      <div class="hub-bento-3">${groups[cat].map((p) => `
+        <div class="hub-bento-card" data-open-plugin="${esc(p.id)}">
+          ${renderStudioPill(p.id)}
+          <span class="plugin-icon-svg">${pluginSvgIcon(p.id)}</span>
+          <strong style="font-size:11.5px;line-height:1.2;display:block;">${esc(p.name)}</strong>
+        </div>`).join("")}</div>`).join("");
 
     grid.innerHTML = heroHtml + restHtml;
     grid.querySelectorAll("[data-open-plugin]").forEach((cardEl) => {
@@ -5858,7 +5862,7 @@
       : "";
 
     const catHtml = window.FocusMascot ? window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 112 }) : "";
-    const shortVer = (state.health && state.health.version) || "1.14.0-beta.46";
+    const shortVer = (state.health && state.health.version) || "1.14.0-beta.47";
     if (topSlot && topSlot !== primSlot) {
       topSlot.innerHTML = `
         <div class="focus-head" style="padding-bottom:0;">

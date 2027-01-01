@@ -13,9 +13,9 @@
     builtin: true,
     useRaster: true,
     sprites: {
-      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.46",
-      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.46",
-      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.46",
+      main: "/assets/mascots/focus_cat/main.png?v=1.14.0-beta.47",
+      sleep: "/assets/mascots/focus_cat/sleep.png?v=1.14.0-beta.47",
+      tail: "/assets/mascots/focus_cat/tail.png?v=1.14.0-beta.47",
     },
   });
 
@@ -43,7 +43,6 @@
     if (st === "rain" || st === "meteo") return "umbrella";
     if (st === "orto" || st === "leaf") return "leaf";
     if (st === "debug" || st === "diagnostica") return "wrench";
-    if (st === "notizie" || st === "studio" || st === "curious") return "glasses";
     return "";
   }
 
@@ -63,9 +62,6 @@
     }
     if (acc === "wrench") {
       return `<svg viewBox="0 0 64 64" class="fm-acc fm-acc-wrench" aria-hidden="true"><path d="M44 40 L55 51 M46 37 a5 5 0 0 0 -6 6" fill="none" stroke="var(--mascot-accent, #E68A1E)" stroke-width="3" stroke-linecap="round"/></svg>`;
-    }
-    if (acc === "glasses") {
-      return `<svg viewBox="0 0 64 64" class="fm-acc fm-acc-glasses" aria-hidden="true"><circle cx="24" cy="30" r="6" fill="none" stroke="var(--mascot-accent, #D1C9FF)" stroke-width="2"/><circle cx="40" cy="30" r="6" fill="none" stroke="var(--mascot-accent, #D1C9FF)" stroke-width="2"/><path d="M30 30 L34 30" stroke="var(--mascot-accent, #D1C9FF)" stroke-width="2"/></svg>`;
     }
     return "";
   }
@@ -318,10 +314,15 @@
     },
   };
 
+  function _runnerCatSvg() {
+    return `<svg viewBox="0 0 24 20" width="22" height="18" class="fm-runner-cat" aria-hidden="true"><path d="M5 12c0-3 2.5-5 6-5h3l1.5-3.5 2 1.8 1.5-1.2L20 8c0 2.5-1 4-2.5 4.8L18 17h-2l-.8-3h-4.4L10 17H8l.5-3.2C6.5 13.5 5 13 5 12Z" fill="var(--accent-text, #F4F4F6)"/><circle cx="17.2" cy="8.2" r="0.8" fill="var(--bg, #0D0E12)"/></svg>`;
+  }
+
   window.FocusProgress = {
     render({ current = 0, total = 0, elapsedSec = 0, label = "", engineState = "working", indeterminate = false } = {}) {
       const isInd = Boolean(indeterminate || total <= 0);
-      const pct = isInd ? 0 : Math.max(2, Math.min(100, Math.round((current / Math.max(1, total)) * 100)));
+      const rawPct = isInd ? 0 : Math.round((current / Math.max(1, total)) * 100);
+      const pct = isInd ? 0 : Math.max(rawPct >= 1 ? 6 : 2, Math.min(100, rawPct));
       const countTxt = total > 0 ? `${current}/${total}` : "";
       const safeLabel = String(label || "Elaborazione…").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "\"": "&quot;" }[c]));
       return `
@@ -332,7 +333,7 @@
           </div>
           <div class="focus-prog-track">
             <div class="focus-prog-fill" style="${isInd ? "" : `width:${pct}%;`}"></div>
-            <div class="focus-prog-cat" style="${isInd ? "" : `left:calc(${pct}% - 12px);`}">${_renderMascotMarkup(engineState, { size: 24, className: "focus-prog-cat-svg" })}</div>
+            <div class="focus-prog-cat" style="${isInd ? "" : `left:calc(${pct}% - 12px);`}">${_runnerCatSvg()}</div>
           </div>
         </div>`;
     },

@@ -930,7 +930,7 @@
     else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
     else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
     else img = "/assets/bg_night.jpg";
-    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.3")`;
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.4")`;
   }
 
   function _openHomeCatQuickSheet() {
@@ -1077,6 +1077,192 @@
       }
     }
 
+    await _renderRifugioSheet();
+  }
+
+  function _openMicciaEditSheet(onSaved) {
+    if (!window.AppHubSheet) return;
+    const curTitle = localStorage.getItem("rf_miccia_title") || "Sistemare l'angolo lettura";
+    const curMin = Number(localStorage.getItem("rf_miccia_min") || "5");
+    window.AppHubSheet.open({
+      title: "Modifica La Miccia",
+      subtitle: "Una piccola azione concreta per oggi",
+      contentHtml: `
+        <div style="display:grid;gap:10px;">
+          <input id="rfMicTitleInp" type="text" class="input" value="${esc(curTitle)}" placeholder="Es. Riordinare la scrivania" style="width:100%;" />
+          <div style="display:flex;gap:8px;">
+            ${[5, 10, 15].map((m) => `<button type="button" class="btn sm ${curMin === m ? "primary" : ""}" data-mic-min="${m}" style="flex:1;">${m} min</button>`).join("")}
+          </div>
+          <button type="button" class="btn primary block" id="rfMicSaveBtn">Salva</button>
+        </div>`,
+      onMount: (el) => {
+        let selMin = curMin;
+        el.querySelectorAll("[data-mic-min]").forEach((b) => {
+          b.onclick = () => {
+            selMin = Number(b.dataset.micMin);
+            el.querySelectorAll("[data-mic-min]").forEach((x) => x.classList.toggle("primary", Number(x.dataset.micMin) === selMin));
+          };
+        });
+        const sb = el.querySelector("#rfMicSaveBtn");
+        if (sb) sb.onclick = () => {
+          const val = (el.querySelector("#rfMicTitleInp").value || "").trim() || "Sistemare l'angolo lettura";
+          localStorage.setItem("rf_miccia_title", val);
+          localStorage.setItem("rf_miccia_min", String(selMin));
+          window.AppHubSheet.close();
+          if (onSaved) onSaved();
+        };
+      },
+    });
+  }
+
+  function _calcTodayMenuProgress(menuRes) {
+    const checks = (menuRes && menuRes.checks) || state.menuChecks || {};
+    const menus = (menuRes && menuRes.menus) || (state.digest && state.digest.menus) || {};
+    const energyKey = state.selectedEnergy || localStorage.getItem("mai_energy") || "normale";
+    const curMenu = menus[energyKey] || menus.normale || menus.scarico || menus.carico || null;
+    const keys = [];
+    if (curMenu && typeof curMenu === "object") {
+      ["piatto", "contorno", "dolce"].forEach((slot) => {
+        const obj = curMenu[slot];
+        if (!obj) return;
+        const steps = Array.isArray(obj.steps) ? obj.steps : [];
+        if (steps.length) steps.forEach((_, i) => keys.push(`${energyKey}:${slot}:${i}`));
+        else keys.push(`${energyKey}:${slot}`);
+      });
+    }
+    const allCheckKeys = Object.keys(checks || {});
+    if (!keys.length && allCheckKeys.length) {
+      const done = allCheckKeys.filter((k) => !!checks[k]).length;
+      return { done, total: allCheckKeys.length };
+    }
+    const total = keys.length || 0;
+    const done = keys.filter((k) => !!checks[k]).length;
+    return { done, total };
+  }
+
+  async function _renderRifugioSheet() {
+    const rfMount = $("rifugioHomeMount");
+    if (!rfMount) return;
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const [newsRes, menuRes, calRes] = await Promise.all([
+      api("/api/v1/news?filter=unread&limit=40").catch(() => ({ items: [] })),
+      api("/api/v1/menu").catch(() => null),
+      api(`/api/p/calendario_agenda/events?from=${todayIso}&to=${todayIso}`).catch(() => ({ events: [] })),
+    ]);
+    const unreadCount = (newsRes && Array.isArray(newsRes.items)) ? newsRes.items.length : 0;
+    if (menuRes && menuRes.checks) state.menuChecks = menuRes.checks;
+    const prog = _calcTodayMenuProgress(menuRes);
+    const menuDone = prog.done;
+    const menuTot = prog.total;
+    const menuPct = menuTot > 0 ? Math.round((menuDone / menuTot) * 100) : 0;
+    const r = 29;
+    const circ = 2 * Math.PI * r;
+    const off = menuTot > 0 ? circ * (1 - (menuDone / menuTot)) : circ;
+
+    const micTitle = localStorage.getItem("rf_miccia_title") || "Sistemare l'angolo lettura";
+    const micMin = Number(localStorage.getItem("rf_miccia_min") || "5");
+    const pillDone = localStorage.getItem("rf_pillola_done") === "1";
+
+    const rawEvents = (calRes && Array.isArray(calRes.events)) ? calRes.events : [];
+    const todayEvents = rawEvents.filter((ev) => String(ev.event_date || ev.date || "").slice(0, 10) === todayIso);
+    const agendaHtml = todayEvents.length
+      ? todayEvents.slice(0, 5).map((ev) => {
+          const tm = String(ev.start_time || ev.time || "").slice(0, 5) || "—:—";
+          return `<div class="rf2-agenda-row"><span class="rf2-agenda-time">${esc(tm)}</span><span>${esc(ev.title || "Impegno")}</span></div>`;
+        }).join("")
+      : `<div class="rf2-agenda-row" style="justify-content:space-between;align-items:center;">
+          <span class="muted" style="font-size:13.5px;">Nessun impegno in calendario oggi</span>
+          <button type="button" id="rfAgendaAddBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;">+ Aggiungi</button>
+        </div>`;
+
+    rfMount.innerHTML = `
+      <div class="rf2-row1">
+        <button type="button" class="rf2-ring-card" id="rfMenuRingBtn" aria-label="Apri Menu">
+          <div class="rf2-ring-box">
+            <svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">
+              <circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--rf2-ring-track)" stroke-width="6"/>
+              <circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--rf2-ring-arc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 36 36)"/>
+            </svg>
+            <span class="rf2-ring-pct">${menuPct}%</span>
+          </div>
+          <span class="rf2-ring-sub">Menu · ${menuDone}/${menuTot} ›</span>
+        </button>
+
+        <div class="rf2-miccia-card ${pillDone ? "is-done" : ""}" id="rfPillolaCard">
+          <div class="rf2-miccia-body" id="rfMicciaEditTrigger" style="cursor:pointer;">
+            <div class="rf2-miccia-label">La Miccia <span style="opacity:.6;font-weight:400;">✎</span></div>
+            <div class="rf2-miccia-title">${esc(micTitle)}</div>
+            <span class="rf2-chip-min">${micMin} min</span>
+          </div>
+          <button type="button" class="rf2-miccia-chk" id="rfMicciaChkBtn" aria-label="Segna completata">${pillDone ? "✓" : ""}</button>
+        </div>
+      </div>
+
+      <div class="rf2-row2">
+        <button type="button" class="rf2-door" id="rfNewsDoor">
+          <span class="rf2-door-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+          </span>
+          <div>
+            <div class="rf2-door-title">Notizie</div>
+            <span class="rf2-pill-unread">${unreadCount} non lette</span>
+          </div>
+        </button>
+
+        <button type="button" class="rf2-door" id="rfBucketDoor">
+          <span class="rf2-door-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+          </span>
+          <div>
+            <div class="rf2-door-title">Secchio</div>
+            <div class="rf2-door-sub">Nota rapida / Voce</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="rf2-agenda">
+        <div class="rf2-agenda-hd">Impegni di oggi</div>
+        ${agendaHtml}
+      </div>
+    `;
+
+    const mb = $("rfMenuRingBtn"); if (mb) mb.onclick = () => { location.hash = "#/menu"; };
+    const nd = $("rfNewsDoor"); if (nd) nd.onclick = () => { location.hash = "#/notizie"; };
+    const bd = $("rfBucketDoor"); if (bd) bd.onclick = () => { switchTab("bucket", true); };
+    const ab = $("rfAgendaAddBtn"); if (ab) ab.onclick = () => { location.hash = "#/app/calendario_agenda"; };
+    const me = $("rfMicciaEditTrigger"); if (me) me.onclick = () => _openMicciaEditSheet(() => _renderRifugioSheet());
+    const mc = $("rfMicciaChkBtn");
+    if (mc) mc.onclick = (e) => {
+      e.stopPropagation();
+      const next = localStorage.getItem("rf_pillola_done") === "1" ? "0" : "1";
+      localStorage.setItem("rf_pillola_done", next);
+      const card = $("rfPillolaCard");
+      if (card) card.classList.toggle("is-done", next === "1");
+      mc.textContent = next === "1" ? "✓" : "";
+    };
+  }
+
+  // Dock auto-hide su swipe verso l'alto (touchmove + scroll)
+  if (!window._rfDockHideBound) {
+    window._rfDockHideBound = true;
+    let _dockTouchY = 0;
+    const _setDockHidden = (hide) => {
+      const dock = document.querySelector(".rf2-dock");
+      if (dock) dock.classList.toggle("nav-hidden", !!hide);
+    };
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches[0]) _dockTouchY = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!e.touches || !e.touches[0]) return;
+      const dy = e.touches[0].clientY - _dockTouchY;
+      if (dy < -12) _setDockHidden(true);
+      else if (dy > 12) _setDockHidden(false);
+    }, { passive: true });
+    window.addEventListener("hashchange", () => _setDockHidden(false));
+  }
+
+  async function _legacyUnusedRifugioPlaceholder() {
     // 2. Foglio Crema esatto: Riga 1 (Menu ring + La Miccia), Riga 2 (Notizie | Secchio), Riga 3 (Impegni)
     const rfMount = $("rifugioHomeMount");
     if (rfMount) {

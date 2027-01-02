@@ -2818,9 +2818,13 @@ body:has(#view-oggi.active) .bottom-nav,
 body:has(#view-oggi.active) #floatingBucketBtn {
   display: none !important;
 }
-body:has(#view-oggi.active) #shellMain {
+body:has(#view-oggi.active) #shellMain,
+body:has(#view-oggi.active) .app-shell,
+body:has(#view-oggi.active) #view-oggi {
   padding: 0 !important;
   margin: 0 !important;
+  border: 0 !important;
+  max-width: 100% !important;
 }
 
 /* Palette Home esplicita: Crema (#F3EDE2) di default, Petrolio (#0F1D1F) in Notte */
@@ -2847,23 +2851,23 @@ body:has(#view-oggi.active) #shellMain {
 
 .rf2-hero {
   position: relative;
-  height: clamp(168px, 22vh, 212px);
+  height: clamp(190px, 25vh, 236px);
   width: 100%;
-  overflow: visible;
+  overflow: hidden;
   background: #17413F;
 }
 .rf2-hero-bg {
   position: absolute;
   inset: 0;
   background-size: cover;
-  background-position: center bottom;
+  background-position: center 40%;
   background-repeat: no-repeat;
   transition: background-image 360ms ease;
 }
 .rf2-hero-fade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(15, 29, 31, 0.36) 0%, rgba(15, 29, 31, 0.12) 58%, var(--rf2-bg) 100%);
+  background: linear-gradient(180deg, rgba(15, 29, 31, 0.30) 0%, rgba(15, 29, 31, 0.08) 54%, var(--rf2-bg) 100%);
   pointer-events: none;
 }
 .rf2-hero-content {
@@ -2872,7 +2876,7 @@ body:has(#view-oggi.active) #shellMain {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: calc(18px + env(safe-area-inset-top, 0px)) 18px 0;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 0;
   gap: 12px;
 }
 .rf2-hero-left { min-width: 0; }
@@ -2916,11 +2920,11 @@ body:has(#view-oggi.active) #shellMain {
 }
 .rf2-cat-perch {
   position: absolute;
-  right: 26px;
-  bottom: 4px;
-  z-index: 6;
-  width: 112px;
-  height: 98px;
+  right: 22px;
+  top: -54px;
+  z-index: 8;
+  width: 108px;
+  height: 92px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -2928,18 +2932,21 @@ body:has(#view-oggi.active) #shellMain {
   user-select: none;
   -webkit-touch-callout: none;
 }
+.rf2-cat-perch .fm-layer-tail { z-index: 1; }
+.rf2-cat-perch .fm-layer-body { z-index: 2; }
 
 /* Foglio principale Crema (#F3EDE2) con leggero stacco sull'header */
 .rf2-sheet {
   position: relative;
+  overflow: visible;
   z-index: 4;
   margin-top: -28px;
   background: var(--rf2-bg);
   color: var(--rf2-ink);
   border-radius: 28px 28px 0 0;
   box-shadow: 0 -6px 24px rgba(15, 29, 31, 0.14);
-  padding: 22px 18px calc(92px + env(safe-area-inset-bottom, 0px));
-  min-height: calc(100dvh - 148px);
+  padding: 26px 18px calc(92px + env(safe-area-inset-bottom, 0px));
+  min-height: calc(100dvh - 162px);
 }
 .rf2-mount { display: grid; gap: 18px; }
 
@@ -3161,4 +3168,12 @@ body:has(#view-oggi.active) #shellMain {
 .rf2-dock-btn.active {
   background: rgba(243, 237, 226, 0.18);
   color: #F3EDE2;
+}
+.rf2-dock.nav-hidden {
+  transform: translate(-50%, 160%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.rf2-dock {
+  transition: transform 220ms ease, opacity 180ms ease;
 }

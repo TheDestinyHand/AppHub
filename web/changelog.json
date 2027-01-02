@@ -1,7 +1,25 @@
 {
-  "version": "2.2.0-beta.3",
+  "version": "2.2.0-beta.4",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.4",
+      "channel": "beta",
+      "title": "Focus fullscreen + collegamenti reali Menu/Miccia/Calendario",
+      "summary": "Header montano a schermo intero fino al bordo superiore con data, meteo e ricerca nel cielo; gatto Focus agganciato al bordo curvo del foglio Crema; Floating Dock con auto-hide allo swipe; anello Menu live da /api/v1/menu, La Miccia modificabile e Impegni reali da calendario_agenda.",
+      "highlights": [
+        {
+          "label": "Dati 100% reali",
+          "detail": "Zero numeri o impegni finti: Menu %, Notizie non lette e Calendario live.",
+          "route": "#/focus"
+        },
+        {
+          "label": "La Miccia editabile",
+          "detail": "Tocca il testo per cambiare titolo e durata (5/10/15 min).",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.3",
       "channel": "beta",

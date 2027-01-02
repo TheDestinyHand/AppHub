@@ -1,7 +1,25 @@
 {
-  "version": "2.2.0-beta.10",
+  "version": "2.2.0-beta.11",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.11",
+      "channel": "beta",
+      "title": "Notizie: bottom bar persistente & sheet Opzioni stile Focus",
+      "summary": "Persistenza in localStorage per la tab attiva Oggi · Esplora · Salvati con accento Ocra (#C0955A), pillola Opzioni allineata ai token Focus (#FAF6EE / #17413F), e sheet Opzioni/Automazione ristilato in Crema/Petrolio con Newsreader e righe separate da divisori hairline.",
+      "highlights": [
+        {
+          "label": "Oggi · Esplora · Salvati",
+          "detail": "Accento attivo Ocra, safe-area bottom e stato persistito al refresh.",
+          "route": "#/news"
+        },
+        {
+          "label": "Opzioni stile Focus",
+          "detail": "Pillola e sheet in Crema/Petrolio con righe piatte e Newsreader.",
+          "route": "#/news"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.10",
       "channel": "beta",

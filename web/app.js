@@ -402,7 +402,7 @@
     });
     document.querySelectorAll("#shellMain > .view").forEach((sec) => sec.classList.toggle("active", sec.id === `view-${v}`));
     if (v === "oggi") renderOggiView();
-    if (v === "news") loadNews(state.newsFilter, true);
+    if (v === "news") _setNewsBottomTab(_newsBottomTab || "oggi");
     if (v === "menu") loadStandaloneMenu();
     if (v === "hub") loadHub();
     if (v === "projects") loadActiveProjects();
@@ -930,7 +930,7 @@
     else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
     else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
     else img = "/assets/bg_night.jpg";
-    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.10")`;
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.11")`;
   }
 
   function _openHomeCatQuickSheet() {
@@ -5854,7 +5854,8 @@
   let _newsLoadedItems = [];
   let _newsOffset = 0;
   let _newsSubFilter = "";
-  let _newsBottomTab = "oggi"; // "oggi" | "esplora" | "salvati"
+  let _newsBottomTab = localStorage.getItem("mai_news_tab") || "oggi"; // "oggi" | "esplora" | "salvati"
+  if (!["oggi", "esplora", "salvati"].includes(_newsBottomTab)) _newsBottomTab = "oggi";
   let _newsUndoTimer = null;
 
   function _newsToneIndex(str) {
@@ -5879,7 +5880,9 @@
   }
 
   function _setNewsBottomTab(tab) {
+    if (!["oggi", "esplora", "salvati"].includes(tab)) tab = "oggi";
     _newsBottomTab = tab;
+    try { localStorage.setItem("mai_news_tab", tab); } catch (_) {}
     const titleEl = $("newsPageTitle");
     if (titleEl) {
       titleEl.textContent = tab === "esplora" ? "Esplora" : (tab === "salvati" ? "Salvati" : "Oggi");
@@ -6407,11 +6410,11 @@
   }
   window.AppHubSheet = {
     close: _closeAppHubSheet,
-    open({ title = "", subtitle = "", contentHtml = "", html = "", actions = [], onClose = null, onMount = null, dismissible = true } = {}) {
+    open({ title = "", subtitle = "", contentHtml = "", html = "", actions = [], onClose = null, onMount = null, dismissible = true, sheetClass = "" } = {}) {
       _closeAppHubSheet();
       const bodyMarkup = contentHtml || html || "";
       const bd = document.createElement("div");
-      bd.className = "ah-sheet-backdrop";
+      bd.className = `ah-sheet-backdrop${sheetClass ? ` ${sheetClass}` : ""}`;
       const sheet = document.createElement("div");
       sheet.className = "ah-sheet";
       sheet.setAttribute("role", "dialog");
@@ -7095,16 +7098,35 @@
       _moreBtn.addEventListener("click", () => {
         if (!window.AppHubSheet) return;
         window.AppHubSheet.open({
-          title: "Notizie",
-          subtitle: "Azioni e gestione feed",
+          title: "Opzioni Notizie",
+          subtitle: "Feed, sintesi e manutenzione",
+          sheetClass: "nf-sheet-theme",
           contentHtml: `
-            <div style="display:grid;gap:8px;">
-              <button type="button" class="btn sm primary block" id="nfActFetch">↓ Scarica feed (Algoritmo)</button>
-              <button type="button" class="btn sm block" id="nfActSynth">Sintetizza bozze LLM</button>
-              <button type="button" class="btn sm block" id="nfActSources">+ Fonti</button>
-              <button type="button" class="btn sm block" id="nfActCircle">Cerchia &amp; Condividi</button>
-              <button type="button" class="btn sm block" id="nfActAuto">Automazione</button>
-              <button type="button" class="btn sm danger block" id="nfActClean">Pulisci articoli test</button>
+            <div class="nf-sheet-list">
+              <button type="button" class="nf-sheet-row is-accent" id="nfActFetch">
+                <span>↓ Scarica feed (Algoritmo)</span>
+                <span class="nf-sheet-sub">Veloce</span>
+              </button>
+              <button type="button" class="nf-sheet-row" id="nfActSynth">
+                <span>Sintetizza bozze LLM</span>
+                <span class="nf-sheet-sub">Auto</span>
+              </button>
+              <button type="button" class="nf-sheet-row" id="nfActSources">
+                <span>+ Fonti</span>
+                <span class="nf-sheet-sub">Catalogo</span>
+              </button>
+              <button type="button" class="nf-sheet-row" id="nfActCircle">
+                <span>Cerchia &amp; Condividi</span>
+                <span class="nf-sheet-sub">Amici</span>
+              </button>
+              <button type="button" class="nf-sheet-row" id="nfActAuto">
+                <span>Automazione</span>
+                <span class="nf-sheet-sub">Oraria</span>
+              </button>
+              <button type="button" class="nf-sheet-row is-danger" id="nfActClean">
+                <span>Pulisci articoli test</span>
+                <span class="nf-sheet-sub">Manutenzione</span>
+              </button>
             </div>`,
           onMount: () => {
             const af = $("nfActFetch"); if (af) af.onclick = () => { window.AppHubSheet.close(); if ($("newsFetchAlgoBtn")) $("newsFetchAlgoBtn").click(); };
@@ -7116,24 +7138,33 @@
             if (aa) aa.onclick = async () => {
               const sc = await api(`/api/v1/news/upgrade-schedule?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).catch(() => ({ enabled: false, time: "08:30", limit: "all", target_engine: "auto" }));
               window.AppHubSheet.open({
-                title: "Automazione sintesi LLM",
-                subtitle: "Programmazione giornaliera automatica",
+                title: "Automazione sintesi",
+                subtitle: "Programmazione giornaliera",
+                sheetClass: "nf-sheet-theme",
                 contentHtml: `
-                  <div style="display:grid;gap:8px;">
-                    <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
-                      <input type="checkbox" id="mSchedEn" ${sc.enabled ? "checked" : ""} /> Attiva ogni giorno alle
-                      <input type="time" id="mSchedTime" value="${esc(sc.time || "08:30")}" style="width:auto;" />
+                  <div class="nf-sheet-list" style="margin-bottom:12px;">
+                    <label class="nf-sheet-row" style="cursor:pointer;">
+                      <span>Attiva ogni giorno</span>
+                      <input type="checkbox" id="mSchedEn" ${sc.enabled ? "checked" : ""} />
                     </label>
-                    <div style="display:flex;gap:6px;">
-                      <input type="text" id="mSchedLim" value="${esc(String(sc.limit ?? "all"))}" placeholder="all o numero" style="flex:1;" />
-                      <select id="mSchedEng" style="flex:1;">
+                    <div class="nf-sheet-row">
+                      <span>Orario</span>
+                      <input type="time" id="mSchedTime" value="${esc(sc.time || "08:30")}" style="width:auto;font-variant-numeric:tabular-nums;" />
+                    </div>
+                    <div class="nf-sheet-row">
+                      <span>Limite</span>
+                      <input type="text" id="mSchedLim" value="${esc(String(sc.limit ?? "all"))}" placeholder="all o numero" style="width:110px;text-align:right;font-variant-numeric:tabular-nums;" />
+                    </div>
+                    <div class="nf-sheet-row">
+                      <span>Motore</span>
+                      <select id="mSchedEng" style="width:auto;">
                         <option value="auto" ${sc.target_engine === "auto" ? "selected" : ""}>Auto</option>
                         <option value="pc_local" ${sc.target_engine === "pc_local" ? "selected" : ""}>PC Locale</option>
                         <option value="android_phone" ${sc.target_engine === "android_phone" ? "selected" : ""}>Telefono</option>
                       </select>
                     </div>
-                    <button type="button" class="btn sm primary block" id="mSchedSave">Salva automazione</button>
-                  </div>`,
+                  </div>
+                  <button type="button" class="btn sm primary block" id="mSchedSave" style="background:#17413F;color:#F3EDE2;border:0;border-radius:999px;padding:10px;">Salva automazione</button>`,
                 onMount: () => {
                   const sv = $("mSchedSave");
                   if (sv) sv.onclick = async () => {

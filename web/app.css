@@ -3648,15 +3648,21 @@ body:has(#view-news.active) #floatingBucketBtn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--nf-line);
-  background: var(--nf-surface);
-  color: var(--nf-ink);
+  border: 1px solid rgba(23, 65, 63, 0.12);
+  background: #FAF6EE;
+  color: #17413F;
   border-radius: 999px;
   padding: 6px 12px 6px 9px;
   font-family: var(--font-sans);
   font-size: 12.5px;
   font-weight: 600;
+  box-shadow: none !important;
   cursor: pointer;
+}
+:root[data-theme="dark"] .nf-opts-pill {
+  background: #17413F;
+  border-color: rgba(243, 237, 226, 0.14);
+  color: #F3EDE2;
 }
 .nf-opts-pill:active {
   background: var(--nf-chip);
@@ -3766,11 +3772,12 @@ body:has(#view-news.active) #floatingBucketBtn {
   right: 0;
   bottom: 0;
   z-index: 40;
-  display: grid;
+  display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 9px 12px calc(12px + env(safe-area-inset-bottom, 0px));
   background: var(--nf-bg);
   border-top: 1px solid var(--nf-line);
+  font-variant-numeric: tabular-nums;
 }
 .nf-tab-btn {
   border: 0;
@@ -3786,7 +3793,86 @@ body:has(#view-news.active) #floatingBucketBtn {
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  transition: color 140ms ease;
 }
 .nf-tab-btn.active {
-  color: var(--nf-ink);
+  color: #C0955A;
+}
+
+/* Sheet Opzioni Notizie in stile Focus (Crema / Petrolio, zero box soup) */
+.ah-sheet-backdrop.nf-sheet-theme .ah-sheet {
+  background: #F3EDE2 !important;
+  color: #17413F !important;
+  border-top: 1px solid rgba(23, 65, 63, 0.12) !important;
+  box-shadow: 0 -8px 28px rgba(23, 65, 63, 0.10) !important;
+  font-family: var(--font-sans);
+}
+:root[data-theme="dark"] .ah-sheet-backdrop.nf-sheet-theme .ah-sheet {
+  background: #0F1D1F !important;
+  color: #F3EDE2 !important;
+  border-top: 1px solid rgba(243, 237, 226, 0.14) !important;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.35) !important;
+}
+.ah-sheet-backdrop.nf-sheet-theme .ah-sheet > div:nth-child(2) {
+  font-family: var(--font-serif) !important;
+  font-size: 23px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.015em;
+}
+.ah-sheet-backdrop.nf-sheet-theme .ah-sheet .muted {
+  color: #4C6B67 !important;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="dark"] .ah-sheet-backdrop.nf-sheet-theme .ah-sheet .muted {
+  color: #B6C6C1 !important;
+}
+.nf-sheet-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(23, 65, 63, 0.12);
+}
+:root[data-theme="dark"] .nf-sheet-list {
+  border-top-color: rgba(243, 237, 226, 0.14);
+}
+.nf-sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(23, 65, 63, 0.12);
+  background: transparent;
+  color: #17413F;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .nf-sheet-row {
+  border-bottom-color: rgba(243, 237, 226, 0.14);
+  color: #F3EDE2;
+}
+.nf-sheet-row:active {
+  opacity: 0.7;
+}
+.nf-sheet-row.is-accent {
+  color: #C0955A;
+  font-weight: 600;
+}
+.nf-sheet-row.is-danger {
+  color: #B43F34;
+}
+:root[data-theme="dark"] .nf-sheet-row.is-danger {
+  color: #E9B48F;
+}
+.nf-sheet-sub {
+  font-size: 12px;
+  color: #4C6B67;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="dark"] .nf-sheet-sub {
+  color: #B6C6C1;
 }

@@ -1,7 +1,25 @@
 {
-  "version": "2.1.0-beta.16",
+  "version": "2.2.0-beta.1",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.1",
+      "channel": "beta",
+      "title": "Il mio rifugio, nel silenzio della neve (v2.2)",
+      "summary": "Nuova estetica editoriale nordica: palette Giorno (Crema #F3EDE2) e Notte (Petrolio #0F1D1F/#17413F), tipografia Newsreader/Figtree con tabular-nums, Home con Hero montagne + foglio crema sovrapposto (anello Oggi, quadrati Notizie e Menu del Giorno, Una pillola, Impegni di oggi) e Hub Bento pulito senza gatto.",
+      "highlights": [
+        {
+          "label": "Focus editoriale",
+          "detail": "Hero Petrolio con montagne a strati, foglio Crema e griglia Nordic Habit.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Hub · I tuoi spazi",
+          "detail": "Ambiente di gestione Bento Grid pulito senza gatto Focus.",
+          "route": "#/hub"
+        }
+      ]
+    },
     {
       "version": "2.1.0-beta.16",
       "channel": "beta",

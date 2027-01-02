@@ -7,13 +7,16 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>AppHub</title>
-  <script src="/platform.js?v=2.1.0-beta.16"></script>
-  <script src="/mascot.js?v=2.1.0-beta.16"></script>
-  <script src="/appearance.js?v=2.1.0-beta.16"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
+  <script src="/platform.js?v=2.2.0-beta.1"></script>
+  <script src="/mascot.js?v=2.2.0-beta.1"></script>
+  <script src="/appearance.js?v=2.2.0-beta.1"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
   <script src="/onboarding.js"></script>
-  <link rel="stylesheet" href="/app.css?v=2.1.0-beta.16">
+  <link rel="stylesheet" href="/app.css?v=2.2.0-beta.1">
 </head>
 <body>
   <div id="toast" class="toast"></div>
@@ -59,32 +62,37 @@
       <span id="activeJobText">⚙ Elaborazione LLM in corso · 0:00</span>
     </div>
     <main id="shellMain">
-      <!-- Vista 0a: HOME compatta (Meteo+Outfit · Griglia 4+4 · Notizie scroll) -->
-      <section id="view-oggi" class="view active">
-        <div id="focusTopSlot" class="focus-wrap" style="margin-bottom:10px;"></div>
-        <div id="focusContainer" class="focus-wrap" style="margin-bottom:10px;"></div>
-        <div id="oggiDateBanner" style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;padding:2px 2px 6px;display:none;"></div>
-
-        <div id="oggiMeteoCard" class="home-meteo-card" title="Apri Meteo & Outfit">
-          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-            <div id="oggiMeteoTempBig" class="home-meteo-temp">—°</div>
-            <div style="min-width:0;">
-              <div id="oggiMeteoLine1" style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Meteo &amp; Outfit</div>
-              <div id="oggiMeteoLine2" class="muted" style="font-size:12px;font-variant-numeric:tabular-nums;">Caricamento…</div>
-              <div id="oggiMeteoOutfitLine" style="font-size:11.5px;color:var(--accent-text);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-            </div>
+      <!-- Vista 0a: FOCUS — Rifugio editoriale (Sonder + Shihab + LumoRead) -->
+      <section id="view-oggi" class="view active rf-home">
+        <div class="rf-hero">
+          <div id="focusTopSlot" class="rf-hero-top"></div>
+          <div id="oggiDateBanner" class="rf-hero-date"></div>
+          <div id="oggiMeteoCard" class="rf-hero-meteo" title="Apri Meteo & Outfit">
+            <span id="oggiMeteoTempBig" class="rf-hero-temp">—°</span>
+            <span class="rf-hero-meteo-meta">
+              <span id="oggiMeteoLine1" class="rf-hero-loc">Meteo &amp; Outfit</span>
+              <span id="oggiMeteoLine2" class="rf-hero-cond">Caricamento…</span>
+              <span id="oggiMeteoOutfitLine" class="rf-hero-outfit"></span>
+            </span>
+            <span id="oggiMeteoIcon" class="hidden" aria-hidden="true"></span>
           </div>
-          <span id="oggiMeteoIcon" style="color:var(--accent-text);flex-shrink:0;display:flex;"></span>
+          <svg class="rf-mountains" viewBox="0 0 390 78" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 54 L62 24 L126 48 L194 14 L268 46 L332 22 L390 50 L390 78 L0 78 Z" fill="rgba(138,150,130,0.22)"/>
+            <path d="M0 62 L78 36 L154 58 L228 28 L302 56 L390 34 L390 78 L0 78 Z" fill="rgba(15,29,31,0.42)"/>
+          </svg>
         </div>
 
-        <div id="focusSecondarySlot" class="focus-wrap"></div>
-
-        <div class="home-news-panel" style="margin-bottom:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--line);">
-            <span class="focus-card-kicker" style="margin:0;">Selezione di ultime notizie</span>
-            <button id="oggiOpenNewsBtn" type="button" class="btn sm ghost" style="padding:4px 10px;font-size:11.5px;">Apri tutte →</button>
+        <div class="rf-sheet">
+          <div id="rifugioHomeMount" class="rf-home-mount"></div>
+          <div id="focusContainer" class="focus-wrap" style="display:none;"></div>
+          <div id="focusSecondarySlot" class="focus-wrap" style="display:none;"></div>
+          <div class="home-news-panel hidden" aria-hidden="true">
+            <button id="oggiOpenNewsBtn" type="button">Apri tutte →</button>
+            <div id="homeNewsScroll"></div>
           </div>
-          <div id="homeNewsScroll" class="home-news-scroll muted">Caricamento…</div>
+          <svg class="rf-mountains-foot" viewBox="0 0 390 48" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 32 L80 12 L162 30 L248 8 L330 28 L390 16 L390 48 L0 48 Z" fill="rgba(138,150,130,0.16)"/>
+          </svg>
         </div>
 
         <button id="floatingBucketBtn" type="button" class="home-fab-bucket" title="Apri Secchio">+ Secchio</button>
@@ -196,19 +204,22 @@
         </div>
       </section>
 
-      <!-- Vista 3b: HUB (solo griglia app attive + Gestisci moduli) -->
+      <!-- Vista 3b: HUB — I tuoi spazi (Bento Grid senza gatto Focus) -->
       <section id="view-hub" class="view">
-        <div class="focus-card mascot-card-wrap hub-head-card" style="margin-bottom:10px;">
-          <h3 style="margin:0;">Hub</h3>
-          <div class="muted" style="font-size:12px;margin-top:2px;">Tieni premuto Focus per funzioni e moduli</div>
-          <span id="hubMascotSlot" class="mascot-perched-abs" data-mascot-size="112" title="Tieni premuto per azioni rapide Hub"></span>
+        <div class="rf-page-head">
+          <div>
+            <h1 class="rf-serif-title">Hub · I tuoi spazi</h1>
+            <div class="muted" style="font-size:12.5px;margin-top:2px;">Ambienti, raccolte e strumenti personali</div>
+          </div>
+          <button id="rfHubExploreBtn" type="button" class="btn sm ghost" onclick="location.hash='#/funzioni'">Esplora funzioni</button>
         </div>
         <div class="hidden" aria-hidden="true">
+          <span id="hubMascotSlot"></span>
           <button id="openFeaturesBtn" type="button">Esplora funzioni</button>
           <button id="openPanoramicaBtn" type="button">◫ Panoramica 90gg</button>
           <button id="managePluginsBtn" type="button">⚙ Gestisci moduli</button>
         </div>
-        <div id="hubGrid" class="hub-bento-wrap"></div>
+        <div id="hubGrid" class="rf-bento-grid"></div>
       </section>
 
       <!-- Vista 3c: IMPOSTAZIONI (tab principale con bottom-nav sempre visibile) -->
@@ -479,7 +490,7 @@
   <script src="/offline.js"></script>
   <script src="/phone4b.js"></script>
   <script src="/vision_client.js"></script>
-  <script src="/app.js?v=2.1.0-beta.16"></script>
+  <script src="/app.js?v=2.2.0-beta.1"></script>
   <script src="/voice_input.js" defer></script>
 </body>
 </html>

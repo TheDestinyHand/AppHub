@@ -994,7 +994,86 @@
       }
     }
 
-    // 3. Ultime notizie a scorrimento nella metà inferiore
+    // 3. Home editoriale Rifugio (Nordic Habit + Una pillola + Impegni di oggi)
+    const rfMount = $("rifugioHomeMount");
+    if (rfMount) {
+      let unreadCount = 0;
+      try {
+        const nr = await api("/api/v1/news?filter=unread&limit=40");
+        unreadCount = (nr.items || []).length;
+      } catch (_) {}
+      const energyNow = state.selectedEnergy || localStorage.getItem("mai_energy") || "normale";
+      const energyLbl = energyNow === "scarico" ? "Scarico" : (energyNow === "carico" ? "Carico" : "Normale");
+      const energyPct = energyNow === "scarico" ? 38 : (energyNow === "carico" ? 92 : 66);
+      const pillDone = localStorage.getItem("rf_pillola_done") === "1";
+      const menuDone = 2;
+      const menuTot = 4;
+      const ringCirc = 2 * Math.PI * 31;
+      const ringOff = ringCirc * (1 - (menuDone / menuTot));
+      rfMount.innerHTML = `
+        <div class="rf-nordic-grid">
+          <button type="button" class="rf-card-tall" id="rfOggiRingCard">
+            <div>
+              <div class="rf-kicker">Oggi</div>
+              <div class="rf-ring-wrap">
+                <svg viewBox="0 0 78 78" width="78" height="78" aria-hidden="true">
+                  <circle cx="39" cy="39" r="31" fill="none" stroke="var(--line)" stroke-width="6"/>
+                  <circle cx="39" cy="39" r="31" fill="none" stroke="var(--salvia)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOff.toFixed(1)}" transform="rotate(-90 39 39)"/>
+                </svg>
+                <span class="rf-ring-num">${menuDone}/${menuTot}</span>
+              </div>
+            </div>
+            <div class="rf-mini-steps">
+              <span>✓ Momento quiete</span>
+              <span>○ Lettura &amp; tè caldo</span>
+            </div>
+          </button>
+          <div class="rf-right-stack">
+            <button type="button" class="rf-card-sq" id="rfNewsSquare">
+              <div class="rf-kicker">Notizie</div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                <span class="rf-giant-badge">${unreadCount}</span>
+                <span class="muted" style="font-size:11px;">non lette</span>
+              </div>
+            </button>
+            <button type="button" class="rf-card-sq" id="rfMenuSquare">
+              <div class="rf-kicker">Menu del Giorno</div>
+              <div>
+                <div style="font-family:var(--font-serif);font-size:16px;">${esc(energyLbl)}</div>
+                <div class="rf-mini-bar"><span style="width:${energyPct}%;"></span></div>
+              </div>
+            </button>
+          </div>
+        </div>
+        <div class="rf-pillola ${pillDone ? "is-done" : ""}" id="rfPillolaCard" role="checkbox" aria-checked="${pillDone ? "true" : "false"}">
+          <span class="rf-pillola-chk">${pillDone ? "✓" : ""}</span>
+          <div style="min-width:0;flex:1;">
+            <div class="rf-kicker" style="margin-bottom:2px;">Una pillola · La Miccia</div>
+            <div class="rf-pillola-title">Sistemare l'angolo lettura</div>
+          </div>
+          <span class="muted" style="font-size:11.5px;font-variant-numeric:tabular-nums;">5 min</span>
+        </div>
+        <div class="rf-agenda">
+          <div class="rf-kicker" style="margin-bottom:6px;">Impegni di oggi</div>
+          <div class="rf-agenda-row"><span class="rf-agenda-time">09:30</span><span>Momento quiete</span></div>
+          <div class="rf-agenda-row"><span class="rf-agenda-time">14:00</span><span>Camminata nella neve</span></div>
+          <div class="rf-agenda-row"><span class="rf-agenda-time">18:00</span><span>Lettura &amp; Tè caldo</span></div>
+        </div>`;
+      const rc = $("rfOggiRingCard"); if (rc) rc.onclick = () => { location.hash = "#/menu"; };
+      const ns = $("rfNewsSquare"); if (ns) ns.onclick = () => { location.hash = "#/notizie"; };
+      const ms = $("rfMenuSquare"); if (ms) ms.onclick = () => { location.hash = "#/menu"; };
+      const pc = $("rfPillolaCard");
+      if (pc) pc.onclick = () => {
+        const next = localStorage.getItem("rf_pillola_done") === "1" ? "0" : "1";
+        localStorage.setItem("rf_pillola_done", next);
+        pc.classList.toggle("is-done", next === "1");
+        pc.setAttribute("aria-checked", next === "1" ? "true" : "false");
+        const ck = pc.querySelector(".rf-pillola-chk");
+        if (ck) ck.textContent = next === "1" ? "✓" : "";
+      };
+    }
+
+    // 4. Cache notizie legacy
     const newsBox = $("homeNewsScroll");
     if (newsBox) {
       try {
@@ -3838,7 +3917,9 @@
   }
 
   async function loadHub() {
-    _mountHubMascot();
+    // Hub · I tuoi spazi: ambiente di gestione pulito senza gatto Focus
+    const hubSlot = $("hubMascotSlot");
+    if (hubSlot) hubSlot.innerHTML = "";
     const grid = $("hubGrid");
     if (!grid) return;
 

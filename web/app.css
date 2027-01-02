@@ -2543,3 +2543,267 @@ input[type="checkbox"] {
   border-color: rgba(24, 26, 34, 0.08) !important;
 }
 
+
+
+/* =========================================================================
+   RIFUGIO EDITORIALE — "Il mio rifugio, nel silenzio della neve" (v2.2.0)
+   ========================================================================= */
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+}
+.rf-serif-title,
+.focus-title,
+#view-news h2,
+#view-menu h2,
+#view-impostazioni h2 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.rf-serif-title { font-size: 26px; line-height: 1.15; }
+.rf-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 6px 2px 12px;
+}
+
+/* Home Hero Petrolio + montagne + gatto Focus disteso */
+.rf-home { padding: 0 !important; }
+.rf-hero {
+  position: relative;
+  background: linear-gradient(175deg, #17413F 0%, #0F1D1F 100%);
+  color: #F3EDE2;
+  padding: 14px 18px 46px;
+  overflow: visible;
+}
+.rf-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-height: 44px;
+}
+.rf-hero-date {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: #F3EDE2;
+  margin-top: 2px;
+}
+.rf-hero-meteo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 6px;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+.rf-hero-temp {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  color: #E9B48F;
+}
+.rf-hero-meteo-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12.5px;
+  color: rgba(243, 237, 226, 0.86);
+}
+.rf-hero-loc { font-weight: 600; color: #F3EDE2; }
+.rf-hero-cond { font-size: 11.5px; color: rgba(243, 237, 226, 0.72); }
+.rf-hero-outfit { font-size: 11.5px; color: #E9B48F; margin-top: 1px; }
+.rf-mountains {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 76px;
+  pointer-events: none;
+  z-index: 1;
+}
+.rf-mountains-foot {
+  width: 100%;
+  height: 44px;
+  display: block;
+  margin-top: 14px;
+  pointer-events: none;
+}
+
+/* Grande foglio Crema sovrapposto */
+.rf-sheet {
+  position: relative;
+  z-index: 3;
+  margin-top: -26px;
+  background: var(--bg);
+  border-radius: 28px 28px 0 0;
+  padding: 20px 16px calc(98px + env(safe-area-inset-bottom, 0px));
+  min-height: 60vh;
+}
+.rf-home-mount { display: grid; gap: 16px; }
+
+/* Griglia asimmetrica 2 colonne (stile Nordic Habit) */
+.rf-nordic-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 12px;
+}
+.rf-card-tall,
+.rf-card-sq {
+  background: var(--surface);
+  border: 0;
+  border-radius: 24px;
+  padding: 16px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rf-card-tall:active,
+.rf-card-sq:active { transform: scale(0.97); }
+.rf-card-tall {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 196px;
+}
+.rf-right-stack {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+}
+.rf-card-sq {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+}
+.rf-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.rf-ring-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  margin: 6px 0;
+}
+.rf-ring-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.rf-giant-badge {
+  font-family: var(--font-serif);
+  font-size: 38px;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.rf-mini-steps { display: grid; gap: 4px; font-size: 11.5px; color: var(--text-muted); }
+.rf-mini-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.rf-mini-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--salvia); }
+
+/* Card "Una pillola" (La Miccia) */
+.rf-pillola {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+.rf-pillola-chk {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid var(--ocra);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+}
+.rf-pillola.is-done .rf-pillola-chk {
+  background: var(--salvia);
+  border-color: var(--salvia);
+}
+.rf-pillola.is-done .rf-pillola-title {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+.rf-pillola-title { font-family: var(--font-serif); font-size: 16px; color: var(--text); }
+
+/* Sezione "Impegni di oggi" (stile Shihab, solo hairline 1px) */
+.rf-agenda { padding: 4px 2px; }
+.rf-agenda-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.rf-agenda-row:last-child { border-bottom: none; }
+.rf-agenda-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--ocra);
+  min-width: 44px;
+}
+
+/* Hub Bento Grid asimmetrica (zero gatto Focus) */
+.rf-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.rf-bento-grid .hub-card-hero {
+  grid-column: span 2;
+  padding: 18px !important;
+  border-radius: 24px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left !important;
+}
+.rf-bento-grid .hub-card,
+.rf-bento-grid .hub-bento-card {
+  border-radius: 22px !important;
+  border: 0 !important;
+  background: var(--surface) !important;
+}
+.rf-studio-pill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(192, 149, 90, 0.22);
+  color: var(--ocra);
+}

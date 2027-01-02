@@ -1089,3 +1089,68 @@ body.ui-basic #debugWrenchBtn {
 
 /* Differenza visibile Basica vs Esperto */
 body.ui-basic .expert-only { display: none !important; }
+
+/* =========================================================================
+   RIFUGIO EDITORIALE — "Il mio rifugio, nel silenzio della neve" (v2.2.0)
+   Giorno (Crema) & Notte (Petrolio) + Newsreader / Figtree
+   ========================================================================= */
+:root {
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Figtree", "Inter", system-ui, -apple-system, sans-serif;
+  --salvia: #8A9682;
+  --ocra: #C0955A;
+  --alba: #E9B48F;
+  --petrolio-deep: #0F1D1F;
+  --petrolio: #17413F;
+  --crema: #F3EDE2;
+  --crema-surf: #E8E0D2;
+}
+
+:root[data-theme="dark"],
+:root:not([data-theme="light"]) {
+  --bg: #0F1D1F;
+  --bg-elevated: #17413F;
+  --surface-lowest: #0B1517;
+  --surface-low: #132A2B;
+  --surface: #17413F;
+  --surface-high: #1E4F4D;
+  --surface-highest: #255E5B;
+  --line: rgba(243, 237, 226, 0.12);
+  --line-strong: rgba(243, 237, 226, 0.24);
+  --text: #F3EDE2;
+  --text-muted: #B6C6C1;
+  --muted: #B6C6C1;
+  --accent: #D52B1E;
+  --accent-hover: #B82419;
+  --accent-text: #F08A80;
+  --accent-soft: rgba(213, 43, 30, 0.18);
+  --on-accent: #FFFFFF;
+  --mascot-body: #0F1718;
+  --mascot-rim: rgba(233, 180, 143, 0.34);
+  --mascot-accent: #C0955A;
+  --mascot-eye: #E9B48F;
+}
+
+:root[data-theme="light"] {
+  --bg: #F3EDE2 !important;
+  --bg-elevated: #E8E0D2 !important;
+  --surface-lowest: #FAF6EE !important;
+  --surface-low: #ECE4D6 !important;
+  --surface: #E8E0D2 !important;
+  --surface-high: #DFD5C4 !important;
+  --surface-highest: #D4C8B3 !important;
+  --line: rgba(23, 65, 63, 0.12) !important;
+  --line-strong: rgba(23, 65, 63, 0.26) !important;
+  --text: #17413F !important;
+  --text-muted: #4C6B67 !important;
+  --muted: #4C6B67 !important;
+  --accent: #D52B1E !important;
+  --accent-hover: #B82419 !important;
+  --accent-text: #A82016 !important;
+  --accent-soft: rgba(213, 43, 30, 0.11) !important;
+  --on-accent: #FFFFFF !important;
+  --mascot-body: #172726 !important;
+  --mascot-rim: rgba(23, 65, 63, 0.26) !important;
+  --mascot-accent: #C0955A !important;
+  --mascot-eye: #C0955A !important;
+}

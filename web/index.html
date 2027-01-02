@@ -10,13 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
-  <script src="/platform.js?v=2.2.0-beta.8"></script>
-  <script src="/mascot.js?v=2.2.0-beta.8"></script>
-  <script src="/appearance.js?v=2.2.0-beta.8"></script>
+  <script src="/platform.js?v=2.2.0-beta.9"></script>
+  <script src="/mascot.js?v=2.2.0-beta.9"></script>
+  <script src="/appearance.js?v=2.2.0-beta.9"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
   <script src="/onboarding.js"></script>
-  <link rel="stylesheet" href="/app.css?v=2.2.0-beta.8">
+  <link rel="stylesheet" href="/app.css?v=2.2.0-beta.9">
 </head>
 <body>
   <div id="toast" class="toast"></div>
@@ -122,45 +122,61 @@
         </div>
       </section>
 
-      <!-- Vista 0: Notizie (pool settimanale 30-40) -->
-      <section id="view-news" class="view">
-        <div class="panel news-ctrl-panel mascot-card-wrap">
-          <span id="newsMascotSlot" class="mascot-perched-abs" data-mascot-size="112" title="Tieni premuto per azioni rapide Notizie"></span>
-          <div class="news-ctrl-row1">
-            <div class="chip-tabs" id="newsTabs" style="margin:0;padding:0;">
-              <button class="chip-tab active" data-news-filter="unread">Non lette</button>
-              <button class="chip-tab" data-news-filter="all">Tutte</button>
-              <button class="chip-tab" data-news-filter="today">★ Per oggi</button>
-            </div>
-            <span id="newsCounter" class="muted news-counter-pill"></span>
+      <!-- Vista 0: Notizie (FeedFlow + Design System Focus) -->
+      <section id="view-news" class="view nf-view">
+        <header class="nf-header">
+          <div class="nf-header-left">
+            <button id="newsBackBtn" type="button" class="nf-icon-btn" aria-label="Torna a Focus" title="Torna a Focus">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <h2 class="nf-title">Notizie</h2>
+            <span id="newsCounter" class="nf-unread-pill" aria-live="polite"></span>
           </div>
-          <div class="news-ctrl-row2">
-            <button id="newsViewModeToggle" type="button" class="btn sm ghost hidden" title="Alterna vista Algoritmo / LLM">LLM</button>
-            <button id="newsFetchAlgoBtn" type="button" class="btn sm primary" title="Scarica e analizza feed">↓ Scarica</button>
-            <button id="newsUpgradeAlgoBtn" type="button" class="btn sm" title="Converti le bozze algoritmo in sintesi LLM">Sintetizza</button>
-            <span id="newsLlmTargetWrap" class="hidden" aria-hidden="true">
-              <select id="newsLlmTarget" class="hidden">
-                <option value="auto">Auto</option>
-                <option value="pc_local">PC Locale</option>
-                <option value="android_phone">Telefono (Termux)</option>
-              </select>
-            </span>
-            <span id="newsLlmStaticBadge" class="badge hidden" style="font-size:11px;"></span>
-            <button id="newsMoreMenuBtn" type="button" class="btn sm ghost icon-round-btn" title="Altre opzioni notizie" aria-label="Altre opzioni notizie" style="margin-left:auto;font-weight:700;">⋮</button>
-            <button id="newsForceBatchBtn" type="button" class="btn sm ghost hidden" title="Forza raccolta e sintesi notizie">↻ Forza notizie</button>
-            <button id="newsClearMenuBtn" type="button" class="btn sm ghost hidden" title="Elimina notizie per prove pulite">Pulisci</button>
-            <button id="newsSourcesBtn" type="button" class="btn sm primary hidden">+ Aggiungi fonti</button>
-            <button id="newsCircleBtn" type="button" class="btn sm ghost hidden">Cerchia</button>
+          <div class="nf-header-right">
+            <button id="newsMoreMenuBtn" type="button" class="nf-icon-btn" title="Azioni Notizie" aria-label="Azioni Notizie">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+            </button>
           </div>
-          <div id="newsSyncStatus" class="muted" style="font-size:11px;margin-top:6px;"></div>
-          <div id="newsAlgoBanner" class="hidden" style="margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--surface-high);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;"></div>
-          <div id="newsUpgradeBanner" class="hidden" style="margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--surface-high);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;"></div>
-          <div id="newsPendingBar" class="row hidden" style="margin-top:8px;">
-            <button id="summarizePendingBtn" class="btn sm primary">Sintetizza in coda</button>
+        </header>
+
+        <!-- Hook pulsanti nascosti per compatibilità listener esistenti -->
+        <div class="hidden" aria-hidden="true">
+          <span id="newsMascotSlot"></span>
+          <button id="newsViewModeToggle" type="button">LLM</button>
+          <button id="newsFetchAlgoBtn" type="button">↓ Scarica</button>
+          <button id="newsUpgradeAlgoBtn" type="button">Sintetizza</button>
+          <span id="newsLlmTargetWrap"><select id="newsLlmTarget"><option value="auto">Auto</option><option value="pc_local">PC Locale</option><option value="android_phone">Telefono (Termux)</option></select></span>
+          <span id="newsLlmStaticBadge"></span>
+          <button id="newsForceBatchBtn" type="button">↻ Forza notizie</button>
+          <button id="newsClearMenuBtn" type="button">Pulisci</button>
+          <button id="newsSourcesBtn" type="button">+ Aggiungi fonti</button>
+          <button id="newsCircleBtn" type="button">Cerchia</button>
+          <div id="newsSyncStatus"></div>
+        </div>
+
+        <!-- Striscia filtri orizzontale a pillole -->
+        <div class="nf-chips-wrap">
+          <div class="nf-chips-scroll" id="newsTabs">
+            <button type="button" class="nf-chip active" data-news-filter="unread">Non lette</button>
+            <button type="button" class="nf-chip" data-news-filter="today">★ Per oggi</button>
+            <button type="button" class="nf-chip" data-news-filter="all">Tutte</button>
+            <span id="newsDynChips" class="nf-dyn-chips"></span>
+          </div>
+          <div class="nf-chips-fade" aria-hidden="true"></div>
+        </div>
+
+        <!-- Barre di avanzamento live in stile Focus -->
+        <div class="nf-banners-wrap">
+          <div id="newsAlgoBanner" class="nf-progress-card hidden"></div>
+          <div id="newsUpgradeBanner" class="nf-progress-card hidden"></div>
+          <div id="newsPendingBar" class="nf-pending-bar hidden">
+            <button id="summarizePendingBtn" type="button" class="btn sm primary">Sintetizza in coda</button>
           </div>
         </div>
-        <div class="panel">
-          <div id="newsList" class="muted">Caricamento…</div>
+
+        <!-- Lista flat ergonomica con gesture a tenda -->
+        <div class="nf-list-wrap">
+          <div id="newsList" class="nf-list">Caricamento…</div>
         </div>
       </section>
 
@@ -506,7 +522,7 @@
   <script src="/offline.js"></script>
   <script src="/phone4b.js"></script>
   <script src="/vision_client.js"></script>
-  <script src="/app.js?v=2.2.0-beta.8"></script>
+  <script src="/app.js?v=2.2.0-beta.9"></script>
   <script src="/voice_input.js" defer></script>
 </body>
 </html>

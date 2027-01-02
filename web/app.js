@@ -930,7 +930,7 @@
     else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
     else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
     else img = "/assets/bg_night.jpg";
-    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.8")`;
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.9")`;
   }
 
   function _openHomeCatQuickSheet() {
@@ -5853,44 +5853,345 @@
   const NEWS_PAGE_SIZE = 30;
   let _newsLoadedItems = [];
   let _newsOffset = 0;
+  let _newsSubFilter = "";
+  let _newsUndoTimer = null;
+
+  function _plainNewsPreview(raw) {
+    return String(raw || "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/[`*_>#~]+/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function _fmtNewsShortTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) {
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function _showNewsUndoToast(id, title) {
+    const prev = document.getElementById("nfUndoToast");
+    if (prev) prev.remove();
+    if (_newsUndoTimer) { clearTimeout(_newsUndoTimer); _newsUndoTimer = null; }
+    const el = document.createElement("div");
+    el.id = "nfUndoToast";
+    el.className = "nf-undo-toast";
+    el.innerHTML = `<span>Scartata</span><button type="button" class="nf-undo-btn" id="nfUndoBtn">Annulla</button>`;
+    document.body.appendChild(el);
+    const btn = el.querySelector("#nfUndoBtn");
+    if (btn) {
+      btn.addEventListener("click", async () => {
+        if (_newsUndoTimer) { clearTimeout(_newsUndoTimer); _newsUndoTimer = null; }
+        el.remove();
+        try {
+          await api(`/api/v1/news/${encodeURIComponent(id)}/action`, {
+            method: "POST",
+            body: JSON.stringify({ status: "unread" }),
+          });
+          toast("Ripristinata");
+          loadNews(state.newsFilter, false, false);
+        } catch (err) {
+          toast(`Errore ripristino: ${err.message || err}`);
+        }
+      });
+    }
+    _newsUndoTimer = setTimeout(() => {
+      el.remove();
+      _newsUndoTimer = null;
+    }, 3200);
+  }
+
+  function _openNewsQuickSheet(n) {
+    if (!n || !window.AppHubSheet) return;
+    window.AppHubSheet.open({
+      title: stripHtml(n.title || "Notizia"),
+      subtitle: `${n.source || ""}${_fmtNewsShortTime(n.created_at) ? ` · ${_fmtNewsShortTime(n.created_at)}` : ""}`,
+      contentHtml: `
+        <div style="display:grid;gap:8px;">
+          <button type="button" class="btn sm primary block" id="nqUsePiatto">★ Usa per oggi → Piatto</button>
+          <button type="button" class="btn sm block" id="nqUseContorno">★ Usa per oggi → Contorno</button>
+          <button type="button" class="btn sm block" id="nqAnalyzeLlm">Analizza con LLM</button>
+          <button type="button" class="btn sm block" id="nqArchiveLib">Archivia in Libreria</button>
+          <button type="button" class="btn sm ghost block" id="nqMarkRead">Segna come letta</button>
+        </div>`,
+      onMount: () => {
+        const up = $("nqUsePiatto");
+        if (up) up.onclick = async () => {
+          window.AppHubSheet.close();
+          await api(`/api/v1/news/${encodeURIComponent(n.id)}/action`, { method: "POST", body: JSON.stringify({ today_slot: "piatto" }) });
+          toast("Impostata come Piatto principale");
+          loadNews(state.newsFilter, false, false);
+        };
+        const uc = $("nqUseContorno");
+        if (uc) uc.onclick = async () => {
+          window.AppHubSheet.close();
+          await api(`/api/v1/news/${encodeURIComponent(n.id)}/action`, { method: "POST", body: JSON.stringify({ today_slot: "contorno" }) });
+          toast("Impostata come Contorno");
+          loadNews(state.newsFilter, false, false);
+        };
+        const al = $("nqAnalyzeLlm");
+        if (al) al.onclick = async () => {
+          window.AppHubSheet.close();
+          openNewsDetail(n.id);
+        };
+        const ar = $("nqArchiveLib");
+        if (ar) ar.onclick = async () => {
+          window.AppHubSheet.close();
+          try {
+            const res = await api(`/api/v1/news/${encodeURIComponent(n.id)}/action`, {
+              method: "POST",
+              body: JSON.stringify({ status: "saved" }),
+            });
+            if (res && res.ok) {
+              toast("Salvata in MorningAI → Libreria");
+              loadNews(state.newsFilter, false, false);
+            } else {
+              toast(`Errore salvataggio: ${(res && res.error) || "risposta non valida"}`);
+            }
+          } catch (err) {
+            toast(`Errore archiviazione: ${err.message || err}`);
+          }
+        };
+        const mr = $("nqMarkRead");
+        if (mr) mr.onclick = async () => {
+          window.AppHubSheet.close();
+          try {
+            await api(`/api/v1/news/${encodeURIComponent(n.id)}/action`, {
+              method: "POST",
+              body: JSON.stringify({ status: "read" }),
+            });
+            toast("Segnata come letta");
+            loadNews(state.newsFilter, false, false);
+          } catch (err) {
+            toast(`Errore: ${err.message || err}`);
+          }
+        };
+      },
+    });
+  }
 
   function _renderNewsCardHtml(n) {
     const useAlgo = _newsViewMode === "algo" && Boolean(n.summary_algo);
     const dispSum = useAlgo ? n.summary_algo : (n.summary_it || n.summary_algo || "");
-    const dispPro = useAlgo ? (n.pro_algo || "") : (n.summary_pro || "");
-    const dispCon = useAlgo ? (n.contro_algo || "") : (n.summary_con || "");
-    const dispFeas = useAlgo ? (n.feasible_algo || n.feasibility_label || "") : (n.feasibility_label || n.feasible_algo || "");
-    const modeLabel = (useAlgo || n.summary_mode === "algo" || n.summary_mode === "extractive") ? "Algoritmo" : "LLM";
+    const cleanPrev = _plainNewsPreview(dispSum);
+    const modeLabel = (useAlgo || n.summary_mode === "algo" || n.summary_mode === "extractive") ? "Algo" : "LLM";
+    const tLabel = _fmtNewsShortTime(n.created_at);
+    const slotTxt = n.today_slot === "piatto" ? "★ Piatto" : (n.today_slot === "contorno" ? "★ Contorno" : "");
+    const imgUrl = String(n.image_url || n.thumbnail || "").trim();
+    const validThumb = imgUrl && /^https?:\/\//i.test(imgUrl) || imgUrl.startsWith("/");
     return `
-          <div class="list-item">
-            <div class="card-badges" style="margin-bottom:4px;">
-              <span class="badge">${esc(n.source)}</span>
-              <span class="badge utile">${esc(n.group_tag)}</span>
-              <span class="badge" style="opacity:.85;">${modeLabel}</span>
-              ${n.today_slot && n.today_slot !== "none" ? `<span class="badge ok">Per oggi: ${esc(n.today_slot)}</span>` : ""}
+      <div class="nf-item-wrap" data-nf-id="${esc(n.id)}">
+        <div class="nf-curtain-bg is-archive">Archivia</div>
+        <div class="nf-curtain-bg is-discard">Scarta</div>
+        <div class="nf-row" data-open-news="${esc(n.id)}" role="button" tabindex="0">
+          <div class="nf-row-body">
+            <div class="nf-row-meta">
+              <span class="nf-row-src">${esc(n.source || "Feed")}</span>
+              ${tLabel ? `<span>· ${esc(tLabel)}</span>` : ""}
+              <span class="nf-row-badge">${modeLabel}</span>
+              ${slotTxt ? `<span class="nf-row-badge is-today">${slotTxt}</span>` : ""}
+              <button type="button" class="nf-row-more-btn" data-nf-more="${esc(n.id)}" aria-label="Azioni rapide">⋯</button>
             </div>
-            <strong><a class="card-link" href="#/notizia/${esc(n.id)}" data-open-news="${esc(n.id)}">${esc(stripHtml(n.title))}</a></strong>
-            <div style="margin:6px 0;font-size:13px;line-height:1.45;color:var(--text);">${renderSafeMd(dispSum)}</div>
-            ${n.summary_tier === "brief"
-              ? (dispFeas ? `<div class="muted" style="font-size:12px;margin-bottom:6px;"><span class="badge ${dispFeas === "Sì" ? "ok" : (dispFeas === "No" ? "danger" : "warn")}">Posso farlo? ${esc(dispFeas)}</span>${(!useAlgo && n.feasibility_note) ? ` ${esc(n.feasibility_note)}` : ""}</div>` : "")
-              : renderProConFeas(dispPro, dispCon, dispFeas, useAlgo ? "" : n.feasibility_note)}
-            <div class="row">
-              <button class="btn sm danger" data-n-act="discarded" data-n-id="${esc(n.id)}">Scarta</button>
-              <button class="btn sm ok" data-n-act="saved" data-n-id="${esc(n.id)}">Archivio</button>
-              <button class="btn sm primary" data-n-today="${esc(n.id)}">Usa per oggi</button>
-            </div>
-            <div class="news-fb-row" data-fb-wrap="${esc(n.id)}" data-fb-eng="${esc((useAlgo || n.summary_mode === "algo" || n.summary_mode === "extractive") ? "algo" : (state.health && state.health.preferred_llm_target === "android_phone" ? "android_phone" : "pc_local"))}" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;">
-              <button type="button" class="btn sm ghost" style="padding:2px 6px;font-size:11px;" data-fb-up="${esc(n.id)}">👍 Utile</button>
-              <button type="button" class="btn sm ghost" style="padding:2px 6px;font-size:11px;" data-fb-down="${esc(n.id)}">👎 Migliorabile</button>
-              <span class="news-fb-msg muted"></span>
-            </div>
-          </div>`;
+            <h3 class="nf-row-title">${esc(stripHtml(n.title || ""))}</h3>
+            ${cleanPrev ? `<p class="nf-row-preview">${esc(cleanPrev)}</p>` : ""}
+          </div>
+          ${validThumb ? `<img class="nf-row-thumb" src="${esc(imgUrl)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        </div>
+      </div>`;
+  }
+
+  function _bindNewsRowGestures(listEl, itemsById) {
+    listEl.querySelectorAll(".nf-item-wrap").forEach((wrap) => {
+      const id = wrap.dataset.nfId;
+      const item = itemsById.get(id);
+      const row = wrap.querySelector(".nf-row");
+      const arcBg = wrap.querySelector(".nf-curtain-bg.is-archive");
+      const disBg = wrap.querySelector(".nf-curtain-bg.is-discard");
+      if (!row || !item) return;
+
+      let startX = 0, startY = 0, dx = 0, dragging = false, decided = false, moved = false;
+      let pressTimer = null, longPressed = false;
+      const clearPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+
+      const commitSwipe = async (dir) => {
+        wrap.style.maxHeight = `${wrap.offsetHeight}px`;
+        row.style.transform = `translateX(${dir === "right" ? "110%" : "-110%"})`;
+        wrap.classList.add("is-removing");
+        try {
+          if (dir === "left") {
+            const res = await api(`/api/v1/news/${encodeURIComponent(id)}/action`, {
+              method: "POST",
+              body: JSON.stringify({ status: "discarded" }),
+            });
+            if (!res || !res.ok) throw new Error((res && res.error) || "Errore scarto");
+            _showNewsUndoToast(id, item.title);
+          } else {
+            const res = await api(`/api/v1/news/${encodeURIComponent(id)}/action`, {
+              method: "POST",
+              body: JSON.stringify({ status: "saved" }),
+            });
+            if (!res || !res.ok) throw new Error((res && res.error) || "Errore archiviazione");
+            toast("Salvata in MorningAI → Libreria");
+          }
+          setTimeout(() => { wrap.remove(); }, 250);
+        } catch (err) {
+          wrap.classList.remove("is-removing");
+          row.style.transform = "";
+          if (arcBg) arcBg.style.opacity = "0";
+          if (disBg) disBg.style.opacity = "0";
+          toast(`Errore: ${err.message || err}`);
+        }
+      };
+
+      row.addEventListener("touchstart", (e) => {
+        if (e.target.closest("[data-nf-more]")) return;
+        const t = e.touches && e.touches[0];
+        if (!t) return;
+        startX = t.clientX;
+        startY = t.clientY;
+        dx = 0;
+        dragging = true;
+        decided = false;
+        moved = false;
+        longPressed = false;
+        row.classList.add("is-dragging");
+        pressTimer = setTimeout(() => {
+          if (!moved) {
+            longPressed = true;
+            dragging = false;
+            row.classList.remove("is-dragging");
+            _openNewsQuickSheet(item);
+          }
+        }, 500);
+      }, { passive: true });
+
+      row.addEventListener("touchmove", (e) => {
+        if (!dragging) return;
+        const t = e.touches && e.touches[0];
+        if (!t) return;
+        const cx = t.clientX - startX;
+        const cy = t.clientY - startY;
+        if (!decided) {
+          if (Math.abs(cx) > 10 || Math.abs(cy) > 10) {
+            moved = true;
+            clearPress();
+            if (Math.abs(cy) > Math.abs(cx)) {
+              dragging = false;
+              row.classList.remove("is-dragging");
+              return;
+            }
+            decided = true;
+          } else {
+            return;
+          }
+        }
+        dx = cx;
+        row.style.transform = `translateX(${dx}px)`;
+        const ratio = Math.min(1, Math.abs(dx) / 84);
+        if (dx > 0) {
+          if (arcBg) arcBg.style.opacity = String(ratio);
+          if (disBg) disBg.style.opacity = "0";
+        } else {
+          if (disBg) disBg.style.opacity = String(ratio);
+          if (arcBg) arcBg.style.opacity = "0";
+        }
+      }, { passive: true });
+
+      const endTouch = () => {
+        clearPress();
+        if (!dragging) return;
+        dragging = false;
+        row.classList.remove("is-dragging");
+        if (Math.abs(dx) > 84) {
+          commitSwipe(dx > 0 ? "right" : "left");
+        } else {
+          row.style.transform = "";
+          if (arcBg) arcBg.style.opacity = "0";
+          if (disBg) disBg.style.opacity = "0";
+        }
+      };
+      row.addEventListener("touchend", endTouch, { passive: true });
+      row.addEventListener("touchcancel", endTouch, { passive: true });
+
+      row.addEventListener("click", (e) => {
+        if (e.target.closest("[data-nf-more]")) return;
+        if (longPressed || Math.abs(dx) > 12) return;
+        openNewsDetail(id);
+      });
+
+      const moreBtn = row.querySelector("[data-nf-more]");
+      if (moreBtn) {
+        moreBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          _openNewsQuickSheet(item);
+        });
+      }
+    });
+  }
+
+  function _renderNewsListItems(res, remaining) {
+    const listEl = $("newsList");
+    if (!listEl) return;
+    const dynWrap = $("newsDynChips");
+    if (dynWrap) {
+      const counts = new Map();
+      _newsLoadedItems.forEach((n) => {
+        const src = String(n.source || "").trim();
+        if (src) counts.set(`src:${src}`, { key: `src:${src}`, label: src });
+        const tg = String(n.group_tag || "").trim();
+        if (tg && tg.toLowerCase() === "paper") counts.set("tag:paper", { key: "tag:paper", label: "Paper" });
+      });
+      dynWrap.innerHTML = [...counts.values()].slice(0, 12).map((c) =>
+        `<button type="button" class="nf-chip ${_newsSubFilter === c.key ? "active" : ""}" data-nf-sub="${esc(c.key)}">${esc(c.label)}</button>`
+      ).join("");
+      dynWrap.querySelectorAll("[data-nf-sub]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const k = b.dataset.nfSub;
+          _newsSubFilter = (_newsSubFilter === k) ? "" : k;
+          _renderNewsListItems(res, remaining);
+        });
+      });
+    }
+    const visible = _newsSubFilter
+      ? _newsLoadedItems.filter((n) => {
+          if (_newsSubFilter.startsWith("src:")) return String(n.source || "").trim() === _newsSubFilter.slice(4);
+          if (_newsSubFilter === "tag:paper") return String(n.group_tag || "").trim().toLowerCase() === "paper";
+          return true;
+        })
+      : _newsLoadedItems;
+    const moreBtnHtml = (res && res.has_more && remaining > 0 && !_newsSubFilter)
+      ? `<div style="padding:14px 16px;"><button id="newsLoadMoreBtn" type="button" class="btn block">Carica altre (${remaining})</button></div>`
+      : "";
+    listEl.innerHTML = visible.length
+      ? visible.map(_renderNewsCardHtml).join("") + moreBtnHtml
+      : `<div class="nf-empty">Nessuna notizia in questo filtro.</div>`;
+
+    const itemsById = new Map(visible.map((n) => [n.id, n]));
+    _bindNewsRowGestures(listEl, itemsById);
+
+    const loadMoreBtn = $("newsLoadMoreBtn");
+    if (loadMoreBtn) {
+      loadMoreBtn.addEventListener("click", () => {
+        loadMoreBtn.disabled = true;
+        loadMoreBtn.textContent = "Caricamento…";
+        loadNews(state.newsFilter, false, true);
+      });
+    }
   }
 
   async function loadNews(filter = "unread", restoreScroll = false, append = false) {
     state.newsFilter = filter;
     localStorage.setItem("mai_news_filter", filter);
-    document.querySelectorAll("#newsTabs .chip-tab").forEach((t) => t.classList.toggle("active", t.dataset.newsFilter === filter));
+    if (!append) _newsSubFilter = "";
+    document.querySelectorAll("#newsTabs [data-news-filter]").forEach((t) => t.classList.toggle("active", t.dataset.newsFilter === filter));
     if (!append) {
       _newsOffset = 0;
       _newsLoadedItems = [];
@@ -5905,39 +6206,9 @@
       if (!append && filter === "unread" && (!res.items || !res.items.length) && Number(res.total_count || 0) > 0) {
         return loadNews("all", restoreScroll, false);
       }
+      const unreadCnt = Math.max(0, Number(res.total_count || 0) - Number(res.seen_count || 0));
       const pendCnt = Number(res.pending_count || 0);
-      const pendTxt = pendCnt ? ` · ${pendCnt} in attesa di sintesi` : "";
-      $("newsCounter").textContent = `${res.seen_count}/${res.total_count} viste (${res.week_id})${pendTxt}`;
-      const _nCat = $("newsMascotSlot");
-      if (_nCat && window.FocusMascot) {
-        const unreadCnt = Math.max(0, (res.total_count || 0) - (res.seen_count || 0));
-        const hasJob = Array.isArray(_activeJobList) && _activeJobList.length > 0;
-        const nPose = hasJob ? "working" : (unreadCnt > 0 ? "curious" : "sleep");
-        _nCat.innerHTML = window.FocusMascot.render(nPose, { size: 112 });
-        window.FocusMascot.bindInteractive(_nCat, {
-          size: 112,
-          onLongPress: () => {
-            if (!window.AppHubSheet) return;
-            window.AppHubSheet.open({
-              title: "Focus · Notizie",
-              subtitle: unreadCnt > 0 ? `${unreadCnt} non lette in attesa` : "Coda pulita",
-              contentHtml: `
-                <div style="display:grid;gap:8px;">
-                  <button type="button" class="btn sm primary" id="nqFetchBtn">↓ Scarica feed</button>
-                  <button type="button" class="btn sm" id="nqSynth5Btn">Sintetizza 5 bozze</button>
-                  <button type="button" class="btn sm" id="nqArchiveBtn">Archivia resto della settimana</button>
-                  <button type="button" class="btn sm ghost" id="nqSourcesBtn">Fonti Notizie (+ Aggiungi feed)</button>
-                </div>`,
-              onMount: () => {
-                const f = $("nqFetchBtn"); if (f) f.onclick = () => { window.AppHubSheet.close(); const b = $("newsFetchAlgoBtn"); if (b) b.click(); };
-                const s = $("nqSynth5Btn"); if (s) s.onclick = async () => { window.AppHubSheet.close(); try { await api("/api/v1/news/upgrade-algo-to-llm", { method: "POST", body: JSON.stringify({ limit: 5, target_engine: "auto" }) }); toast("Sintesi 5 bozze avviata"); } catch (e) { toast(`Errore: ${e.message || e}`); } };
-                const a = $("nqArchiveBtn"); if (a) a.onclick = () => { window.AppHubSheet.close(); const b = $("newsClearMenuBtn"); if (b) b.click(); else toast("Apri ⋮ → Pulisci notizie"); };
-                const sr = $("nqSourcesBtn"); if (sr) sr.onclick = () => { window.AppHubSheet.close(); const b = $("newsSourcesBtn"); if (b) b.click(); };
-              },
-            });
-          },
-        });
-      }
+      $("newsCounter").textContent = `${unreadCnt} non lette`;
       const pBar = $("newsPendingBar");
       const pBtn = $("summarizePendingBtn");
       if (pBar && pBtn) {
@@ -5949,125 +6220,14 @@
       _newsOffset = _newsLoadedItems.length;
       const totalFiltered = Number(res.total != null ? res.total : _newsLoadedItems.length);
       const remaining = Math.max(0, totalFiltered - _newsLoadedItems.length);
-      const moreBtnHtml = (res.has_more && remaining > 0)
-        ? `<div style="margin:12px 0;text-align:center;"><button id="newsLoadMoreBtn" type="button" class="btn block">Carica altre (${remaining})</button></div>`
-        : "";
-      $("newsList").innerHTML = _newsLoadedItems.length
-        ? _newsLoadedItems.map(_renderNewsCardHtml).join("") + moreBtnHtml
-        : `<span class="muted">Nessuna notizia pronta in questo filtro.</span>`;
+      _renderNewsListItems(res, remaining);
 
-      const loadMoreBtn = $("newsLoadMoreBtn");
-      if (loadMoreBtn) {
-        loadMoreBtn.addEventListener("click", () => {
-          loadMoreBtn.disabled = true;
-          loadMoreBtn.textContent = "Caricamento…";
-          loadNews(state.newsFilter, false, true);
-        });
-      }
-
-      $("newsList").querySelectorAll("[data-open-news]").forEach((a) => {
-        a.addEventListener("click", (e) => {
-          e.preventDefault();
-          openNewsDetail(a.dataset.openNews);
-        });
-      });
-
-      $("newsList").querySelectorAll("[data-fb-up]").forEach((b) => {
-        b.addEventListener("click", async () => {
-          const id = b.dataset.fbUp;
-          const wrap = b.closest("[data-fb-wrap]");
-          const eng = (wrap && wrap.dataset.fbEng) || "algo";
-          try {
-            await api(`/api/v1/news/${encodeURIComponent(id)}/feedback`, {
-              method: "POST",
-              body: JSON.stringify({ engine_used: eng, rating: 1, reason_tag: "ottima_sintesi" }),
-            });
-            if (wrap) wrap.innerHTML = `<span class="muted">Feedback salvato — useremo questo per i prossimi</span>`;
-          } catch (err) {
-            toast(`Errore feedback: ${err.message || err}`);
-          }
-        });
-      });
-      $("newsList").querySelectorAll("[data-fb-down]").forEach((b) => {
-        b.addEventListener("click", () => {
-          const id = b.dataset.fbDown;
-          const wrap = b.closest("[data-fb-wrap]");
-          const eng = (wrap && wrap.dataset.fbEng) || "algo";
-          if (!wrap) return;
-          const pills = [
-            ["pro_contro_finti", "Pro/Contro finti"],
-            ["posso_farlo_inutile", "Posso farlo inutile"],
-            ["troppo_generico", "Troppo generico"],
-            ["troppo_tecnico", "Troppo tecnico"],
-          ];
-          wrap.innerHTML = pills.map(([t, l]) => `<button type="button" class="btn sm" style="padding:2px 6px;font-size:11px;" data-fb-tag="${t}">${l}</button>`).join("");
-          wrap.querySelectorAll("[data-fb-tag]").forEach((pb) => {
-            pb.addEventListener("click", async () => {
-              try {
-                await api(`/api/v1/news/${encodeURIComponent(id)}/feedback`, {
-                  method: "POST",
-                  body: JSON.stringify({ engine_used: eng, rating: -1, reason_tag: pb.dataset.fbTag }),
-                });
-                wrap.innerHTML = `<span class="muted">Feedback salvato — useremo questo per i prossimi</span>`;
-              } catch (err) {
-                toast(`Errore feedback: ${err.message || err}`);
-              }
-            });
-          });
-        });
-      });
-
-      $("newsList").querySelectorAll("[data-n-act]").forEach((b) => {
-        b.addEventListener("click", async () => {
-          const act = b.dataset.nAct;
-          try {
-            const res = await api(`/api/v1/news/${encodeURIComponent(b.dataset.nId)}/action`, {
-              method: "POST",
-              body: JSON.stringify({ status: act }),
-            });
-            if (!res || !res.ok) {
-              toast(`Errore salvataggio: ${(res && res.error) || "risposta non valida"}`);
-              return;
-            }
-            if (act === "saved") {
-              toast("Salvata in MorningAI → Libreria");
-            }
-            loadNews(state.newsFilter, false, false);
-          } catch (err) {
-            toast(`Errore archiviazione: ${err.message || err}`);
-          }
-        });
-      });
-      $("newsList").querySelectorAll("[data-n-today]").forEach((b) => {
-        b.addEventListener("click", () => {
-          const id = b.dataset.nToday;
-          openModal(`
-            <h3>Usa questa notizia per oggi</h3>
-            <button class="btn primary block" id="nPiatto" style="margin-top:8px;">→ Usa come Piatto principale</button>
-            <button class="btn ok block" id="nContorno" style="margin-top:8px;">→ Usa come Contorno</button>
-            <button class="btn ghost block" id="mCancel" style="margin-top:8px;">Annulla</button>
-          `);
-          $("nPiatto").addEventListener("click", async () => {
-            closeModal();
-            await api(`/api/v1/news/${encodeURIComponent(id)}/action`, { method: "POST", body: JSON.stringify({ today_slot: "piatto" }) });
-            toast("Impostata come Piatto principale (premi Rigenera Subito sul Menu)");
-            loadNews(state.newsFilter, false, false);
-          });
-          $("nContorno").addEventListener("click", async () => {
-            closeModal();
-            await api(`/api/v1/news/${encodeURIComponent(id)}/action`, { method: "POST", body: JSON.stringify({ today_slot: "contorno" }) });
-            toast("Impostata come Contorno (premi Rigenera Subito sul Menu)");
-            loadNews(state.newsFilter, false, false);
-          });
-          $("mCancel").addEventListener("click", closeModal);
-        });
-      });
       if (restoreScroll) {
         const y = Number(localStorage.getItem("mai_news_scroll") || "0");
         if (y > 0) setTimeout(() => window.scrollTo(0, y), 50);
       }
     } catch (e) {
-      $("newsList").innerHTML = `<div class="list-item"><div class="muted" style="margin-bottom:8px;">Errore caricamento notizie: ${esc(e.message || String(e))}</div><button id="newsRetryBtn" type="button" class="btn sm primary">Riprova</button></div>`;
+      $("newsList").innerHTML = `<div class="nf-empty"><div style="margin-bottom:10px;">Errore caricamento notizie: ${esc(e.message || String(e))}</div><button id="newsRetryBtn" type="button" class="btn sm primary">Riprova</button></div>`;
       const rb = $("newsRetryBtn");
       if (rb) rb.addEventListener("click", () => loadNews(state.newsFilter, false, false));
     }
@@ -6861,106 +7021,76 @@
       });
       $("upgCancelBtn").addEventListener("click", closeModal);
     });
+    const _newsBack = $("newsBackBtn");
+    if (_newsBack) _newsBack.addEventListener("click", () => switchTab("oggi"));
     const _moreBtn = $("newsMoreMenuBtn");
     if (_moreBtn) {
-      _moreBtn.addEventListener("click", async () => {
-        const sc = await api(`/api/v1/news/upgrade-schedule?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).catch(() => ({ enabled: false, time: "08:30", limit: "all", target_engine: "auto" }));
-        openModal(`
-          <h3 style="margin-top:0;">Opzioni Notizie</h3>
-          <div style="display:grid;gap:6px;margin-bottom:12px;">
-            <button type="button" class="btn block" id="mNewsSources">+ Aggiungi fonti</button>
-            <button type="button" class="btn block" id="mNewsCircle">Cerchia</button>
-            <button type="button" class="btn block" id="mNewsForce">↻ Forza notizie (batch completo)</button>
-            <button type="button" class="btn danger block" id="mNewsClearOpen">Pulisci notizie…</button>
-          </div>
-          <div style="border-top:1px solid var(--line);padding-top:10px;">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Automazione oraria sintesi LLM</div>
-            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px;">
-              <input type="checkbox" id="mSchedEn" ${sc.enabled ? "checked" : ""} /> Attiva ogni giorno alle
-              <input type="time" id="mSchedTime" value="${esc(sc.time || "08:30")}" style="width:auto;" />
-            </label>
-            ${sc.skip_next_date ? `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-bottom:6px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;"><span>Prossimo giro saltato (${esc(sc.skip_next_date)})</span><button type="button" class="btn sm ghost" id="mSchedRestore">Ripristina</button></div>` : ""}
-            <div style="display:flex;gap:6px;margin-bottom:6px;">
-              <input type="text" id="mSchedLim" value="${esc(String(sc.limit ?? "all"))}" placeholder="all o numero" style="flex:1;" />
-              <select id="mSchedEng" style="flex:1;">
-                <option value="auto" ${sc.target_engine === "auto" ? "selected" : ""}>Auto</option>
-                <option value="pc_local" ${sc.target_engine === "pc_local" ? "selected" : ""}>PC Locale</option>
-                <option value="android_phone" ${sc.target_engine === "android_phone" ? "selected" : ""}>Telefono</option>
-              </select>
-            </div>
-            <button type="button" class="btn sm primary block" id="mSchedSave">Salva automazione</button>
-          </div>
-          <button type="button" class="btn ghost block" id="mNewsClose" style="margin-top:8px;">Chiudi</button>
-        `);
-        if ($("mSchedRestore")) {
-          $("mSchedRestore").addEventListener("click", async () => {
-            await api("/api/v1/news/upgrade-schedule", { method: "PATCH", body: JSON.stringify({ skip_next_date: null }) }).catch(() => {});
-            toast("Prossimo giro ripristinato");
-            closeModal();
-          });
-        }
-        $("mSchedEn").addEventListener("change", () => {
-          if (sc.enabled && !$("mSchedEn").checked) {
-            const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-            window.AppHubSheet.open({
-              title: "Vuoi davvero fermare lo scheduler?",
-              subtitle: `Attivo ogni giorno alle ${sc.time || "08:30"}`,
-              contentHtml: `<div class="muted" style="font-size:12px;">Puoi saltare solo la prossima esecuzione lasciando attivo lo scheduler per il giorno dopo.</div>`,
-              actions: [
-                {
-                  label: "Salta solo la prossima volta",
-                  className: "btn sm primary block",
-                  onClick: async () => {
-                    await api("/api/v1/news/upgrade-schedule", { method: "PATCH", body: JSON.stringify({ enabled: true, skip_next_date: tomorrow }) });
-                    if ($("mSchedEn")) $("mSchedEn").checked = true;
-                    toast(`Prossimo giro saltato (${tomorrow})`);
-                    window.AppHubSheet.close();
-                  },
+      _moreBtn.addEventListener("click", () => {
+        if (!window.AppHubSheet) return;
+        window.AppHubSheet.open({
+          title: "Notizie",
+          subtitle: "Azioni e gestione feed",
+          contentHtml: `
+            <div style="display:grid;gap:8px;">
+              <button type="button" class="btn sm primary block" id="nfActFetch">↓ Scarica feed (Algoritmo)</button>
+              <button type="button" class="btn sm block" id="nfActSynth">Sintetizza bozze LLM</button>
+              <button type="button" class="btn sm block" id="nfActSources">+ Fonti</button>
+              <button type="button" class="btn sm block" id="nfActCircle">Cerchia &amp; Condividi</button>
+              <button type="button" class="btn sm block" id="nfActAuto">Automazione</button>
+              <button type="button" class="btn sm danger block" id="nfActClean">Pulisci articoli test</button>
+            </div>`,
+          onMount: () => {
+            const af = $("nfActFetch"); if (af) af.onclick = () => { window.AppHubSheet.close(); if ($("newsFetchAlgoBtn")) $("newsFetchAlgoBtn").click(); };
+            const as = $("nfActSynth"); if (as) as.onclick = () => { window.AppHubSheet.close(); if ($("newsUpgradeAlgoBtn")) $("newsUpgradeAlgoBtn").click(); };
+            const asrc = $("nfActSources"); if (asrc) asrc.onclick = () => { window.AppHubSheet.close(); if ($("newsSourcesBtn")) $("newsSourcesBtn").click(); };
+            const ac = $("nfActCircle"); if (ac) ac.onclick = () => { window.AppHubSheet.close(); if ($("newsCircleBtn")) $("newsCircleBtn").click(); };
+            const acl = $("nfActClean"); if (acl) acl.onclick = () => { window.AppHubSheet.close(); if ($("newsClearMenuBtn")) $("newsClearMenuBtn").click(); };
+            const aa = $("nfActAuto");
+            if (aa) aa.onclick = async () => {
+              const sc = await api(`/api/v1/news/upgrade-schedule?_t=${Date.now()}`, { cache: "no-store", noCircuitBreak: true }).catch(() => ({ enabled: false, time: "08:30", limit: "all", target_engine: "auto" }));
+              window.AppHubSheet.open({
+                title: "Automazione sintesi LLM",
+                subtitle: "Programmazione giornaliera automatica",
+                contentHtml: `
+                  <div style="display:grid;gap:8px;">
+                    <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+                      <input type="checkbox" id="mSchedEn" ${sc.enabled ? "checked" : ""} /> Attiva ogni giorno alle
+                      <input type="time" id="mSchedTime" value="${esc(sc.time || "08:30")}" style="width:auto;" />
+                    </label>
+                    <div style="display:flex;gap:6px;">
+                      <input type="text" id="mSchedLim" value="${esc(String(sc.limit ?? "all"))}" placeholder="all o numero" style="flex:1;" />
+                      <select id="mSchedEng" style="flex:1;">
+                        <option value="auto" ${sc.target_engine === "auto" ? "selected" : ""}>Auto</option>
+                        <option value="pc_local" ${sc.target_engine === "pc_local" ? "selected" : ""}>PC Locale</option>
+                        <option value="android_phone" ${sc.target_engine === "android_phone" ? "selected" : ""}>Telefono</option>
+                      </select>
+                    </div>
+                    <button type="button" class="btn sm primary block" id="mSchedSave">Salva automazione</button>
+                  </div>`,
+                onMount: () => {
+                  const sv = $("mSchedSave");
+                  if (sv) sv.onclick = async () => {
+                    try {
+                      await api("/api/v1/news/upgrade-schedule", {
+                        method: "PATCH",
+                        body: JSON.stringify({
+                          enabled: Boolean($("mSchedEn").checked),
+                          time: $("mSchedTime").value || "08:30",
+                          limit: ($("mSchedLim").value || "all").trim(),
+                          target_engine: $("mSchedEng").value || "auto",
+                        }),
+                      });
+                      toast("Automazione salvata");
+                      window.AppHubSheet.close();
+                    } catch (err) {
+                      toast(`Errore salvataggio: ${err.message || err}`);
+                    }
+                  };
                 },
-                {
-                  label: "Disattiva scheduler",
-                  className: "btn sm danger block",
-                  onClick: async () => {
-                    await api("/api/v1/news/upgrade-schedule", { method: "PATCH", body: JSON.stringify({ enabled: false, skip_next_date: null }) });
-                    sc.enabled = false;
-                    toast("Scheduler disattivato");
-                    window.AppHubSheet.close();
-                  },
-                },
-                {
-                  label: "Annulla",
-                  className: "btn sm ghost block",
-                  onClick: () => {
-                    if ($("mSchedEn")) $("mSchedEn").checked = true;
-                    window.AppHubSheet.close();
-                  },
-                },
-              ],
-            });
-          }
+              });
+            };
+          },
         });
-        $("mNewsSources").addEventListener("click", () => { closeModal(); if ($("newsSourcesBtn")) $("newsSourcesBtn").click(); });
-        $("mNewsCircle").addEventListener("click", () => { closeModal(); if ($("newsCircleBtn")) $("newsCircleBtn").click(); });
-        $("mNewsForce").addEventListener("click", () => { closeModal(); if ($("newsForceBatchBtn")) $("newsForceBatchBtn").click(); });
-        $("mNewsClearOpen").addEventListener("click", () => { closeModal(); if ($("newsClearMenuBtn")) $("newsClearMenuBtn").click(); });
-        $("mSchedSave").addEventListener("click", async () => {
-          try {
-            await api("/api/v1/news/upgrade-schedule", {
-              method: "PATCH",
-              body: JSON.stringify({
-                enabled: Boolean($("mSchedEn").checked),
-                time: $("mSchedTime").value || "08:30",
-                limit: ($("mSchedLim").value || "all").trim(),
-                target_engine: $("mSchedEng").value || "auto",
-              }),
-            });
-            toast("Automazione salvata");
-            closeModal();
-          } catch (err) {
-            toast(`Errore salvataggio: ${err.message || err}`);
-          }
-        });
-        $("mNewsClose").addEventListener("click", closeModal);
       });
     }
   }
@@ -6994,15 +7124,15 @@
       const rawPct = snap && typeof snap.progress_pct === "number"
         ? snap.progress_pct
         : (ft > 0 ? Math.round((fd / ft) * 100) : 2);
-      const pct = Math.max(2, Math.min(99, rawPct));
+      const pct = Math.max(4, Math.min(99, rawPct));
+      const catHtml = window.FocusMascot ? `<span class="nf-prog-cat">${window.FocusMascot.render("working", { size: 32 })}</span>` : "";
       _setAlgoBanner(
+        `<div class="nf-prog-row">${catHtml}<div style="flex:1;min-width:0;">` +
         `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">` +
-        `<span><strong>⏳ ${progressTxt}</strong> · +${ins} nuove</span>` +
-        `<span class="muted">${_fmtMMSS(elapsed)}</span>` +
-        `</div>` +
-        `<div style="height:3px;background:var(--border,#2a2a2a);border-radius:2px;margin-top:6px;overflow:hidden;">` +
-        `<div style="height:100%;width:${pct}%;background:var(--accent,#D52B1E);transition:width .25s ease;"></div>` +
-        `</div>`,
+        `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${progressTxt}</strong> · +${ins}</span>` +
+        `<span style="color:var(--nf-muted);flex-shrink:0;">${pct}% · ${_fmtMMSS(elapsed)}</span></div>` +
+        `<div class="nf-prog-track"><div class="nf-prog-fill" style="width:${pct}%;"></div></div>` +
+        `</div></div>`,
         false
       );
     };
@@ -7116,7 +7246,7 @@
     });
   }
 
-  document.querySelectorAll("#newsTabs .chip-tab").forEach((b) => {
+  document.querySelectorAll("#newsTabs [data-news-filter]").forEach((b) => {
     b.addEventListener("click", () => loadNews(b.dataset.newsFilter));
   });
 

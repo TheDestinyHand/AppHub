@@ -1,7 +1,25 @@
 {
-  "version": "2.2.0-beta.8",
+  "version": "2.2.0-beta.9",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.9",
+      "channel": "beta",
+      "title": "Notizie ristrutturate (FeedFlow + design system Focus)",
+      "summary": "Header compatto su 1 riga (← Notizie + contatore non lette + menu ⋮ in AppHubSheet), striscia filtri orizzontale con fonti dinamiche, lista flat Crema/Petrolio con Newsreader/Figtree e miniatura opzionale 68×68, swipe a tenda Scarta (toast Annulla 3s) / Archivia in MorningAI → Libreria, long-press/⋯ quick sheet e barra di progresso Ocra/Petrolio con Focus working.",
+      "highlights": [
+        {
+          "label": "Header & Filtri FeedFlow",
+          "detail": "Singola riga pulita con azioni secondarie raccolte nel menu ⋮.",
+          "route": "#/news"
+        },
+        {
+          "label": "Swipe a tenda & Quick Sheet",
+          "detail": "Scorri a destra per archiviare in Libreria, a sinistra per scartare con Annulla.",
+          "route": "#/news"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.8",
       "channel": "beta",

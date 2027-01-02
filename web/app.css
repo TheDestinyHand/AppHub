@@ -2824,7 +2824,10 @@ body:has(#view-oggi.active) #view-oggi {
   padding: 0 !important;
   margin: 0 !important;
   border: 0 !important;
+  width: 100% !important;
   max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
 }
 
 /* Palette Home esplicita: Crema (#F3EDE2) di default, Petrolio (#0F1D1F) in Notte */
@@ -2873,7 +2876,10 @@ body:has(#view-oggi.active) #view-oggi {
   pointer-events: none;
 }
 .rf2-hero-content {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 3;
   display: flex;
   justify-content: space-between;
@@ -2881,6 +2887,7 @@ body:has(#view-oggi.active) #view-oggi {
   margin-top: 0;
   padding: calc(env(safe-area-inset-top, 0px) + 6px) 18px 0;
   gap: 12px;
+  box-sizing: border-box;
 }
 .rf2-hero-left { min-width: 0; }
 .rf2-date {
@@ -2945,6 +2952,9 @@ body:has(#view-oggi.active) #view-oggi {
   position: relative;
   overflow: visible;
   z-index: 4;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   margin-top: -28px;
   background: var(--rf2-bg);
   color: var(--rf2-ink);
@@ -2953,14 +2963,25 @@ body:has(#view-oggi.active) #view-oggi {
   padding: 26px 18px calc(92px + env(safe-area-inset-bottom, 0px));
   min-height: calc(100dvh - 162px);
 }
-.rf2-mount { display: grid; gap: 18px; }
+.rf2-mount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
 
 /* Riga 1: Anello Menu LIBERO (senza box) + card La Miccia */
 .rf2-row1 {
   display: grid;
-  grid-template-columns: 102px 1fr;
+  grid-template-columns: 102px minmax(0, 1fr);
   gap: 14px;
   align-items: center;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .rf2-ring-card {
   background: transparent;
@@ -3058,17 +3079,25 @@ body:has(#view-oggi.active) #view-oggi {
 /* Riga 2: Doppia porta 50% / 50% (Notizie | Secchio) */
 .rf2-row2 {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .rf2-door {
   position: relative;
   z-index: 2;
   pointer-events: auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+  word-break: break-word;
   background: var(--rf2-card);
   border: 1px solid var(--rf2-line);
   border-radius: 22px;
-  padding: 15px 15px 14px;
+  padding: 15px 14px 14px;
   text-align: left;
   color: var(--rf2-ink);
   display: flex;
@@ -3113,8 +3142,14 @@ body:has(#view-oggi.active) #view-oggi {
   font-variant-numeric: tabular-nums;
 }
 
-/* Riga 3: Impegni di oggi in serif editoriale Newsreader */
-.rf2-agenda { padding: 4px 2px 0; }
+/* Riga 3: Impegni di oggi / Idea di progetto */
+.rf2-agenda {
+  padding: 4px 2px 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
 .rf2-agenda-hd {
   font-family: var(--font-serif);
   font-size: 22px;
@@ -3125,12 +3160,18 @@ body:has(#view-oggi.active) #view-oggi {
 }
 .rf2-agenda-row {
   display: flex;
-  align-items: baseline;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 12px;
   padding: 12px 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   border-bottom: 1px solid var(--rf2-line);
   font-size: 14.5px;
   color: var(--rf2-ink);
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 .rf2-agenda-row:last-child { border-bottom: none; }
 .rf2-agenda-time {

@@ -930,7 +930,7 @@
     else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
     else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
     else img = "/assets/bg_night.jpg";
-    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.6")`;
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.7")`;
   }
 
   function _openHomeCatQuickSheet() {
@@ -1217,12 +1217,12 @@
           return `<div class="rf2-agenda-row"><span class="rf2-agenda-time">${esc(tm)}</span><span>${esc(ev.title || "Impegno")}</span></div>`;
         }).join("")
       : ideaProj
-        ? `<div class="rf2-agenda-row" style="justify-content:space-between;align-items:center;gap:10px;">
-            <div style="min-width:0;flex:1;">
-              <div style="font-size:14px;font-weight:600;color:var(--rf2-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ideaProj.title || "Progetto")}</div>
-              <div style="font-size:12px;color:var(--rf2-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ideaProj.whats_missing || ideaProj.original_idea || ideaProj.prompt || "Riprendi da un piccolo blocco oggi")}</div>
+        ? `<div class="rf2-agenda-row" style="flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div style="min-width:0;flex:1 1 180px;max-width:100%;overflow-wrap:break-word;word-break:break-word;">
+              <div style="font-size:14.5px;font-weight:600;color:var(--rf2-ink);line-height:1.3;">${esc(ideaProj.title || "Progetto")}</div>
+              <div style="font-size:12.5px;color:var(--rf2-muted);line-height:1.35;margin-top:3px;">${esc(ideaProj.whats_missing || ideaProj.original_idea || ideaProj.prompt || "Riprendi da un piccolo blocco oggi")}</div>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:auto;">
               <button type="button" id="rfIdeaOpenBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;">Apri ›</button>
               <button type="button" id="rfAgendaAddBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;background:transparent;">+ Impegno</button>
             </div>

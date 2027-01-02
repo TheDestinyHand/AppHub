@@ -1,7 +1,25 @@
 {
-  "version": "2.2.0-beta.6",
+  "version": "2.2.0-beta.7",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.7",
+      "channel": "beta",
+      "title": "Fix overflow orizzontale Focus & header in alto",
+      "summary": "Corretto l'overflow orizzontale su Secchio e Idea di progetto (grid minmax(0, 1fr), min-width: 0, overflow-wrap: break-word e overflow-x: hidden su #view-oggi/.rf2-mount senza tagliare il gatto Focus); barra data/meteo/cerca ancorata in alto con position: absolute; top: 0.",
+      "highlights": [
+        {
+          "label": "Zero overflow su Focus",
+          "detail": "Secchio e Idea di progetto restano dentro lo schermo su 390px.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Header ancorato in alto",
+          "detail": "Data, meteo e lente subito sotto la status bar Android.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.6",
       "channel": "beta",

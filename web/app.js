@@ -930,7 +930,7 @@
     else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
     else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
     else img = "/assets/bg_night.jpg";
-    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.4")`;
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.5")`;
   }
 
   function _openHomeCatQuickSheet() {
@@ -1116,28 +1116,42 @@
   }
 
   function _calcTodayMenuProgress(menuRes) {
-    const checks = (menuRes && menuRes.checks) || state.menuChecks || {};
-    const menus = (menuRes && menuRes.menus) || (state.digest && state.digest.menus) || {};
-    const energyKey = state.selectedEnergy || localStorage.getItem("mai_energy") || "normale";
-    const curMenu = menus[energyKey] || menus.normale || menus.scarico || menus.carico || null;
-    const keys = [];
+    const progress = (menuRes && menuRes.progress && typeof menuRes.progress === "object")
+      ? menuRes.progress
+      : ((menuRes && menuRes.checks && typeof menuRes.checks === "object") ? menuRes.checks : (state.menuChecks || {}));
+    const menusObj = (menuRes && menuRes.menus) || (state.digest && state.digest.menus) || {};
+    const variants = (menusObj && menusObj.variants && typeof menusObj.variants === "object")
+      ? menusObj.variants
+      : menusObj;
+    const energyKey = state.selectedEnergy || localStorage.getItem("mai_energy") || menusObj.suggested_energy || "normale";
+    const curMenu = variants[energyKey] || variants.normale || variants.scarico || variants.carico || null;
+    const slotKeys = [];
     if (curMenu && typeof curMenu === "object") {
-      ["piatto", "contorno", "dolce"].forEach((slot) => {
+      ["piatto", "contorno", "dessert", "bonus"].forEach((slot) => {
         const obj = curMenu[slot];
-        if (!obj) return;
-        const steps = Array.isArray(obj.steps) ? obj.steps : [];
-        if (steps.length) steps.forEach((_, i) => keys.push(`${energyKey}:${slot}:${i}`));
-        else keys.push(`${energyKey}:${slot}`);
+        if (!obj || typeof obj !== "object") return;
+        const ms = Array.isArray(obj.milestones) ? obj.milestones.filter((x) => String(x || "").trim()) : [];
+        if (ms.length) {
+          ms.forEach((_, idx) => slotKeys.push(`${energyKey}:${slot}:m:${idx}`));
+        } else {
+          slotKeys.push(`${energyKey}:${slot}`);
+        }
       });
     }
-    const allCheckKeys = Object.keys(checks || {});
-    if (!keys.length && allCheckKeys.length) {
-      const done = allCheckKeys.filter((k) => !!checks[k]).length;
-      return { done, total: allCheckKeys.length };
+    const done = slotKeys.filter((k) => {
+      if (progress[k]) return true;
+      const baseKey = k.split(":m:")[0];
+      const slotName = baseKey.split(":")[1];
+      return Boolean(progress[baseKey] || (slotName && progress[slotName]));
+    }).length;
+    if (slotKeys.length > 0) {
+      return { done, total: slotKeys.length };
     }
-    const total = keys.length || 0;
-    const done = keys.filter((k) => !!checks[k]).length;
-    return { done, total };
+    const allProgKeys = Object.keys(progress || {});
+    return {
+      done: allProgKeys.filter((k) => Boolean(progress[k])).length,
+      total: allProgKeys.length,
+    };
   }
 
   async function _renderRifugioSheet() {
@@ -1150,7 +1164,8 @@
       api(`/api/p/calendario_agenda/events?from=${todayIso}&to=${todayIso}`).catch(() => ({ events: [] })),
     ]);
     const unreadCount = (newsRes && Array.isArray(newsRes.items)) ? newsRes.items.length : 0;
-    if (menuRes && menuRes.checks) state.menuChecks = menuRes.checks;
+    if (menuRes && menuRes.progress) state.menuChecks = menuRes.progress;
+    else if (menuRes && menuRes.checks) state.menuChecks = menuRes.checks;
     const prog = _calcTodayMenuProgress(menuRes);
     const menuDone = prog.done;
     const menuTot = prog.total;
@@ -1170,9 +1185,15 @@
           const tm = String(ev.start_time || ev.time || "").slice(0, 5) || "—:—";
           return `<div class="rf2-agenda-row"><span class="rf2-agenda-time">${esc(tm)}</span><span>${esc(ev.title || "Impegno")}</span></div>`;
         }).join("")
-      : `<div class="rf2-agenda-row" style="justify-content:space-between;align-items:center;">
-          <span class="muted" style="font-size:13.5px;">Nessun impegno in calendario oggi</span>
-          <button type="button" id="rfAgendaAddBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;">+ Aggiungi</button>
+      : `<div class="rf2-agenda-row" style="justify-content:space-between;align-items:center;gap:10px;">
+          <div style="min-width:0;">
+            <div style="font-size:14px;font-weight:600;color:var(--rf2-ink);">Giornata libera</div>
+            <div style="font-size:12px;color:var(--rf2-muted);">Nessun impegno in calendario oggi</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" id="rfAgendaAddBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;">+ Aggiungi</button>
+            ${menuDone < menuTot ? `<button type="button" id="rfAgendaMenuBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;background:transparent;">Apri Menu ›</button>` : ""}
+          </div>
         </div>`;
 
     rfMount.innerHTML = `
@@ -1226,10 +1247,11 @@
       </div>
     `;
 
-    const mb = $("rfMenuRingBtn"); if (mb) mb.onclick = () => { location.hash = "#/menu"; };
-    const nd = $("rfNewsDoor"); if (nd) nd.onclick = () => { location.hash = "#/notizie"; };
+    const mb = $("rfMenuRingBtn"); if (mb) mb.onclick = () => { switchTab("menu"); };
+    const nd = $("rfNewsDoor"); if (nd) nd.onclick = () => { switchTab("news"); };
     const bd = $("rfBucketDoor"); if (bd) bd.onclick = () => { switchTab("bucket", true); };
     const ab = $("rfAgendaAddBtn"); if (ab) ab.onclick = () => { location.hash = "#/app/calendario_agenda"; };
+    const amb = $("rfAgendaMenuBtn"); if (amb) amb.onclick = () => { switchTab("menu"); };
     const me = $("rfMicciaEditTrigger"); if (me) me.onclick = () => _openMicciaEditSheet(() => _renderRifugioSheet());
     const mc = $("rfMicciaChkBtn");
     if (mc) mc.onclick = (e) => {

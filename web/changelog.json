@@ -1,7 +1,25 @@
 {
-  "version": "2.2.0-beta.4",
+  "version": "2.2.0-beta.5",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.5",
+      "channel": "beta",
+      "title": "Fix Focus: header nel cielo, Menu reale, Notizie e Giornata libera",
+      "summary": "Data/meteo/lente spostati nella fascia alta del cielo sopra le montagne, gatto Focus +10% alzato esattamente sul bordo curvo, fix anello Menu 0/0 leggendo menus.variants[energy] e progress, click Notizie collegato a switchTab('news') e stato Giornata libera in Impegni di oggi.",
+      "highlights": [
+        {
+          "label": "Menu reale (no 0/0)",
+          "detail": "Conta gli slot piatto/contorno/dessert/bonus reali da /api/v1/menu.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Notizie & Giornata libera",
+          "detail": "Tap Notizie diretto via switchTab('news'); stato pulito se calendario vuoto.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.4",
       "channel": "beta",

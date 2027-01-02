@@ -930,7 +930,7 @@
     else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
     else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
     else img = "/assets/bg_night.jpg";
-    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.9")`;
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.10")`;
   }
 
   function _openHomeCatQuickSheet() {
@@ -5854,7 +5854,50 @@
   let _newsLoadedItems = [];
   let _newsOffset = 0;
   let _newsSubFilter = "";
+  let _newsBottomTab = "oggi"; // "oggi" | "esplora" | "salvati"
   let _newsUndoTimer = null;
+
+  function _newsToneIndex(str) {
+    const s = String(str || "x");
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h % 4;
+  }
+
+  function _fmtNewsRelTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    const diffMin = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+    if (diffMin < 1) return "ora";
+    if (diffMin < 60) return `${diffMin} min fa`;
+    const diffH = Math.round(diffMin / 60);
+    if (diffH < 24) return `${diffH} ${diffH === 1 ? "ora" : "ore"} fa`;
+    const diffD = Math.round(diffH / 24);
+    if (diffD < 7) return `${diffD} ${diffD === 1 ? "giorno" : "giorni"} fa`;
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function _setNewsBottomTab(tab) {
+    _newsBottomTab = tab;
+    const titleEl = $("newsPageTitle");
+    if (titleEl) {
+      titleEl.textContent = tab === "esplora" ? "Esplora" : (tab === "salvati" ? "Salvati" : "Oggi");
+    }
+    document.querySelectorAll("[data-news-tab]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.newsTab === tab);
+    });
+    const expPane = $("newsExplorePane");
+    const listPane = $("newsListPane");
+    if (expPane) expPane.classList.toggle("hidden", tab !== "esplora");
+    if (listPane) listPane.classList.toggle("hidden", tab === "esplora");
+    if (tab === "salvati") {
+      loadNews("saved", false, false);
+    } else if (tab === "oggi") {
+      const f = (state.newsFilter === "saved") ? "unread" : (state.newsFilter || "unread");
+      loadNews(f, false, false);
+    }
+  }
 
   function _plainNewsPreview(raw) {
     return String(raw || "")
@@ -5979,31 +6022,28 @@
   }
 
   function _renderNewsCardHtml(n) {
-    const useAlgo = _newsViewMode === "algo" && Boolean(n.summary_algo);
-    const dispSum = useAlgo ? n.summary_algo : (n.summary_it || n.summary_algo || "");
-    const cleanPrev = _plainNewsPreview(dispSum);
-    const modeLabel = (useAlgo || n.summary_mode === "algo" || n.summary_mode === "extractive") ? "Algo" : "LLM";
-    const tLabel = _fmtNewsShortTime(n.created_at);
+    const tLabel = _fmtNewsRelTime(n.created_at) || _fmtNewsShortTime(n.created_at);
     const slotTxt = n.today_slot === "piatto" ? "★ Piatto" : (n.today_slot === "contorno" ? "★ Contorno" : "");
     const imgUrl = String(n.image_url || n.thumbnail || "").trim();
-    const validThumb = imgUrl && /^https?:\/\//i.test(imgUrl) || imgUrl.startsWith("/");
+    const validThumb = imgUrl && (/^https?:\/\//i.test(imgUrl) || imgUrl.startsWith("/"));
+    const toneIdx = _newsToneIndex(n.source || n.id);
+    const metaParts = [esc(n.source || "Feed")];
+    if (tLabel) metaParts.push(esc(tLabel));
     return `
       <div class="nf-item-wrap" data-nf-id="${esc(n.id)}">
         <div class="nf-curtain-bg is-archive">Archivia</div>
         <div class="nf-curtain-bg is-discard">Scarta</div>
-        <div class="nf-row" data-open-news="${esc(n.id)}" role="button" tabindex="0">
+        <div class="nf-row nf-row-v2" data-open-news="${esc(n.id)}" role="button" tabindex="0">
+          <div class="nf-thumb-box nf-tone-${toneIdx}">
+            ${validThumb ? `<img class="nf-thumb-img" src="${esc(imgUrl)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+          </div>
           <div class="nf-row-body">
             <div class="nf-row-meta">
-              <span class="nf-row-src">${esc(n.source || "Feed")}</span>
-              ${tLabel ? `<span>· ${esc(tLabel)}</span>` : ""}
-              <span class="nf-row-badge">${modeLabel}</span>
+              <span class="nf-meta-accent">${metaParts.join(" · ")}</span>
               ${slotTxt ? `<span class="nf-row-badge is-today">${slotTxt}</span>` : ""}
-              <button type="button" class="nf-row-more-btn" data-nf-more="${esc(n.id)}" aria-label="Azioni rapide">⋯</button>
             </div>
-            <h3 class="nf-row-title">${esc(stripHtml(n.title || ""))}</h3>
-            ${cleanPrev ? `<p class="nf-row-preview">${esc(cleanPrev)}</p>` : ""}
+            <h3 class="nf-row-title-v2">${esc(stripHtml(n.title || ""))}</h3>
           </div>
-          ${validThumb ? `<img class="nf-row-thumb" src="${esc(imgUrl)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
         </div>
       </div>`;
   }
@@ -6145,18 +6185,39 @@
       const counts = new Map();
       _newsLoadedItems.forEach((n) => {
         const src = String(n.source || "").trim();
-        if (src) counts.set(`src:${src}`, { key: `src:${src}`, label: src });
+        if (src) {
+          const cur = counts.get(`src:${src}`) || { key: `src:${src}`, label: src, count: 0 };
+          cur.count += 1;
+          counts.set(`src:${src}`, cur);
+        }
         const tg = String(n.group_tag || "").trim();
-        if (tg && tg.toLowerCase() === "paper") counts.set("tag:paper", { key: "tag:paper", label: "Paper" });
+        if (tg && tg.toLowerCase() === "paper") {
+          const cur = counts.get("tag:paper") || { key: "tag:paper", label: "Paper", count: 0 };
+          cur.count += 1;
+          counts.set("tag:paper", cur);
+        }
       });
-      dynWrap.innerHTML = [...counts.values()].slice(0, 12).map((c) =>
-        `<button type="button" class="nf-chip ${_newsSubFilter === c.key ? "active" : ""}" data-nf-sub="${esc(c.key)}">${esc(c.label)}</button>`
-      ).join("");
+      const rows = [...counts.values()].sort((a, b) => b.count - a.count);
+      dynWrap.innerHTML = rows.length
+        ? rows.map((c) =>
+            `<button type="button" class="nf-explore-row ${_newsSubFilter === c.key ? "active" : ""}" data-nf-sub="${esc(c.key)}"><span>${esc(c.label)}</span><span style="color:var(--nf-muted);font-size:12.5px;font-variant-numeric:tabular-nums;">${c.count}</span></button>`
+          ).join("")
+        : `<div class="muted" style="padding:12px 0;font-size:13px;">Nessuna fonte nel filtro corrente.</div>`;
       dynWrap.querySelectorAll("[data-nf-sub]").forEach((b) => {
         b.addEventListener("click", () => {
           const k = b.dataset.nfSub;
           _newsSubFilter = (_newsSubFilter === k) ? "" : k;
           _renderNewsListItems(res, remaining);
+          if (_newsBottomTab === "esplora") {
+            _newsBottomTab = "oggi";
+            const titleEl = $("newsPageTitle");
+            if (titleEl) titleEl.textContent = _newsSubFilter ? _newsSubFilter.replace(/^(src|tag):/, "") : "Oggi";
+            document.querySelectorAll("[data-news-tab]").forEach((tb) => tb.classList.toggle("active", tb.dataset.newsTab === "oggi"));
+            const expPane = $("newsExplorePane");
+            const listPane = $("newsListPane");
+            if (expPane) expPane.classList.add("hidden");
+            if (listPane) listPane.classList.remove("hidden");
+          }
         });
       });
     }
@@ -6170,9 +6231,12 @@
     const moreBtnHtml = (res && res.has_more && remaining > 0 && !_newsSubFilter)
       ? `<div style="padding:14px 16px;"><button id="newsLoadMoreBtn" type="button" class="btn block">Carica altre (${remaining})</button></div>`
       : "";
+    const emptyMsg = state.newsFilter === "saved"
+      ? "Nessun articolo salvato in Archivio."
+      : "Nessuna notizia in questo filtro.";
     listEl.innerHTML = visible.length
       ? visible.map(_renderNewsCardHtml).join("") + moreBtnHtml
-      : `<div class="nf-empty">Nessuna notizia in questo filtro.</div>`;
+      : `<div class="nf-empty">${emptyMsg}</div>`;
 
     const itemsById = new Map(visible.map((n) => [n.id, n]));
     _bindNewsRowGestures(listEl, itemsById);
@@ -7023,6 +7087,9 @@
     });
     const _newsBack = $("newsBackBtn");
     if (_newsBack) _newsBack.addEventListener("click", () => switchTab("oggi"));
+    document.querySelectorAll("[data-news-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => _setNewsBottomTab(btn.dataset.newsTab));
+    });
     const _moreBtn = $("newsMoreMenuBtn");
     if (_moreBtn) {
       _moreBtn.addEventListener("click", () => {
@@ -7247,7 +7314,18 @@
   }
 
   document.querySelectorAll("#newsTabs [data-news-filter]").forEach((b) => {
-    b.addEventListener("click", () => loadNews(b.dataset.newsFilter));
+    b.addEventListener("click", () => {
+      _newsSubFilter = "";
+      _newsBottomTab = "oggi";
+      const titleEl = $("newsPageTitle");
+      if (titleEl) titleEl.textContent = "Oggi";
+      document.querySelectorAll("[data-news-tab]").forEach((tb) => tb.classList.toggle("active", tb.dataset.newsTab === "oggi"));
+      const expPane = $("newsExplorePane");
+      const listPane = $("newsListPane");
+      if (expPane) expPane.classList.add("hidden");
+      if (listPane) listPane.classList.remove("hidden");
+      loadNews(b.dataset.newsFilter);
+    });
   });
 
   // ------------------------------------------------------------------

@@ -3286,6 +3286,10 @@ def make_handler(state: AppState):
                             f"SELECT {compact_cols} FROM news_items WHERE week_id=? AND today_slot != 'none' ORDER BY score DESC, created_at DESC",
                             (wid,),
                         ).fetchall()
+                    elif flt in ("saved", "archived"):
+                        rows = conn.execute(
+                            f"SELECT {compact_cols} FROM news_items WHERE status = 'saved' ORDER BY created_at DESC",
+                        ).fetchall()
                     elif flt == "all":
                         rows = conn.execute(
                             f"SELECT {compact_cols} FROM news_items WHERE week_id=? AND status NOT IN ('discarded', 'pending_summary') AND summary_status != 'pending' ORDER BY score DESC, created_at DESC",

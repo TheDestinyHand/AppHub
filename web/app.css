@@ -3632,3 +3632,161 @@ body:has(#view-news.active) #view-news {
   border-radius: 999px;
   cursor: pointer;
 }
+
+/* =========================================================================
+   NOTIZIE v2.3 — Layout "Oggi · Esplora · Salvati" (miniatura a sinistra)
+   ========================================================================= */
+body:has(#view-news.active) .bottom-nav,
+body:has(#view-news.active) #floatingBucketBtn {
+  display: none !important;
+}
+.nf-title-lg {
+  font-size: 30px !important;
+  letter-spacing: -0.02em;
+}
+.nf-opts-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--nf-line);
+  background: var(--nf-surface);
+  color: var(--nf-ink);
+  border-radius: 999px;
+  padding: 6px 12px 6px 9px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nf-opts-pill:active {
+  background: var(--nf-chip);
+}
+.nf-row-v2 {
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+}
+.nf-thumb-box {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nf-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.nf-tone-0 { background: #D7DDD3; }
+.nf-tone-1 { background: #CCD8D6; }
+.nf-tone-2 { background: #E9DEC9; }
+.nf-tone-3 { background: #EED9CB; }
+:root[data-theme="dark"] .nf-tone-0 { background: rgba(138, 150, 130, 0.28); }
+:root[data-theme="dark"] .nf-tone-1 { background: rgba(45, 92, 90, 0.45); }
+:root[data-theme="dark"] .nf-tone-2 { background: rgba(192, 149, 90, 0.28); }
+:root[data-theme="dark"] .nf-tone-3 { background: rgba(233, 180, 143, 0.24); }
+
+.nf-meta-accent {
+  color: var(--nf-ocra);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nf-row-title-v2 {
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.24;
+  color: var(--nf-ink);
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Schermata Esplora (filtri & fonti) */
+.nf-explore-pane {
+  padding: 16px 16px 24px;
+  display: grid;
+  gap: 20px;
+}
+.nf-explore-section {
+  display: grid;
+  gap: 10px;
+}
+.nf-explore-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--nf-muted);
+}
+.nf-explore-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nf-explore-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--nf-line);
+}
+.nf-explore-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--nf-line);
+  background: transparent;
+  color: var(--nf-ink);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.nf-explore-row.active {
+  color: var(--nf-ocra);
+  font-weight: 700;
+}
+
+/* Barra di navigazione interna a 3 voci (Oggi · Esplora · Salvati) */
+.nf-bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--nf-bg);
+  border-top: 1px solid var(--nf-line);
+}
+.nf-tab-btn {
+  border: 0;
+  background: transparent;
+  color: var(--nf-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 0;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nf-tab-btn.active {
+  color: var(--nf-ink);
+}

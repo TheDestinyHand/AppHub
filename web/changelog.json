@@ -1,7 +1,25 @@
 {
-  "version": "2.2.0-beta.9",
+  "version": "2.2.0-beta.10",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.10",
+      "channel": "beta",
+      "title": "Notizie: layout Oggi · Esplora · Salvati",
+      "summary": "Header pulito con titolo grande Newsreader che segue la tab attiva e pillola Opzioni a destra, lista con miniatura 64×64 a sinistra (con 4 toni pastello di fallback), meta Ocra e titolo serif, barra inferiore interna a 3 voci (Oggi · Esplora · Salvati) e filtro reale /api/v1/news?filter=saved in morning_app.py.",
+      "highlights": [
+        {
+          "label": "Miniatura 64×64 a sinistra",
+          "detail": "Colonna sinistra sempre allineata con fallback tonale Crema/Salvia/Ocra/Alba.",
+          "route": "#/news"
+        },
+        {
+          "label": "Oggi · Esplora · Salvati",
+          "detail": "Bottom bar interna a 3 voci e vista Archivio reale su status='saved'.",
+          "route": "#/news"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.9",
       "channel": "beta",

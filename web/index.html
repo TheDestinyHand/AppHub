@@ -10,13 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
-  <script src="/platform.js?v=2.2.0-beta.9"></script>
-  <script src="/mascot.js?v=2.2.0-beta.9"></script>
-  <script src="/appearance.js?v=2.2.0-beta.9"></script>
+  <script src="/platform.js?v=2.2.0-beta.10"></script>
+  <script src="/mascot.js?v=2.2.0-beta.10"></script>
+  <script src="/appearance.js?v=2.2.0-beta.10"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
   <script src="/onboarding.js"></script>
-  <link rel="stylesheet" href="/app.css?v=2.2.0-beta.9">
+  <link rel="stylesheet" href="/app.css?v=2.2.0-beta.10">
 </head>
 <body>
   <div id="toast" class="toast"></div>
@@ -122,19 +122,19 @@
         </div>
       </section>
 
-      <!-- Vista 0: Notizie (FeedFlow + Design System Focus) -->
+      <!-- Vista 0: Notizie (Layout Oggi · Esplora · Salvati + Design System Focus) -->
       <section id="view-news" class="view nf-view">
         <header class="nf-header">
           <div class="nf-header-left">
             <button id="newsBackBtn" type="button" class="nf-icon-btn" aria-label="Torna a Focus" title="Torna a Focus">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
-            <h2 class="nf-title">Notizie</h2>
-            <span id="newsCounter" class="nf-unread-pill" aria-live="polite"></span>
+            <h2 id="newsPageTitle" class="nf-title nf-title-lg">Oggi</h2>
           </div>
           <div class="nf-header-right">
-            <button id="newsMoreMenuBtn" type="button" class="nf-icon-btn" title="Azioni Notizie" aria-label="Azioni Notizie">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+            <button id="newsMoreMenuBtn" type="button" class="nf-opts-pill" title="Opzioni Notizie" aria-label="Opzioni Notizie">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+              <span>Opzioni</span>
             </button>
           </div>
         </header>
@@ -142,6 +142,7 @@
         <!-- Hook pulsanti nascosti per compatibilità listener esistenti -->
         <div class="hidden" aria-hidden="true">
           <span id="newsMascotSlot"></span>
+          <span id="newsCounter"></span>
           <button id="newsViewModeToggle" type="button">LLM</button>
           <button id="newsFetchAlgoBtn" type="button">↓ Scarica</button>
           <button id="newsUpgradeAlgoBtn" type="button">Sintetizza</button>
@@ -154,17 +155,6 @@
           <div id="newsSyncStatus"></div>
         </div>
 
-        <!-- Striscia filtri orizzontale a pillole -->
-        <div class="nf-chips-wrap">
-          <div class="nf-chips-scroll" id="newsTabs">
-            <button type="button" class="nf-chip active" data-news-filter="unread">Non lette</button>
-            <button type="button" class="nf-chip" data-news-filter="today">★ Per oggi</button>
-            <button type="button" class="nf-chip" data-news-filter="all">Tutte</button>
-            <span id="newsDynChips" class="nf-dyn-chips"></span>
-          </div>
-          <div class="nf-chips-fade" aria-hidden="true"></div>
-        </div>
-
         <!-- Barre di avanzamento live in stile Focus -->
         <div class="nf-banners-wrap">
           <div id="newsAlgoBanner" class="nf-progress-card hidden"></div>
@@ -174,10 +164,42 @@
           </div>
         </div>
 
-        <!-- Lista flat ergonomica con gesture a tenda -->
-        <div class="nf-list-wrap">
+        <!-- Pannello Esplora (filtri puliti: Non lette / Per oggi / Tutte + Fonti & Tag) -->
+        <div id="newsExplorePane" class="nf-explore-pane hidden">
+          <div class="nf-explore-section">
+            <div class="nf-explore-label">Vista</div>
+            <div class="nf-explore-pills" id="newsTabs">
+              <button type="button" class="nf-chip active" data-news-filter="unread">Non lette</button>
+              <button type="button" class="nf-chip" data-news-filter="today">★ Per oggi</button>
+              <button type="button" class="nf-chip" data-news-filter="all">Tutte</button>
+            </div>
+          </div>
+          <div class="nf-explore-section">
+            <div class="nf-explore-label">Fonti &amp; Tag</div>
+            <div id="newsDynChips" class="nf-explore-list"></div>
+          </div>
+        </div>
+
+        <!-- Lista pulita con miniatura 64x64 a sinistra (usata da Oggi e Salvati) -->
+        <div id="newsListPane" class="nf-list-wrap">
           <div id="newsList" class="nf-list">Caricamento…</div>
         </div>
+
+        <!-- Bottom bar interna a 3 sole voci: Oggi · Esplora · Salvati -->
+        <nav class="nf-bottom-bar" aria-label="Navigazione Notizie">
+          <button type="button" class="nf-tab-btn active" data-news-tab="oggi">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+            <span>Oggi</span>
+          </button>
+          <button type="button" class="nf-tab-btn" data-news-tab="esplora">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <span>Esplora</span>
+          </button>
+          <button type="button" class="nf-tab-btn" data-news-tab="salvati">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span>Salvati</span>
+          </button>
+        </nav>
       </section>
 
       <!-- Vista 1: Mazzo Swipe (raggiungibile da Oggi / Hub) -->
@@ -522,7 +544,7 @@
   <script src="/offline.js"></script>
   <script src="/phone4b.js"></script>
   <script src="/vision_client.js"></script>
-  <script src="/app.js?v=2.2.0-beta.9"></script>
+  <script src="/app.js?v=2.2.0-beta.10"></script>
   <script src="/voice_input.js" defer></script>
 </body>
 </html>

@@ -1,7 +1,25 @@
 {
-  "version": "2.2.0-beta.5",
+  "version": "2.2.0-beta.6",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.6",
+      "channel": "beta",
+      "title": "Fix finali Focus: scrim cielo, Menu 0/7 live, gatto +10% largo e Idea di progetto",
+      "summary": "Header con scrim scuro subito sotto la status bar Android, anello Menu allineato alle chiavi reali slot_/ms_ con aggiornamento immediato al check, gatto Focus +10% più largo in orizzontale e blocco Idea di progetto quando il calendario di oggi è libero.",
+      "highlights": [
+        {
+          "label": "Menu 0/7 live",
+          "detail": "Conta tutte le voci reali (slot + milestone) usando state.menuProgress.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Idea di progetto",
+          "detail": "Mostra 1 progetto reale quando oggi non ci sono impegni in calendario.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.5",
       "channel": "beta",

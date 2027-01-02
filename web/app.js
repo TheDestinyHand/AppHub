@@ -930,7 +930,7 @@
     else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
     else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
     else img = "/assets/bg_night.jpg";
-    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.5")`;
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.6")`;
   }
 
   function _openHomeCatQuickSheet() {
@@ -1116,36 +1116,35 @@
   }
 
   function _calcTodayMenuProgress(menuRes) {
-    const progress = (menuRes && menuRes.progress && typeof menuRes.progress === "object")
+    const mDate = (menuRes && menuRes.date) || state.menuDate || new Date().toISOString().slice(0, 10);
+    let localProg = {};
+    try { localProg = JSON.parse(localStorage.getItem(`mai_menu_prog_${mDate}`) || "{}"); } catch (_) {}
+    const serverProg = (menuRes && menuRes.progress && typeof menuRes.progress === "object")
       ? menuRes.progress
-      : ((menuRes && menuRes.checks && typeof menuRes.checks === "object") ? menuRes.checks : (state.menuChecks || {}));
+      : ((menuRes && menuRes.checks && typeof menuRes.checks === "object") ? menuRes.checks : {});
+    const progress = { ...localProg, ...serverProg, ...(state.menuProgress || {}) };
     const menusObj = (menuRes && menuRes.menus) || (state.digest && state.digest.menus) || {};
     const variants = (menusObj && menusObj.variants && typeof menusObj.variants === "object")
       ? menusObj.variants
       : menusObj;
     const energyKey = state.selectedEnergy || localStorage.getItem("mai_energy") || menusObj.suggested_energy || "normale";
     const curMenu = variants[energyKey] || variants.normale || variants.scarico || variants.carico || null;
-    const slotKeys = [];
+    const checkKeys = [];
     if (curMenu && typeof curMenu === "object") {
       ["piatto", "contorno", "dessert", "bonus"].forEach((slot) => {
         const obj = curMenu[slot];
         if (!obj || typeof obj !== "object") return;
-        const ms = Array.isArray(obj.milestones) ? obj.milestones.filter((x) => String(x || "").trim()) : [];
-        if (ms.length) {
-          ms.forEach((_, idx) => slotKeys.push(`${energyKey}:${slot}:m:${idx}`));
-        } else {
-          slotKeys.push(`${energyKey}:${slot}`);
-        }
+        checkKeys.push(`slot_${energyKey}_${slot}`);
+        const ms = Array.isArray(obj.milestones) ? obj.milestones : [];
+        ms.forEach((m, idx) => {
+          const mId = (m && typeof m === "object") ? String(m.id || `m${idx + 1}`).trim() : String(m || "").trim();
+          if (mId) checkKeys.push(`ms_${energyKey}_${mId}`);
+        });
       });
     }
-    const done = slotKeys.filter((k) => {
-      if (progress[k]) return true;
-      const baseKey = k.split(":m:")[0];
-      const slotName = baseKey.split(":")[1];
-      return Boolean(progress[baseKey] || (slotName && progress[slotName]));
-    }).length;
-    if (slotKeys.length > 0) {
-      return { done, total: slotKeys.length };
+    const done = checkKeys.filter((k) => Boolean(progress[k])).length;
+    if (checkKeys.length > 0) {
+      return { done, total: checkKeys.length };
     }
     const allProgKeys = Object.keys(progress || {});
     return {
@@ -1154,18 +1153,46 @@
     };
   }
 
+  function _updateFocusMenuRingUI(menuRes) {
+    const btn = $("rfMenuRingBtn");
+    if (!btn) return;
+    const prog = _calcTodayMenuProgress(menuRes);
+    const pct = prog.total > 0 ? Math.round((prog.done / prog.total) * 100) : 0;
+    const r = 29;
+    const circ = 2 * Math.PI * r;
+    const off = prog.total > 0 ? circ * (1 - (prog.done / prog.total)) : circ;
+    const arc = btn.querySelectorAll("circle")[1];
+    if (arc) arc.setAttribute("stroke-dashoffset", off.toFixed(1));
+    const pctEl = btn.querySelector(".rf2-ring-pct");
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    const subEl = btn.querySelector(".rf2-ring-sub");
+    if (subEl) subEl.textContent = `Menu · ${prog.done}/${prog.total} ›`;
+  }
+
   async function _renderRifugioSheet() {
     const rfMount = $("rifugioHomeMount");
     if (!rfMount) return;
     const todayIso = new Date().toISOString().slice(0, 10);
-    const [newsRes, menuRes, calRes] = await Promise.all([
+    const [newsRes, menuRes, calRes, projRes] = await Promise.all([
       api("/api/v1/news?filter=unread&limit=40").catch(() => ({ items: [] })),
       api("/api/v1/menu").catch(() => null),
       api(`/api/p/calendario_agenda/events?from=${todayIso}&to=${todayIso}`).catch(() => ({ events: [] })),
+      api("/api/v1/projects/active").catch(() => ({ projects: [] })),
     ]);
     const unreadCount = (newsRes && Array.isArray(newsRes.items)) ? newsRes.items.length : 0;
-    if (menuRes && menuRes.progress) state.menuChecks = menuRes.progress;
-    else if (menuRes && menuRes.checks) state.menuChecks = menuRes.checks;
+    if (menuRes && menuRes.menus) {
+      state.digest = state.digest || {};
+      state.digest.menus = menuRes.menus;
+    }
+    if (menuRes && menuRes.date) state.menuDate = menuRes.date;
+    let localProg = {};
+    try { localProg = JSON.parse(localStorage.getItem(`mai_menu_prog_${state.menuDate || todayIso}`) || "{}"); } catch (_) {}
+    if (menuRes && menuRes.progress && typeof menuRes.progress === "object") {
+      state.menuProgress = { ...localProg, ...menuRes.progress };
+      try { localStorage.setItem(`mai_menu_prog_${state.menuDate || todayIso}`, JSON.stringify(state.menuProgress)); } catch (_) {}
+    } else if (menuRes && menuRes.checks && typeof menuRes.checks === "object") {
+      state.menuProgress = { ...localProg, ...menuRes.checks };
+    }
     const prog = _calcTodayMenuProgress(menuRes);
     const menuDone = prog.done;
     const menuTot = prog.total;
@@ -1180,21 +1207,35 @@
 
     const rawEvents = (calRes && Array.isArray(calRes.events)) ? calRes.events : [];
     const todayEvents = rawEvents.filter((ev) => String(ev.event_date || ev.date || "").slice(0, 10) === todayIso);
+    const activeProjs = (projRes && Array.isArray(projRes.projects)) ? projRes.projects : [];
+    const nudgeProj = (menuRes && menuRes.menus && menuRes.menus.random_project_nudge) || null;
+    const ideaProj = activeProjs[0] || nudgeProj || null;
+    const agendaHeading = todayEvents.length ? "Impegni di oggi" : (ideaProj ? "Idea di progetto" : "Impegni di oggi");
     const agendaHtml = todayEvents.length
       ? todayEvents.slice(0, 5).map((ev) => {
           const tm = String(ev.start_time || ev.time || "").slice(0, 5) || "—:—";
           return `<div class="rf2-agenda-row"><span class="rf2-agenda-time">${esc(tm)}</span><span>${esc(ev.title || "Impegno")}</span></div>`;
         }).join("")
-      : `<div class="rf2-agenda-row" style="justify-content:space-between;align-items:center;gap:10px;">
-          <div style="min-width:0;">
-            <div style="font-size:14px;font-weight:600;color:var(--rf2-ink);">Giornata libera</div>
-            <div style="font-size:12px;color:var(--rf2-muted);">Nessun impegno in calendario oggi</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-            <button type="button" id="rfAgendaAddBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;">+ Aggiungi</button>
-            ${menuDone < menuTot ? `<button type="button" id="rfAgendaMenuBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;background:transparent;">Apri Menu ›</button>` : ""}
-          </div>
-        </div>`;
+      : ideaProj
+        ? `<div class="rf2-agenda-row" style="justify-content:space-between;align-items:center;gap:10px;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:14px;font-weight:600;color:var(--rf2-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ideaProj.title || "Progetto")}</div>
+              <div style="font-size:12px;color:var(--rf2-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ideaProj.whats_missing || ideaProj.original_idea || ideaProj.prompt || "Riprendi da un piccolo blocco oggi")}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" id="rfIdeaOpenBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;">Apri ›</button>
+              <button type="button" id="rfAgendaAddBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;background:transparent;">+ Impegno</button>
+            </div>
+          </div>`
+        : `<div class="rf2-agenda-row" style="justify-content:space-between;align-items:center;gap:10px;">
+            <div style="min-width:0;">
+              <div style="font-size:14px;font-weight:600;color:var(--rf2-ink);">Giornata libera</div>
+              <div style="font-size:12px;color:var(--rf2-muted);">Nessun impegno in calendario oggi</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" id="rfAgendaAddBtn" class="rf2-pill-unread" style="margin:0;border:0;cursor:pointer;">+ Impegno</button>
+            </div>
+          </div>`;
 
     rfMount.innerHTML = `
       <div class="rf2-row1">
@@ -1242,7 +1283,7 @@
       </div>
 
       <div class="rf2-agenda">
-        <div class="rf2-agenda-hd">Impegni di oggi</div>
+        <div class="rf2-agenda-hd">${agendaHeading}</div>
         ${agendaHtml}
       </div>
     `;
@@ -1250,8 +1291,8 @@
     const mb = $("rfMenuRingBtn"); if (mb) mb.onclick = () => { switchTab("menu"); };
     const nd = $("rfNewsDoor"); if (nd) nd.onclick = () => { switchTab("news"); };
     const bd = $("rfBucketDoor"); if (bd) bd.onclick = () => { switchTab("bucket", true); };
+    const ib = $("rfIdeaOpenBtn"); if (ib) ib.onclick = () => { switchTab("projects"); };
     const ab = $("rfAgendaAddBtn"); if (ab) ab.onclick = () => { location.hash = "#/app/calendario_agenda"; };
-    const amb = $("rfAgendaMenuBtn"); if (amb) amb.onclick = () => { switchTab("menu"); };
     const me = $("rfMicciaEditTrigger"); if (me) me.onclick = () => _openMicciaEditSheet(() => _renderRifugioSheet());
     const mc = $("rfMicciaChkBtn");
     if (mc) mc.onclick = (e) => {
@@ -4734,6 +4775,7 @@
   async function saveMenuCheck(key, val) {
     state.menuProgress[key] = !!val;
     localStorage.setItem(`mai_menu_prog_${state.menuDate}`, JSON.stringify(state.menuProgress));
+    _updateFocusMenuRingUI(null);
     try {
       await api("/api/v1/menu/progress", {
         method: "PATCH",

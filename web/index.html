@@ -10,13 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
-  <script src="/platform.js?v=2.2.0-beta.1"></script>
-  <script src="/mascot.js?v=2.2.0-beta.1"></script>
-  <script src="/appearance.js?v=2.2.0-beta.1"></script>
+  <script src="/platform.js?v=2.2.0-beta.2"></script>
+  <script src="/mascot.js?v=2.2.0-beta.2"></script>
+  <script src="/appearance.js?v=2.2.0-beta.2"></script>
   <script src="/catalog_ui.js"></script>
   <script src="/i18n.js"></script>
   <script src="/onboarding.js"></script>
-  <link rel="stylesheet" href="/app.css?v=2.2.0-beta.1">
+  <link rel="stylesheet" href="/app.css?v=2.2.0-beta.2">
 </head>
 <body>
   <div id="toast" class="toast"></div>
@@ -62,40 +62,56 @@
       <span id="activeJobText">⚙ Elaborazione LLM in corso · 0:00</span>
     </div>
     <main id="shellMain">
-      <!-- Vista 0a: FOCUS — Rifugio editoriale (Sonder + Shihab + LumoRead) -->
+      <!-- Vista 0a: FOCUS (Home compatta con sfondo montano dinamico & Floating Dock) -->
       <section id="view-oggi" class="view active rf-home">
-        <div class="rf-hero">
-          <div id="focusTopSlot" class="rf-hero-top"></div>
-          <div id="oggiDateBanner" class="rf-hero-date"></div>
-          <div id="oggiMeteoCard" class="rf-hero-meteo" title="Apri Meteo & Outfit">
-            <span id="oggiMeteoTempBig" class="rf-hero-temp">—°</span>
-            <span class="rf-hero-meteo-meta">
-              <span id="oggiMeteoLine1" class="rf-hero-loc">Meteo &amp; Outfit</span>
-              <span id="oggiMeteoLine2" class="rf-hero-cond">Caricamento…</span>
-              <span id="oggiMeteoOutfitLine" class="rf-hero-outfit"></span>
-            </span>
-            <span id="oggiMeteoIcon" class="hidden" aria-hidden="true"></span>
+        <div class="rf2-hero" id="focusMountainHero">
+          <div class="rf2-hero-bg" id="focusMountainBg"></div>
+          <div class="rf2-hero-fade"></div>
+          <div class="rf2-hero-content">
+            <div class="rf2-hero-left">
+              <div id="oggiDateBanner" class="rf2-date">Sab, 2 gen</div>
+              <div id="oggiMeteoCard" class="rf2-meteo-line" title="Apri Meteo & Outfit">
+                <span id="oggiMeteoTempBig">—°</span>
+                <span aria-hidden="true">·</span>
+                <span id="oggiMeteoLine2">Meteo</span>
+                <span id="oggiMeteoOutfitLine"></span>
+                <span id="oggiMeteoLine1" class="hidden" aria-hidden="true"></span>
+                <span id="oggiMeteoIcon" class="hidden" aria-hidden="true"></span>
+              </div>
+            </div>
+            <button type="button" id="focusSearchBtn" class="rf2-search-btn" aria-label="Cerca ovunque" title="Cerca ovunque">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            </button>
           </div>
-          <svg class="rf-mountains" viewBox="0 0 390 78" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 54 L62 24 L126 48 L194 14 L268 46 L332 22 L390 50 L390 78 L0 78 Z" fill="rgba(138,150,130,0.22)"/>
-            <path d="M0 62 L78 36 L154 58 L228 28 L302 56 L390 34 L390 78 L0 78 Z" fill="rgba(15,29,31,0.42)"/>
-          </svg>
+          <span id="focusHeroCatSlot" class="rf2-cat-perch" title="Tap: carezza · Tieni premuto: azioni"></span>
         </div>
 
-        <div class="rf-sheet">
-          <div id="rifugioHomeMount" class="rf-home-mount"></div>
-          <div id="focusContainer" class="focus-wrap" style="display:none;"></div>
-          <div id="focusSecondarySlot" class="focus-wrap" style="display:none;"></div>
-          <div class="home-news-panel hidden" aria-hidden="true">
-            <button id="oggiOpenNewsBtn" type="button">Apri tutte →</button>
+        <div class="rf2-sheet">
+          <div id="rifugioHomeMount" class="rf2-mount"></div>
+          <div id="focusTopSlot" class="hidden" aria-hidden="true"></div>
+          <div id="focusContainer" class="hidden" aria-hidden="true"></div>
+          <div id="focusSecondarySlot" class="hidden" aria-hidden="true"></div>
+          <div class="hidden" aria-hidden="true">
+            <button id="oggiOpenNewsBtn" type="button"></button>
             <div id="homeNewsScroll"></div>
+            <button id="floatingBucketBtn" type="button">+ Secchio</button>
           </div>
-          <svg class="rf-mountains-foot" viewBox="0 0 390 48" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 32 L80 12 L162 30 L248 8 L330 28 L390 16 L390 48 L0 48 Z" fill="rgba(138,150,130,0.16)"/>
-          </svg>
         </div>
 
-        <button id="floatingBucketBtn" type="button" class="home-fab-bucket" title="Apri Secchio">+ Secchio</button>
+        <nav class="rf2-dock" aria-label="Navigazione Home">
+          <button type="button" class="rf2-dock-btn active" data-dock-nav="oggi" aria-label="Focus">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>
+            <span>Focus</span>
+          </button>
+          <button type="button" class="rf2-dock-btn" data-dock-nav="hub" aria-label="Hub">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+            <span>Hub</span>
+          </button>
+          <button type="button" class="rf2-dock-btn" data-dock-nav="impostazioni" aria-label="Impostazioni">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Impostazioni</span>
+          </button>
+        </nav>
       </section>
 
       <!-- Vista 0b: Notizia interna (#/notizia/<id>) -->
@@ -490,7 +506,7 @@
   <script src="/offline.js"></script>
   <script src="/phone4b.js"></script>
   <script src="/vision_client.js"></script>
-  <script src="/app.js?v=2.2.0-beta.1"></script>
+  <script src="/app.js?v=2.2.0-beta.2"></script>
   <script src="/voice_input.js" defer></script>
 </body>
 </html>

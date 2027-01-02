@@ -1,19 +1,19 @@
 {
-  "version": "2.2.0-beta.1",
+  "version": "2.2.0-beta.2",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-02",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Beta 2.2.0-beta.1 — Riprogettazione editoriale 'Il mio rifugio, nel silenzio della neve': palette Giorno (Crema) / Notte (Petrolio), tipografia Newsreader/Figtree, Hero montagne con Focus disteso, foglio crema con griglia Nordic Habit, Una pillola, Impegni di oggi e Hub Bento senza gatto.",
+  "notes_summary": "Beta 2.2.0-beta.2 — Nuova schermata Focus (Home) con sfondo montano dinamico (alba/giorno/tramonto/notte), gatto Focus sul bordo curvo, Riga 1 (Menu anello + La Miccia), Riga 2 (Notizie | Secchio), Impegni hairline e Floating Dock Petrolio.",
   "stable": {
     "version": "2.0.0",
     "branch": "main",
     "notes": "AppHub 2.0.0 Stabile: restyling Material 3 Expressive, 5 tab principali con bottom-nav icon-only e auto-hide immediato, mascotte Focus 2.5D con quick-sheet contestuali e Stanza Silenziosa live, Hub a 3 colonne live, tutorial interattivo a 5 step e Impostazioni pulite senza Home & Griglia."
   },
   "beta": {
-    "version": "2.2.0-beta.1",
+    "version": "2.2.0-beta.2",
     "branch": "beta",
-    "notes": "Riprogettazione editoriale 'Il mio rifugio, nel silenzio della neve': palette Giorno (Crema) / Notte (Petrolio), tipografia Newsreader/Figtree, Hero montagne con Focus disteso, foglio crema con griglia Nordic Habit, Una pillola, Impegni di oggi e Hub Bento senza gatto."
+    "notes": "Nuova schermata Focus (Home) con sfondo montano dinamico (alba/giorno/tramonto/notte), gatto Focus sul bordo curvo, Riga 1 (Menu anello + La Miccia), Riga 2 (Notizie | Secchio), Impegni hairline e Floating Dock Petrolio."
   }
 }

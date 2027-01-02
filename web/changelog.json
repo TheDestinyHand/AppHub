@@ -1,7 +1,25 @@
 {
-  "version": "2.2.0-beta.1",
+  "version": "2.2.0-beta.2",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.2",
+      "channel": "beta",
+      "title": "Nuova Focus (Home) con sfondo montano dinamico & Floating Dock",
+      "summary": "Header compatto con montagne dinamiche (bg_dawn/day/sunset/night.webp), data breve + meteo/outfit su 1 riga, ricerca globale, gatto Focus sul bordo destro (quick sheet senza Notizie), foglio Crema con Menu anello + La Miccia, doppia porta Notizie/Secchio, Impegni hairline e Floating Dock Petrolio (Focus/Hub/Impostazioni).",
+      "highlights": [
+        {
+          "label": "Montagne dinamiche",
+          "detail": "Cambia automaticamente tra alba, giorno, tramonto e notte.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Floating Dock solo in Home",
+          "detail": "Pillola Petrolio centrata con Focus, Hub e Impostazioni.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.1",
       "channel": "beta",

@@ -2807,3 +2807,325 @@ body {
   background: rgba(192, 149, 90, 0.22);
   color: var(--ocra);
 }
+
+
+/* =========================================================================
+   FOCUS HOME v2 — Sfondo Montagne Dinamico + Foglio Crema + Floating Dock
+   ========================================================================= */
+/* In Home nasconde topbar classica, bottom-nav 5 tab e FAB +Secchio */
+body:has(#view-oggi.active) .topbar,
+body:has(#view-oggi.active) .bottom-nav,
+body:has(#view-oggi.active) #floatingBucketBtn {
+  display: none !important;
+}
+body:has(#view-oggi.active) #shellMain {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.rf2-hero {
+  position: relative;
+  height: clamp(160px, 21vh, 200px);
+  width: 100%;
+  overflow: visible;
+  background: #17413F;
+}
+.rf2-hero-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  transition: background-image 360ms ease;
+}
+.rf2-hero-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 29, 31, 0.34) 0%, rgba(15, 29, 31, 0.14) 55%, var(--bg) 100%);
+  pointer-events: none;
+}
+.rf2-hero-content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 0;
+  gap: 12px;
+}
+.rf2-hero-left { min-width: 0; }
+.rf2-date {
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 500;
+  line-height: 1.08;
+  color: #FFFFFF;
+  text-shadow: 0 1px 10px rgba(15, 29, 31, 0.42);
+}
+.rf2-meteo-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 8px rgba(15, 29, 31, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.rf2-search-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 29, 31, 0.36);
+  backdrop-filter: blur(8px);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.rf2-cat-perch {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  z-index: 6;
+  width: 96px;
+  height: 82px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Foglio principale Crema (#F3EDE2) o Petrolio (#0F1D1F in Notte) */
+.rf2-sheet {
+  position: relative;
+  z-index: 4;
+  margin-top: -26px;
+  background: var(--bg);
+  border-radius: 28px 28px 0 0;
+  padding: 20px 16px calc(92px + env(safe-area-inset-bottom, 0px));
+  min-height: calc(100dvh - 140px);
+}
+.rf2-mount { display: grid; gap: 16px; }
+
+/* Riga 1: Anello Menu compatto + La Miccia */
+.rf2-row1 {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+.rf2-ring-card {
+  background: var(--surface);
+  border: 0;
+  border-radius: 22px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--text);
+  cursor: pointer;
+}
+.rf2-ring-box { position: relative; width: 64px; height: 64px; }
+.rf2-ring-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.rf2-ring-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.rf2-miccia-card {
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+}
+.rf2-miccia-chk {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid var(--ocra, #C0955A);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 13px;
+}
+.rf2-miccia-card.is-done .rf2-miccia-chk {
+  background: var(--salvia, #8A9682);
+  border-color: var(--salvia, #8A9682);
+}
+.rf2-miccia-card.is-done .rf2-miccia-title {
+  text-decoration: line-through;
+  opacity: 0.62;
+}
+.rf2-miccia-kicker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+.rf2-chip-min {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(192, 149, 90, 0.22);
+  color: var(--ocra, #C0955A);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.rf2-miccia-title {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+/* Riga 2: Doppia porta 50% / 50% (Notizie | Secchio) */
+.rf2-row2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.rf2-door {
+  background: var(--surface);
+  border: 0;
+  border-radius: 22px;
+  padding: 14px 15px;
+  text-align: left;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+}
+.rf2-door-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rf2-door-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--surface-high);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rf2-door-title {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+.rf2-door-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.rf2-badge-unread {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Riga 3: Impegni di oggi (solo hairline 1px) */
+.rf2-agenda { padding: 2px 2px 0; }
+.rf2-agenda-hd {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.rf2-agenda-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(23, 65, 63, 0.12);
+  font-size: 14px;
+}
+:root[data-theme="dark"] .rf2-agenda-row {
+  border-bottom-color: rgba(243, 237, 226, 0.12);
+}
+.rf2-agenda-row:last-child { border-bottom: none; }
+.rf2-agenda-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--ocra, #C0955A);
+  min-width: 44px;
+}
+
+/* Floating Dock Petrolio traslucida SOLO in Home */
+.rf2-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(15, 29, 31, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(243, 237, 226, 0.16);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+}
+.rf2-dock-btn {
+  border: 0;
+  background: transparent;
+  color: rgba(243, 237, 226, 0.72);
+  border-radius: 999px;
+  padding: 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rf2-dock-btn.active {
+  background: rgba(243, 237, 226, 0.18);
+  color: #F3EDE2;
+}

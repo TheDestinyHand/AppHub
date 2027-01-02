@@ -921,80 +921,163 @@
     });
   }
 
+  function updateMountainBackground() {
+    const bgEl = $("focusMountainBg");
+    if (!bgEl) return;
+    const h = new Date().getHours();
+    let img = "/assets/bg_day.jpg";
+    if (h >= 5 && h < 12) img = "/assets/bg_dawn.jpg";
+    else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
+    else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
+    else img = "/assets/bg_night.jpg";
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.2")`;
+  }
+
+  function _openHomeCatQuickSheet() {
+    if (!window.AppHubSheet) return;
+    if (window.AppHubPlatform) window.AppHubPlatform.triggerHaptic(18);
+    const isExp = document.body.classList.contains("ui-expert");
+    window.AppHubSheet.open({
+      title: "Focus",
+      subtitle: "Scorciatoie rapide",
+      contentHtml: `
+        <div style="display:grid;gap:8px;">
+          <button type="button" class="btn sm" id="fqcSilent" style="text-align:left;padding:10px 12px;">
+            <strong>Stanza Silenziosa</strong>
+            <div class="muted" style="font-size:11px;">Pausa notifiche &amp; timer 15 min</div>
+          </button>
+          <button type="button" class="btn sm" id="fqcLaser" style="text-align:left;padding:10px 12px;">
+            <strong>Puntino Laser</strong>
+            <div class="muted" style="font-size:11px;">Avvia gioco con Focus</div>
+          </button>
+          <button type="button" class="btn sm" id="fqcMode" style="text-align:left;padding:10px 12px;">
+            <strong>Modalità ${isExp ? "Basica" : "Esperto"}</strong>
+            <div class="muted" style="font-size:11px;">Ora: ${isExp ? "Esperto" : "Basica"}</div>
+          </button>
+          <button type="button" class="btn sm primary" id="fqcBucket" style="text-align:left;padding:10px 12px;">
+            <strong>Secchio rapido</strong>
+            <div style="font-size:11px;opacity:.85;">Nota o vocale istantanea</div>
+          </button>
+        </div>`,
+      actions: [{ label: "Chiudi", className: "btn sm ghost block", onClick: () => window.AppHubSheet.close() }],
+      onMount: (el) => {
+        const s = el.querySelector("#fqcSilent");
+        if (s) s.onclick = () => {
+          window.AppHubSheet.close();
+          if (window.FocusMascot && window.FocusMascot.startSilentRoom) window.FocusMascot.startSilentRoom(15);
+          toast("Stanza Silenziosa attiva (15 min)");
+        };
+        const l = el.querySelector("#fqcLaser");
+        if (l) l.onclick = () => {
+          window.AppHubSheet.close();
+          if (window.FocusMascot && window.FocusMascot.startLaser) window.FocusMascot.startLaser();
+          else toast("Focus insegue il puntino!");
+        };
+        const m = el.querySelector("#fqcMode");
+        if (m) m.onclick = () => {
+          window.AppHubSheet.close();
+          const nextExp = !document.body.classList.contains("ui-expert");
+          document.body.classList.toggle("ui-expert", nextExp);
+          document.body.classList.toggle("ui-basic", !nextExp);
+          try { localStorage.setItem("apphub_ui_mode", nextExp ? "expert" : "basic"); } catch (_) {}
+          toast(`Modalità ${nextExp ? "Esperto" : "Basica"} attivata`);
+        };
+        const b = el.querySelector("#fqcBucket");
+        if (b) b.onclick = () => {
+          window.AppHubSheet.close();
+          switchTab("bucket", true);
+        };
+      },
+    });
+  }
+
+  function _mountHomeHeroCat() {
+    const slot = $("focusHeroCatSlot");
+    if (!slot || !window.FocusMascot) return;
+    if (!slot.dataset.bound) {
+      slot.dataset.bound = "1";
+      let lpTimer = null;
+      let firedLp = false;
+      slot.addEventListener("pointerdown", () => {
+        firedLp = false;
+        lpTimer = setTimeout(() => {
+          firedLp = true;
+          _openHomeCatQuickSheet();
+        }, 480);
+      });
+      const cancelLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+      slot.addEventListener("pointerup", cancelLp);
+      slot.addEventListener("pointerleave", cancelLp);
+      slot.addEventListener("pointercancel", cancelLp);
+      slot.addEventListener("click", () => {
+        if (firedLp) return;
+        if (window.FocusMascot.react) window.FocusMascot.react(slot);
+        toast("Prrr… Focus gradisce la carezza");
+      });
+    }
+    slot.innerHTML = window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 84 });
+  }
+
   async function renderOggiView() {
     _updateInstanceBadge();
-    const dtEl = $("oggiDateBanner");
-    if (dtEl) dtEl.textContent = _todayItalianLabel();
-    const fab = $("floatingBucketBtn");
-    if (fab) fab.classList.remove("is-hidden");
+    updateMountainBackground();
+    _mountHomeHeroCat();
 
-    // 1. Griglia 4+4 (7 plugin configurabili + slot fisso "Tutti")
-    const gridEl = $("homePluginGrid");
-    if (gridEl) {
-      const ap = window.MorningAppearance ? window.MorningAppearance.get() : {};
-      const ids = Array.isArray(ap.home_grid_plugins) && ap.home_grid_plugins.length
-        ? ap.home_grid_plugins.slice(0, 7)
-        : DEFAULT_HOME_GRID_PLUGINS;
-      const pMap = {};
-      (state.plugins || []).forEach((p) => { pMap[p.id] = p; });
-      const tilesHtml = ids.map((id) => {
-        const meta = pMap[id];
-        const label = SHORT_PLUGIN_LABELS[id] || (meta && meta.name) || id;
-        return `<button type="button" class="home-tile" data-home-open="${esc(id)}">
-          <span style="color:var(--text,#ECEEF1);display:flex;">${pluginSvgIcon(id)}</span>
-          <span>${esc(label)}</span>
-        </button>`;
-      }).join("");
-      gridEl.innerHTML = tilesHtml + `<button type="button" class="home-tile home-tile-more" id="homeTileTutti">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-        <span>Tutti</span>
-      </button>`;
-      gridEl.querySelectorAll("[data-home-open]").forEach((b) => {
-        b.onclick = () => { location.hash = `#/app/${encodeURIComponent(b.dataset.homeOpen)}`; };
-      });
-      const tb = $("homeTileTutti");
-      if (tb) tb.onclick = () => { location.hash = "#/tutti"; };
+    const sBtn = $("focusSearchBtn");
+    if (sBtn && !sBtn.dataset.bound) {
+      sBtn.dataset.bound = "1";
+      sBtn.onclick = () => {
+        const gs = $("openGlobalSearchBtn");
+        if (gs) gs.click();
+      };
+    }
+    document.querySelectorAll("[data-dock-nav]").forEach((btn) => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = "1";
+      btn.onclick = () => {
+        const target = btn.dataset.dockNav;
+        if (target === "impostazioni") location.hash = "#/impostazioni";
+        else if (target === "hub") location.hash = "#/hub";
+        else location.hash = "#/focus";
+      };
+    });
+
+    const dtEl = $("oggiDateBanner");
+    if (dtEl) {
+      try {
+        const d = new Date();
+        const raw = d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
+        dtEl.textContent = raw.charAt(0).toUpperCase() + raw.slice(1);
+      } catch (_) {
+        dtEl.textContent = _todayItalianLabel();
+      }
     }
 
-    // 2. Card Meteo + Outfit compatta
+    // 1. Meteo + outfit su una riga compatta nell'header
     const mBig = $("oggiMeteoTempBig");
-    const mLine1 = $("oggiMeteoLine1");
     const mLine2 = $("oggiMeteoLine2");
     const mOut = $("oggiMeteoOutfitLine");
-    const mIcon = $("oggiMeteoIcon");
-    if (mLine1 && mLine2) {
-      if (mIcon) mIcon.innerHTML = pluginSvgIcon("meteo_outfit");
+    if (mLine2) {
       try {
         const ms = await api("/api/p/meteo_outfit/summary");
-        if (!ms.configured) {
-          if (mBig) mBig.textContent = "—°";
-          mLine1.textContent = "Meteo & Outfit";
-          mLine2.textContent = "Tocca per impostare località";
-          if (mOut) mOut.textContent = "";
-        } else if (ms.temp_c !== undefined) {
-          if (mBig) mBig.textContent = `${Math.round(Number(ms.temp_c))}°`;
-          mLine1.textContent = _shortLocName(ms.location_name);
-          const relTxt = ms.reliability_pct != null ? ` · Affidabilità ${ms.reliability_pct}%${ms.stale ? " (stima)" : ""}` : "";
-          mLine2.textContent = `Min ${Math.round(Number(ms.temp_min))}° · Max ${Math.round(Number(ms.temp_max))}° · ${ms.condition || ""}${relTxt}`;
-          if (mOut) {
-            const comp = ms.outfit_summary || ms.weight_label || "";
-            mOut.textContent = comp ? `Outfit: ${comp}` : "";
-          }
+        if (ms && ms.configured && ms.temp_c !== undefined) {
+          if (mBig) mBig.textContent = `${Math.round(Number(ms.temp_c))}°C`;
+          mLine2.textContent = ms.condition || "";
+          const outfit = ms.outfit_summary || ms.weight_label || "";
+          if (mOut) mOut.textContent = outfit ? `· ${outfit}` : "";
         } else {
           if (mBig) mBig.textContent = "—°";
-          mLine1.textContent = _shortLocName(ms.location_name) || "Meteo & Outfit";
-          mLine2.textContent = ms.summary || "Non disponibile offline";
+          mLine2.textContent = "Meteo";
           if (mOut) mOut.textContent = "";
         }
       } catch (_) {
         if (mBig) mBig.textContent = "—°";
-        mLine1.textContent = "Meteo & Outfit";
-        mLine2.textContent = "Modalità offline";
+        mLine2.textContent = "Offline";
         if (mOut) mOut.textContent = "";
       }
     }
 
-    // 3. Home editoriale Rifugio (Nordic Habit + Una pillola + Impegni di oggi)
+    // 2. Foglio Crema esatto: Riga 1 (Menu ring + La Miccia), Riga 2 (Notizie | Secchio), Riga 3 (Impegni)
     const rfMount = $("rifugioHomeMount");
     if (rfMount) {
       let unreadCount = 0;
@@ -1002,93 +1085,86 @@
         const nr = await api("/api/v1/news?filter=unread&limit=40");
         unreadCount = (nr.items || []).length;
       } catch (_) {}
-      const energyNow = state.selectedEnergy || localStorage.getItem("mai_energy") || "normale";
-      const energyLbl = energyNow === "scarico" ? "Scarico" : (energyNow === "carico" ? "Carico" : "Normale");
-      const energyPct = energyNow === "scarico" ? 38 : (energyNow === "carico" ? 92 : 66);
-      const pillDone = localStorage.getItem("rf_pillola_done") === "1";
       const menuDone = 2;
-      const menuTot = 4;
-      const ringCirc = 2 * Math.PI * 31;
-      const ringOff = ringCirc * (1 - (menuDone / menuTot));
+      const menuTot = 3;
+      const menuPct = Math.round((menuDone / menuTot) * 100);
+      const r = 26;
+      const circ = 2 * Math.PI * r;
+      const off = circ * (1 - (menuDone / menuTot));
+      const pillDone = localStorage.getItem("rf_pillola_done") === "1";
+
       rfMount.innerHTML = `
-        <div class="rf-nordic-grid">
-          <button type="button" class="rf-card-tall" id="rfOggiRingCard">
-            <div>
-              <div class="rf-kicker">Oggi</div>
-              <div class="rf-ring-wrap">
-                <svg viewBox="0 0 78 78" width="78" height="78" aria-hidden="true">
-                  <circle cx="39" cy="39" r="31" fill="none" stroke="var(--line)" stroke-width="6"/>
-                  <circle cx="39" cy="39" r="31" fill="none" stroke="var(--salvia)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOff.toFixed(1)}" transform="rotate(-90 39 39)"/>
-                </svg>
-                <span class="rf-ring-num">${menuDone}/${menuTot}</span>
-              </div>
+        <div class="rf2-row1">
+          <button type="button" class="rf2-ring-card" id="rfMenuRingBtn" aria-label="Apri Menu">
+            <div class="rf2-ring-box">
+              <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+                <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--line)" stroke-width="5.5"/>
+                <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--salvia, #8A9682)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 32 32)"/>
+              </svg>
+              <span class="rf2-ring-pct">${menuPct}%</span>
             </div>
-            <div class="rf-mini-steps">
-              <span>✓ Momento quiete</span>
-              <span>○ Lettura &amp; tè caldo</span>
+            <span class="rf2-ring-sub">Menu · ${menuDone}/${menuTot} ›</span>
+          </button>
+
+          <div class="rf2-miccia-card ${pillDone ? "is-done" : ""}" id="rfPillolaCard" role="checkbox" aria-checked="${pillDone ? "true" : "false"}">
+            <span class="rf2-miccia-chk">${pillDone ? "✓" : ""}</span>
+            <div style="min-width:0;flex:1;">
+              <div class="rf2-miccia-kicker">
+                <span>La Miccia</span>
+                <span class="rf2-chip-min">5 min</span>
+              </div>
+              <div class="rf2-miccia-title">Sistemare l'angolo lettura</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rf2-row2">
+          <button type="button" class="rf2-door" id="rfNewsDoor">
+            <div class="rf2-door-top">
+              <span class="rf2-door-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+              </span>
+              <span class="rf2-badge-unread">${unreadCount} non lette</span>
+            </div>
+            <div>
+              <div class="rf2-door-title">Notizie</div>
+              <div class="rf2-door-sub">Rassegna &amp; sintesi</div>
             </div>
           </button>
-          <div class="rf-right-stack">
-            <button type="button" class="rf-card-sq" id="rfNewsSquare">
-              <div class="rf-kicker">Notizie</div>
-              <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                <span class="rf-giant-badge">${unreadCount}</span>
-                <span class="muted" style="font-size:11px;">non lette</span>
-              </div>
-            </button>
-            <button type="button" class="rf-card-sq" id="rfMenuSquare">
-              <div class="rf-kicker">Menu del Giorno</div>
-              <div>
-                <div style="font-family:var(--font-serif);font-size:16px;">${esc(energyLbl)}</div>
-                <div class="rf-mini-bar"><span style="width:${energyPct}%;"></span></div>
-              </div>
-            </button>
-          </div>
+
+          <button type="button" class="rf2-door" id="rfBucketDoor">
+            <div class="rf2-door-top">
+              <span class="rf2-door-ico">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+              </span>
+            </div>
+            <div>
+              <div class="rf2-door-title">Secchio</div>
+              <div class="rf2-door-sub">Nota rapida / Voce</div>
+            </div>
+          </button>
         </div>
-        <div class="rf-pillola ${pillDone ? "is-done" : ""}" id="rfPillolaCard" role="checkbox" aria-checked="${pillDone ? "true" : "false"}">
-          <span class="rf-pillola-chk">${pillDone ? "✓" : ""}</span>
-          <div style="min-width:0;flex:1;">
-            <div class="rf-kicker" style="margin-bottom:2px;">Una pillola · La Miccia</div>
-            <div class="rf-pillola-title">Sistemare l'angolo lettura</div>
-          </div>
-          <span class="muted" style="font-size:11.5px;font-variant-numeric:tabular-nums;">5 min</span>
+
+        <div class="rf2-agenda">
+          <div class="rf2-agenda-hd">Impegni di oggi</div>
+          <div class="rf2-agenda-row"><span class="rf2-agenda-time">09:30</span><span>Momento quiete</span></div>
+          <div class="rf2-agenda-row"><span class="rf2-agenda-time">14:00</span><span>Camminata nel bosco</span></div>
+          <div class="rf2-agenda-row"><span class="rf2-agenda-time">18:00</span><span>Tè caldo &amp; Lettura</span></div>
         </div>
-        <div class="rf-agenda">
-          <div class="rf-kicker" style="margin-bottom:6px;">Impegni di oggi</div>
-          <div class="rf-agenda-row"><span class="rf-agenda-time">09:30</span><span>Momento quiete</span></div>
-          <div class="rf-agenda-row"><span class="rf-agenda-time">14:00</span><span>Camminata nella neve</span></div>
-          <div class="rf-agenda-row"><span class="rf-agenda-time">18:00</span><span>Lettura &amp; Tè caldo</span></div>
-        </div>`;
-      const rc = $("rfOggiRingCard"); if (rc) rc.onclick = () => { location.hash = "#/menu"; };
-      const ns = $("rfNewsSquare"); if (ns) ns.onclick = () => { location.hash = "#/notizie"; };
-      const ms = $("rfMenuSquare"); if (ms) ms.onclick = () => { location.hash = "#/menu"; };
+      `;
+
+      const mb = $("rfMenuRingBtn"); if (mb) mb.onclick = () => { location.hash = "#/menu"; };
+      const nd = $("rfNewsDoor"); if (nd) nd.onclick = () => { location.hash = "#/notizie"; };
+      const bd = $("rfBucketDoor"); if (bd) bd.onclick = () => { switchTab("bucket", true); };
       const pc = $("rfPillolaCard");
       if (pc) pc.onclick = () => {
         const next = localStorage.getItem("rf_pillola_done") === "1" ? "0" : "1";
         localStorage.setItem("rf_pillola_done", next);
         pc.classList.toggle("is-done", next === "1");
         pc.setAttribute("aria-checked", next === "1" ? "true" : "false");
-        const ck = pc.querySelector(".rf-pillola-chk");
+        const ck = pc.querySelector(".rf2-miccia-chk");
         if (ck) ck.textContent = next === "1" ? "✓" : "";
       };
-    }
-
-    // 4. Cache notizie legacy
-    const newsBox = $("homeNewsScroll");
-    if (newsBox) {
-      try {
-        const nres = await api("/api/v1/news?filter=all&limit=18");
-        const items = nres.items || [];
-        localStorage.setItem("mai_home_news_cache", JSON.stringify(items));
-        _paintHomeNews(newsBox, items);
-      } catch (_) {
-        try {
-          const cached = JSON.parse(localStorage.getItem("mai_home_news_cache") || "[]");
-          _paintHomeNews(newsBox, cached);
-        } catch (__) {
-          newsBox.textContent = "Nessuna notizia disponibile offline.";
-        }
-      }
     }
   }
 

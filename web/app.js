@@ -930,7 +930,7 @@
     else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
     else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
     else img = "/assets/bg_night.jpg";
-    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.2")`;
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.3")`;
   }
 
   function _openHomeCatQuickSheet() {
@@ -1015,7 +1015,7 @@
         toast("Prrr… Focus gradisce la carezza");
       });
     }
-    slot.innerHTML = window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 84 });
+    slot.innerHTML = window.FocusMascot.render(navigator.onLine === false ? "offline" : "idle", { size: 102 });
   }
 
   async function renderOggiView() {
@@ -1088,7 +1088,7 @@
       const menuDone = 2;
       const menuTot = 3;
       const menuPct = Math.round((menuDone / menuTot) * 100);
-      const r = 26;
+      const r = 29;
       const circ = 2 * Math.PI * r;
       const off = circ * (1 - (menuDone / menuTot));
       const pillDone = localStorage.getItem("rf_pillola_done") === "1";
@@ -1097,9 +1097,9 @@
         <div class="rf2-row1">
           <button type="button" class="rf2-ring-card" id="rfMenuRingBtn" aria-label="Apri Menu">
             <div class="rf2-ring-box">
-              <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-                <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--line)" stroke-width="5.5"/>
-                <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--salvia, #8A9682)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 32 32)"/>
+              <svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">
+                <circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--rf2-ring-track)" stroke-width="6"/>
+                <circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--rf2-ring-arc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 36 36)"/>
               </svg>
               <span class="rf2-ring-pct">${menuPct}%</span>
             </div>
@@ -1107,37 +1107,30 @@
           </button>
 
           <div class="rf2-miccia-card ${pillDone ? "is-done" : ""}" id="rfPillolaCard" role="checkbox" aria-checked="${pillDone ? "true" : "false"}">
-            <span class="rf2-miccia-chk">${pillDone ? "✓" : ""}</span>
-            <div style="min-width:0;flex:1;">
-              <div class="rf2-miccia-kicker">
-                <span>La Miccia</span>
-                <span class="rf2-chip-min">5 min</span>
-              </div>
+            <div class="rf2-miccia-body">
+              <div class="rf2-miccia-label">La Miccia</div>
               <div class="rf2-miccia-title">Sistemare l'angolo lettura</div>
+              <span class="rf2-chip-min">5 min</span>
             </div>
+            <span class="rf2-miccia-chk">${pillDone ? "✓" : ""}</span>
           </div>
         </div>
 
         <div class="rf2-row2">
           <button type="button" class="rf2-door" id="rfNewsDoor">
-            <div class="rf2-door-top">
-              <span class="rf2-door-ico">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
-              </span>
-              <span class="rf2-badge-unread">${unreadCount} non lette</span>
-            </div>
+            <span class="rf2-door-ico">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+            </span>
             <div>
               <div class="rf2-door-title">Notizie</div>
-              <div class="rf2-door-sub">Rassegna &amp; sintesi</div>
+              <span class="rf2-pill-unread">${unreadCount} non lette</span>
             </div>
           </button>
 
           <button type="button" class="rf2-door" id="rfBucketDoor">
-            <div class="rf2-door-top">
-              <span class="rf2-door-ico">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
-              </span>
-            </div>
+            <span class="rf2-door-ico">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+            </span>
             <div>
               <div class="rf2-door-title">Secchio</div>
               <div class="rf2-door-sub">Nota rapida / Voce</div>

@@ -1,7 +1,25 @@
 {
-  "version": "2.2.0-beta.2",
+  "version": "2.2.0-beta.3",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.3",
+      "channel": "beta",
+      "title": "Allineamento visivo esatto Focus (Home)",
+      "summary": "Foglio Crema #F3EDE2 con card #FAF6EE e bordo sottile, anello Menu libero senza box (arco Ocra), La Miccia con checkbox a destra e chip 5 min sotto, Notizie essenziale con badge a pillola, Impegni di oggi in Newsreader 22px e gatto Focus +20% sulla curva del foglio.",
+      "highlights": [
+        {
+          "label": "Contrasto Crema / Petrolio",
+          "detail": "Superfici #F3EDE2 / #FAF6EE e testi #17413F in Giorno.",
+          "route": "#/focus"
+        },
+        {
+          "label": "Dettagli editoriali",
+          "detail": "Anello libero, La Miccia ridisegnata e Impegni di oggi in serif.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.2",
       "channel": "beta",

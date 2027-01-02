@@ -2853,9 +2853,11 @@ body:has(#view-oggi.active) #view-oggi {
 }
 
 .rf2-hero {
-  position: relative;
+  position: relative !important;
   height: clamp(202px, 27vh, 250px);
   width: 100%;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
   overflow: hidden;
   background: #17413F;
 }
@@ -2876,25 +2878,34 @@ body:has(#view-oggi.active) #view-oggi {
   pointer-events: none;
 }
 .rf2-hero-content {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-top: 0;
-  padding: calc(env(safe-area-inset-top, 0px) + 6px) 18px 0;
+  position: absolute !important;
+  top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
+  left: 16px !important;
+  right: 16px !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-bottom: 0 !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
   gap: 12px;
+  z-index: 3 !important;
   box-sizing: border-box;
 }
-.rf2-hero-left { min-width: 0; }
+.rf2-hero-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .rf2-date {
   font-family: var(--font-serif);
   font-size: 29px;
   font-weight: 500;
   line-height: 1.08;
+  margin: 0;
   color: #FFFFFF;
   text-shadow: 0 2px 12px rgba(15, 29, 31, 0.48);
 }
@@ -2903,7 +2914,8 @@ body:has(#view-oggi.active) #view-oggi {
   align-items: center;
   flex-wrap: nowrap;
   gap: 5px;
-  margin-top: 5px;
+  margin-top: 0;
+  line-height: 1.1;
   font-size: 13px;
   font-weight: 500;
   color: #FFFFFF;

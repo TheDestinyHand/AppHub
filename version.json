@@ -1,19 +1,19 @@
 {
-  "version": "2.2.0-beta.7",
+  "version": "2.2.0-beta.8",
   "channel": "beta",
   "schema_version": 2.8,
   "build_date": "2027-01-02",
   "commit": "",
   "repo_slug": "TheDestinyHand/AppHub",
-  "notes_summary": "Beta 2.2.0-beta.7 — Fix overflow orizzontale su Focus (Secchio e Idea di progetto), wrapping pulito della descrizione progetto e header ancorato in alto sotto la status bar Android.",
+  "notes_summary": "Beta 2.2.0-beta.8 — Ancoraggio assoluto !important della barra data/meteo/cerca in alto nell'header di Focus subito sotto la status bar Android, gap compatto tra data e meteo.",
   "stable": {
     "version": "2.0.0",
     "branch": "main",
     "notes": "AppHub 2.0.0 Stabile: restyling Material 3 Expressive, 5 tab principali con bottom-nav icon-only e auto-hide immediato, mascotte Focus 2.5D con quick-sheet contestuali e Stanza Silenziosa live, Hub a 3 colonne live, tutorial interattivo a 5 step e Impostazioni pulite senza Home & Griglia."
   },
   "beta": {
-    "version": "2.2.0-beta.7",
+    "version": "2.2.0-beta.8",
     "branch": "beta",
-    "notes": "Fix overflow orizzontale su Focus (Secchio e Idea di progetto), wrapping pulito della descrizione progetto e header ancorato in alto sotto la status bar Android."
+    "notes": "Ancoraggio assoluto !important della barra data/meteo/cerca in alto nell'header di Focus subito sotto la status bar Android, gap compatto tra data e meteo."
   }
 }

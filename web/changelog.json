@@ -1,7 +1,20 @@
 {
-  "version": "2.2.0-beta.7",
+  "version": "2.2.0-beta.8",
   "updated_at": "2027-01-02",
   "releases": [
+    {
+      "version": "2.2.0-beta.8",
+      "channel": "beta",
+      "title": "Fix posizione header Focus sotto la status bar",
+      "summary": "Ancorata con position: absolute !important la barra .rf2-hero-content (data, meteo, lente) a top: calc(env(safe-area-inset-top, 0px) + 6px), azzerati padding/margin superiori e compattato il gap tra data e riga meteo (2px, line-height 1.1).",
+      "highlights": [
+        {
+          "label": "Header ancorato in alto",
+          "detail": "Rimosso il padding-top interno e compattato il blocco data + meteo.",
+          "route": "#/focus"
+        }
+      ]
+    },
     {
       "version": "2.2.0-beta.7",
       "channel": "beta",

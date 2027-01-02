@@ -930,7 +930,7 @@
     else if (h >= 12 && h < 17) img = "/assets/bg_day.jpg";
     else if (h >= 17 && h < 21) img = "/assets/bg_sunset.jpg";
     else img = "/assets/bg_night.jpg";
-    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.7")`;
+    bgEl.style.backgroundImage = `url("${img}?v=2.2.0-beta.8")`;
   }
 
   function _openHomeCatQuickSheet() {
